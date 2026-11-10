@@ -1,0 +1,2737 @@
+{
+  "workstream": "C",
+  "generatedAt": "2026-11-09T11:11:45.7770079Z",
+  "runId": "20261109-190854",
+  "environment": {
+    "os": "Microsoft Windows 10.0.22621",
+    "osArchitecture": "X64",
+    "dotnet": "10.0.403",
+    "runtime": ".NET 10.0.14",
+    "runtimeVersion": "10.0.14",
+    "volume": "D:",
+    "filesystem": "NTFS",
+    "volumeRoot": "D:\\",
+    "volumeName": "\u7A0B\u5E8F",
+    "volumeSerialNumber": 3963537047,
+    "storeRoot": "D:\\HIS.Portal-Plan1-Lab\\C\\store",
+    "evidenceRoot": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854",
+    "labRoot": "D:\\HIS.Portal-Plan1-Lab",
+    "storeAndStagingSameVolume": true,
+    "storeAndEvidenceSameVolume": true,
+    "dataPathsAvoidF": true,
+    "dotnetExecutable": "C:\\Users\\Hyacinth\\AppData\\Local\\Microsoft\\dotnet\\dotnet.exe",
+    "hostPid": 205232
+  },
+  "summary": {
+    "pass": 16,
+    "fail": 0,
+    "blocked": 0,
+    "total": 16
+  },
+  "checks": [
+    {
+      "id": "C1",
+      "title": "Environment: same-volume NTFS store on D:",
+      "status": "PASS",
+      "detail": "NTFS same-volume store at D:\\HIS.Portal-Plan1-Lab\\C\\store (volume D:\\, serial 3963537047); dotnet 10.0.403",
+      "evidence": {
+        "environment": {
+          "os": "Microsoft Windows 10.0.22621",
+          "osArchitecture": "X64",
+          "framework": ".NET 10.0.14",
+          "runtimeVersion": "10.0.14",
+          "pid": 205232,
+          "storeRoot": "D:\\HIS.Portal-Plan1-Lab\\C\\store",
+          "evidenceRoot": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854",
+          "labRoot": "D:\\HIS.Portal-Plan1-Lab",
+          "storeVolumeRoot": "D:\\",
+          "storeVolume": "D:",
+          "storeFileSystem": "NTFS",
+          "storeVolumeName": "\u7A0B\u5E8F",
+          "storeVolumeSerial": 3963537047,
+          "evidenceVolumeRoot": "D:\\",
+          "evidenceFileSystem": "NTFS",
+          "storeAndStagingSameVolume": true,
+          "storeAndEvidenceRootSameVolume": true,
+          "storeUnderLabRoot": true,
+          "labRootOnD": true,
+          "allDataPathsAvoidF": true,
+          "dotnetSdkVersion": "",
+          "runtimes": "",
+          "paths": [
+            "store=D:\\HIS.Portal-Plan1-Lab\\C\\store",
+            "evidence=D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854",
+            "staging=D:\\HIS.Portal-Plan1-Lab\\C\\store\\plugins\\\u003Cplugin\u003E\\staging",
+            "snapshots=D:\\HIS.Portal-Plan1-Lab\\C\\store\\plugins\\\u003Cplugin\u003E\\snapshots",
+            "pointer=D:\\HIS.Portal-Plan1-Lab\\C\\store\\plugins\\\u003Cplugin\u003E\\active.json",
+            "evidenceVolume=D:\\ (NTFS)"
+          ]
+        },
+        "dotnetSdk": "10.0.403",
+        "dotnetExe": "C:\\Users\\Hyacinth\\AppData\\Local\\Microsoft\\dotnet\\dotnet.exe",
+        "canonicalStore": "D:\\HIS.Portal-Plan1-Lab\\C\\store",
+        "pids": [],
+        "exitCodes": [],
+        "journalTail": [],
+        "authoritativeVersion": "n/a",
+        "hashes": {}
+      }
+    },
+    {
+      "id": "C2",
+      "title": "Protocol: healthy upgrade commits after Trial, fsync and atomic pointer replace",
+      "status": "PASS",
+      "detail": "alpha 1.0.0 gen1 -\u003E 1.1.0 gen2; pointer sha256:906898918974df26fd5c660afdb15b0d8e67701480c3c0747b31ca78c382a8e2; backup sha256:65f9cbeadf499bd4e1642e18e859b111a806bcf748d7262695471c0c18b6c567; 5/5 capability denials",
+      "evidence": {
+        "baselineVersion": "1.0.0 gen 1",
+        "durableFlushCount": 8,
+        "actions": [
+          "lock:acquired name=HIS.Portal.Plan1.C.plugin.synthetic.alpha waitedMs=38 mode=named-mutex(session) \u002B lock-file(FileShare.None)",
+          "journal:intent seq=3 FlushFileBuffers=true",
+          "staging:write gen-0002.json FlushFileBuffers=true (outside snapshots/)",
+          "trial:denials=5 capabilities=[HostWrite,EventPublish,Notification,BackgroundTask,PublishRoute]",
+          "trial:visibleRoutesDuringTrial=[/synthetic/alpha/patients] candidateVisible=False",
+          "trial:health=True probe=synthetic.no-side-effect.health.v1",
+          "staging:write trial-report.json FlushFileBuffers=true",
+          "journal:trial-passed seq=4 FlushFileBuffers=true",
+          "graph-gate:acquired name=HIS.Portal.Plan1.C.graph waitedMs=10",
+          "graph:reverseDependents=[synthetic.beta@1.0.0:compatible=True:healthy=True]",
+          "promote:snapshots/gen-0002.json (same-volume File.Move)",
+          "pointer:write active.json.next FlushFileBuffers=true",
+          "pointer:File.Replace(active.json.next -\u003E active.json, backup=active.json.bak, ignoreMetadataErrors:true)",
+          "state:Active generation=2",
+          "routes:activated=[/synthetic/alpha/patients,/synthetic/alpha/reports] only after commit",
+          "journal:completed seq=6 FlushFileBuffers=true",
+          "cleanup:staging removed=1"
+        ],
+        "committedSnapshotFile": "snapshots/gen-0002.json",
+        "journalOrder": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "denials": [
+          {
+            "sequence": 1,
+            "capability": "HostWrite",
+            "operation": "host.write:store/snapshots (official pointer area)",
+            "code": "CAPABILITY_DENIED_TRIAL",
+            "effect": "no-op (request rejected, no state change)",
+            "pluginId": "synthetic.alpha",
+            "txnId": "synthetic.alpha-g2-20261109T110947015-p205860",
+            "tsUtc": "2026-11-09T11:09:47.0744310Z"
+          },
+          {
+            "sequence": 2,
+            "capability": "EventPublish",
+            "operation": "event.publish:synthetic.plugin.health.changed",
+            "code": "CAPABILITY_DENIED_TRIAL",
+            "effect": "no-op (request rejected, no state change)",
+            "pluginId": "synthetic.alpha",
+            "txnId": "synthetic.alpha-g2-20261109T110947015-p205860",
+            "tsUtc": "2026-11-09T11:09:47.0745127Z"
+          },
+          {
+            "sequence": 3,
+            "capability": "Notification",
+            "operation": "notification.show:synthetic.plugin.updated",
+            "code": "CAPABILITY_DENIED_TRIAL",
+            "effect": "no-op (request rejected, no state change)",
+            "pluginId": "synthetic.alpha",
+            "txnId": "synthetic.alpha-g2-20261109T110947015-p205860",
+            "tsUtc": "2026-11-09T11:09:47.0745474Z"
+          },
+          {
+            "sequence": 4,
+            "capability": "BackgroundTask",
+            "operation": "task.enqueue:synthetic.health.probe",
+            "code": "CAPABILITY_DENIED_TRIAL",
+            "effect": "no-op (request rejected, no state change)",
+            "pluginId": "synthetic.alpha",
+            "txnId": "synthetic.alpha-g2-20261109T110947015-p205860",
+            "tsUtc": "2026-11-09T11:09:47.0745796Z"
+          },
+          {
+            "sequence": 5,
+            "capability": "PublishRoute",
+            "operation": "route.publish[/synthetic/alpha/patients,/synthetic/alpha/reports]",
+            "code": "CAPABILITY_DENIED_TRIAL",
+            "effect": "no-op (request rejected, no state change)",
+            "pluginId": "synthetic.alpha",
+            "txnId": "synthetic.alpha-g2-20261109T110947015-p205860",
+            "tsUtc": "2026-11-09T11:09:47.0746337Z"
+          }
+        ],
+        "pids": [
+          205860
+        ],
+        "exitCodes": [
+          0
+        ],
+        "journalTail": [
+          {
+            "seq": 1,
+            "event": "intent",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 2,
+            "event": "completed",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 3,
+            "event": "intent",
+            "txnId": "synthetic.alpha-g2-20261109T110947015-p205860",
+            "reason": "TX_BEGIN",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 4,
+            "event": "trial-passed",
+            "txnId": "synthetic.alpha-g2-20261109T110947015-p205860",
+            "reason": "TRIAL_HEALTHY",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 5,
+            "event": "pointer-replaced",
+            "txnId": "synthetic.alpha-g2-20261109T110947015-p205860",
+            "reason": "ATOMIC_POINTER_REPLACE",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 6,
+            "event": "completed",
+            "txnId": "synthetic.alpha-g2-20261109T110947015-p205860",
+            "reason": "TX_COMMITTED",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          }
+        ],
+        "authoritativeVersion": "synthetic.alpha=1.1.0 (gen 2)",
+        "hashes": {
+          "baseline.pointerFile": "sha256:e48e5ff44f76ed3cdd134f4a2837e0c6e7da77ee69fd1096397269d6f309c9ea",
+          "baseline.snapshotFile": "sha256:99cb40fea1ee6b469b3ecb01d827a59950c05e73ece98b9dfddf3a17d8afcff7",
+          "after-commit.synthetic.alpha.pointerFile": "sha256:906898918974df26fd5c660afdb15b0d8e67701480c3c0747b31ca78c382a8e2",
+          "after-commit.synthetic.alpha.snapshotFile": "sha256:29127f781974901ebccc3a1befae51069c57cb0c8e235c4ae2f005af89de21de",
+          "after-commit.synthetic.alpha.contentHash": "sha256:bf274b51c06cabca2ca53971970370c94b93dbe5058b62b8c58e690b16dabd2b",
+          "backup.pointerFile": "sha256:65f9cbeadf499bd4e1642e18e859b111a806bcf748d7262695471c0c18b6c567"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "title": "Trial capability gate: five denials recorded, candidate routes invisible",
+      "status": "PASS",
+      "detail": "5/5 capability denials persisted; candidate route invisible during Trial and visible only after commit",
+      "evidence": {
+        "denials": [
+          {
+            "sequence": 1,
+            "capability": "HostWrite",
+            "operation": "host.write:store/snapshots (official pointer area)",
+            "code": "CAPABILITY_DENIED_TRIAL",
+            "effect": "no-op (request rejected, no state change)",
+            "pluginId": "synthetic.beta",
+            "txnId": "synthetic.beta-g2-20261109T110950462-p206632",
+            "tsUtc": "2026-11-09T11:09:50.5241087Z"
+          },
+          {
+            "sequence": 2,
+            "capability": "EventPublish",
+            "operation": "event.publish:synthetic.plugin.health.changed",
+            "code": "CAPABILITY_DENIED_TRIAL",
+            "effect": "no-op (request rejected, no state change)",
+            "pluginId": "synthetic.beta",
+            "txnId": "synthetic.beta-g2-20261109T110950462-p206632",
+            "tsUtc": "2026-11-09T11:09:50.5241954Z"
+          },
+          {
+            "sequence": 3,
+            "capability": "Notification",
+            "operation": "notification.show:synthetic.plugin.updated",
+            "code": "CAPABILITY_DENIED_TRIAL",
+            "effect": "no-op (request rejected, no state change)",
+            "pluginId": "synthetic.beta",
+            "txnId": "synthetic.beta-g2-20261109T110950462-p206632",
+            "tsUtc": "2026-11-09T11:09:50.5242299Z"
+          },
+          {
+            "sequence": 4,
+            "capability": "BackgroundTask",
+            "operation": "task.enqueue:synthetic.health.probe",
+            "code": "CAPABILITY_DENIED_TRIAL",
+            "effect": "no-op (request rejected, no state change)",
+            "pluginId": "synthetic.beta",
+            "txnId": "synthetic.beta-g2-20261109T110950462-p206632",
+            "tsUtc": "2026-11-09T11:09:50.5242621Z"
+          },
+          {
+            "sequence": 5,
+            "capability": "PublishRoute",
+            "operation": "route.publish[/synthetic/beta/lab,/synthetic/beta/orders]",
+            "code": "CAPABILITY_DENIED_TRIAL",
+            "effect": "no-op (request rejected, no state change)",
+            "pluginId": "synthetic.beta",
+            "txnId": "synthetic.beta-g2-20261109T110950462-p206632",
+            "tsUtc": "2026-11-09T11:09:50.5243259Z"
+          }
+        ],
+        "visibleRoutesDuringTrial": [
+          "/synthetic/beta/orders"
+        ],
+        "postCommitVisibleRoutes": [
+          "/synthetic/beta/lab",
+          "/synthetic/beta/orders"
+        ],
+        "pids": [
+          206632
+        ],
+        "exitCodes": [
+          0
+        ],
+        "journalTail": [
+          {
+            "seq": 1,
+            "event": "intent",
+            "txnId": "seed-synthetic.beta-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 2,
+            "event": "completed",
+            "txnId": "seed-synthetic.beta-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 3,
+            "event": "intent",
+            "txnId": "synthetic.beta-g2-20261109T110950462-p206632",
+            "reason": "TX_BEGIN",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 4,
+            "event": "trial-passed",
+            "txnId": "synthetic.beta-g2-20261109T110950462-p206632",
+            "reason": "TRIAL_HEALTHY",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 5,
+            "event": "pointer-replaced",
+            "txnId": "synthetic.beta-g2-20261109T110950462-p206632",
+            "reason": "ATOMIC_POINTER_REPLACE",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 6,
+            "event": "completed",
+            "txnId": "synthetic.beta-g2-20261109T110950462-p206632",
+            "reason": "TX_COMMITTED",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          }
+        ],
+        "authoritativeVersion": "synthetic.beta=1.1.0 (gen 2)",
+        "hashes": {
+          "after-commit.synthetic.beta.pointerFile": "sha256:2de9f00fb57ffcba763f0d43efc49e75924b02d714d71fe7c5f7ff2d5c15b36d",
+          "after-commit.synthetic.beta.snapshotFile": "sha256:c10a4027766377ecdec1f5805eb061f38014148d144c2da627f8a1976e1cc28c",
+          "after-commit.synthetic.beta.contentHash": "sha256:7f2174296a23c4da2c1b63ba97500f4151cc8bb830c3a603b034fd5c0ff805b1"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "title": "Fault 1: kill after intent, before Trial -\u003E previous generation stays authoritative",
+      "status": "PASS",
+      "detail": "killed pid 193956 exit -1 after intent; recovery kept alpha 1.0.0 gen1; pointer sha256:910c416c6c3619865ad4a7990aae8c3e2285f02fd7b55523e84c28bca6202c66; second recovery no-op",
+      "evidence": {
+        "faultStage": "intent",
+        "childPid": 193956,
+        "childExitCode": -1,
+        "killedExternally": true,
+        "killApi": "System.Diagnostics.Process.Kill(entireProcessTree: true)",
+        "marker": {
+          "stage": "intent",
+          "pid": 193956,
+          "txnId": "synthetic.alpha-g2-20261109T110953192-p193956",
+          "pluginId": "synthetic.alpha",
+          "fromGeneration": 1,
+          "toGeneration": 2,
+          "fromVersion": "1.0.0",
+          "toVersion": "1.1.0",
+          "storeRoot": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C4-fault-after-intent\\store",
+          "timestampUtc": "2026-11-09T11:09:53.2251221Z"
+        },
+        "childLog": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C4-fault-after-intent\\child.console.log",
+        "recovery1": {
+          "pluginId": "synthetic.alpha",
+          "outcome": "recovered-abort",
+          "reason": "RECOVERED_INCOMPLETE",
+          "detail": "",
+          "state": "Active",
+          "disabled": false,
+          "authoritativeVerified": true,
+          "authoritativeGeneration": 1,
+          "authoritativeVersion": "1.0.0",
+          "snapshotFile": "snapshots/gen-0001.json",
+          "pointerFileSha256": "sha256:910c416c6c3619865ad4a7990aae8c3e2285f02fd7b55523e84c28bca6202c66",
+          "snapshotFileSha256": "sha256:53ee8bf3876cc93ee5b237fda933433c9c2ee4bea28975869d91cd05f37c4f01",
+          "pointerHash": "sha256:543037a198fa6a18dcbc1f33b1f8f02190a8a81feb658b59eec778bee50bdd8b",
+          "contentHash": "sha256:2ad87d8ade3c5e07f9913e72e36b1ac0d4a5542ac1cd4a9d6a44552552f6f86e",
+          "backupAvailable": false,
+          "backupUsed": false,
+          "graphValid": true,
+          "graphIssues": [],
+          "visibleRoutes": [
+            "/synthetic/alpha/patients"
+          ],
+          "stagingCleaned": [],
+          "orphanSnapshotsRemoved": [],
+          "actions": [
+            "lock:acquired name=HIS.Portal.Plan1.C.plugin.synthetic.alpha waitedMs=22",
+            "verify:pointer sha256=sha256:910c416c6c3619865ad4a7990aae8c3e2285f02fd7b55523e84c28bca6202c66",
+            "verify:snapshot sha256=sha256:53ee8bf3876cc93ee5b237fda933433c9c2ee4bea28975869d91cd05f37c4f01 contentHash=sha256:2ad87d8ade3c5e07f9913e72e36b1ac0d4a5542ac1cd4a9d6a44552552f6f86e",
+            "verify:authoritative generation=1 version=1.0.0",
+            "journal:recovery-aborted seq=4 reason=RECOVERED_INCOMPLETE (authoritative stays gen 1)"
+          ],
+          "journalAppended": [
+            {
+              "seq": 4,
+              "event": "recovery-aborted",
+              "txnId": "synthetic.alpha-g2-20261109T110953192-p193956",
+              "reason": "RECOVERED_INCOMPLETE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "journalTail": [
+            {
+              "seq": 1,
+              "event": "intent",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 2,
+              "event": "completed",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 3,
+              "event": "intent",
+              "txnId": "synthetic.alpha-g2-20261109T110953192-p193956",
+              "reason": "TX_BEGIN",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 4,
+              "event": "recovery-aborted",
+              "txnId": "synthetic.alpha-g2-20261109T110953192-p193956",
+              "reason": "RECOVERED_INCOMPLETE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "commitsCreated": 0,
+          "pendingTransactions": 1,
+          "lock": {
+            "name": "HIS.Portal.Plan1.C.plugin.synthetic.alpha",
+            "mode": "named-mutex \u002B lock-file(FileShare.None)",
+            "lockFilePath": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C4-fault-after-intent\\store\\plugins\\synthetic.alpha\\lock",
+            "acquired": true,
+            "waitedMs": 22,
+            "pid": 194852,
+            "failure": ""
+          },
+          "startedAtUtc": "2026-11-09T11:09:54.9353408Z",
+          "completedAtUtc": "2026-11-09T11:09:55.7491225Z"
+        },
+        "recovery2": {
+          "pluginId": "synthetic.alpha",
+          "outcome": "noop",
+          "reason": "NO_PENDING_TRANSACTION",
+          "detail": "",
+          "state": "Active",
+          "disabled": false,
+          "authoritativeVerified": true,
+          "authoritativeGeneration": 1,
+          "authoritativeVersion": "1.0.0",
+          "snapshotFile": "snapshots/gen-0001.json",
+          "pointerFileSha256": "sha256:910c416c6c3619865ad4a7990aae8c3e2285f02fd7b55523e84c28bca6202c66",
+          "snapshotFileSha256": "sha256:53ee8bf3876cc93ee5b237fda933433c9c2ee4bea28975869d91cd05f37c4f01",
+          "pointerHash": "sha256:543037a198fa6a18dcbc1f33b1f8f02190a8a81feb658b59eec778bee50bdd8b",
+          "contentHash": "sha256:2ad87d8ade3c5e07f9913e72e36b1ac0d4a5542ac1cd4a9d6a44552552f6f86e",
+          "backupAvailable": false,
+          "backupUsed": false,
+          "graphValid": true,
+          "graphIssues": [],
+          "visibleRoutes": [
+            "/synthetic/alpha/patients"
+          ],
+          "stagingCleaned": [],
+          "orphanSnapshotsRemoved": [],
+          "actions": [
+            "lock:acquired name=HIS.Portal.Plan1.C.plugin.synthetic.alpha waitedMs=8",
+            "verify:pointer sha256=sha256:910c416c6c3619865ad4a7990aae8c3e2285f02fd7b55523e84c28bca6202c66",
+            "verify:snapshot sha256=sha256:53ee8bf3876cc93ee5b237fda933433c9c2ee4bea28975869d91cd05f37c4f01 contentHash=sha256:2ad87d8ade3c5e07f9913e72e36b1ac0d4a5542ac1cd4a9d6a44552552f6f86e",
+            "verify:authoritative generation=1 version=1.0.0",
+            "journal:recovery-noop seq=5"
+          ],
+          "journalAppended": [
+            {
+              "seq": 5,
+              "event": "recovery-noop",
+              "txnId": "-",
+              "reason": "NO_PENDING_TRANSACTION",
+              "fromGeneration": 1,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            }
+          ],
+          "journalTail": [
+            {
+              "seq": 1,
+              "event": "intent",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 2,
+              "event": "completed",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 3,
+              "event": "intent",
+              "txnId": "synthetic.alpha-g2-20261109T110953192-p193956",
+              "reason": "TX_BEGIN",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 4,
+              "event": "recovery-aborted",
+              "txnId": "synthetic.alpha-g2-20261109T110953192-p193956",
+              "reason": "RECOVERED_INCOMPLETE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 5,
+              "event": "recovery-noop",
+              "txnId": "-",
+              "reason": "NO_PENDING_TRANSACTION",
+              "fromGeneration": 1,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            }
+          ],
+          "commitsCreated": 0,
+          "pendingTransactions": 0,
+          "lock": {
+            "name": "HIS.Portal.Plan1.C.plugin.synthetic.alpha",
+            "mode": "named-mutex \u002B lock-file(FileShare.None)",
+            "lockFilePath": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C4-fault-after-intent\\store\\plugins\\synthetic.alpha\\lock",
+            "acquired": true,
+            "waitedMs": 8,
+            "pid": 198268,
+            "failure": ""
+          },
+          "startedAtUtc": "2026-11-09T11:09:58.3684675Z",
+          "completedAtUtc": "2026-11-09T11:09:58.8837416Z"
+        },
+        "pids": [
+          193956,
+          194852,
+          198268
+        ],
+        "exitCodes": [
+          -1,
+          0,
+          0
+        ],
+        "journalTail": [
+          {
+            "seq": 1,
+            "event": "intent",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 2,
+            "event": "completed",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 3,
+            "event": "intent",
+            "txnId": "synthetic.alpha-g2-20261109T110953192-p193956",
+            "reason": "TX_BEGIN",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          }
+        ],
+        "authoritativeVersion": "synthetic.alpha=1.0.0 (gen 1)",
+        "hashes": {
+          "baseline.pointerFile": "sha256:910c416c6c3619865ad4a7990aae8c3e2285f02fd7b55523e84c28bca6202c66",
+          "after-kill.synthetic.alpha.pointerFile": "sha256:910c416c6c3619865ad4a7990aae8c3e2285f02fd7b55523e84c28bca6202c66",
+          "after-kill.synthetic.alpha.snapshotFile": "sha256:53ee8bf3876cc93ee5b237fda933433c9c2ee4bea28975869d91cd05f37c4f01",
+          "after-kill.synthetic.alpha.contentHash": "sha256:2ad87d8ade3c5e07f9913e72e36b1ac0d4a5542ac1cd4a9d6a44552552f6f86e"
+        }
+      }
+    },
+    {
+      "id": "C5",
+      "title": "Fault 2: kill after Trial, before snapshot/pointer replace -\u003E previous generation",
+      "status": "PASS",
+      "detail": "killed pid 206064 exit -1 after Trial; alpha stayed 1.0.0 gen1; staging cleaned by recovery; pointer sha256:a77830b7d02060088c2f31278341ddb16d541320bc54a3e0f7c08e514a6c1178",
+      "evidence": {
+        "faultStage": "trial",
+        "childPid": 206064,
+        "childExitCode": -1,
+        "killedExternally": true,
+        "killApi": "System.Diagnostics.Process.Kill(entireProcessTree: true)",
+        "marker": {
+          "stage": "trial",
+          "pid": 206064,
+          "txnId": "synthetic.alpha-g2-20261109T111002240-p206064",
+          "pluginId": "synthetic.alpha",
+          "fromGeneration": 1,
+          "toGeneration": 2,
+          "fromVersion": "1.0.0",
+          "toVersion": "1.1.0",
+          "storeRoot": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C5-fault-after-trial\\store",
+          "timestampUtc": "2026-11-09T11:10:02.4192686Z"
+        },
+        "childLog": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C5-fault-after-trial\\child.console.log",
+        "recovery1": {
+          "pluginId": "synthetic.alpha",
+          "outcome": "recovered-abort",
+          "reason": "RECOVERED_INCOMPLETE",
+          "detail": "",
+          "state": "Active",
+          "disabled": false,
+          "authoritativeVerified": true,
+          "authoritativeGeneration": 1,
+          "authoritativeVersion": "1.0.0",
+          "snapshotFile": "snapshots/gen-0001.json",
+          "pointerFileSha256": "sha256:a77830b7d02060088c2f31278341ddb16d541320bc54a3e0f7c08e514a6c1178",
+          "snapshotFileSha256": "sha256:59ebe0e4387c358f6bd9891ea994b1f3b40bb171fe4baf03f08f30bff230621c",
+          "pointerHash": "sha256:aa81db3875072ac430e8080bcdd21d4f8671d0315ecac440067a7729a6a7fbd7",
+          "contentHash": "sha256:a14425014a9081aa31b3970a887f89d75e4847329223bff00075ac34d4da695a",
+          "backupAvailable": false,
+          "backupUsed": false,
+          "graphValid": true,
+          "graphIssues": [],
+          "visibleRoutes": [
+            "/synthetic/alpha/patients"
+          ],
+          "stagingCleaned": [
+            "staging/synthetic.alpha-g2-20261109T111002240-p206064/gen-0002.json",
+            "staging/synthetic.alpha-g2-20261109T111002240-p206064/trial-report.json"
+          ],
+          "orphanSnapshotsRemoved": [],
+          "actions": [
+            "lock:acquired name=HIS.Portal.Plan1.C.plugin.synthetic.alpha waitedMs=16",
+            "verify:pointer sha256=sha256:a77830b7d02060088c2f31278341ddb16d541320bc54a3e0f7c08e514a6c1178",
+            "verify:snapshot sha256=sha256:59ebe0e4387c358f6bd9891ea994b1f3b40bb171fe4baf03f08f30bff230621c contentHash=sha256:a14425014a9081aa31b3970a887f89d75e4847329223bff00075ac34d4da695a",
+            "verify:authoritative generation=1 version=1.0.0",
+            "journal:recovery-aborted seq=5 reason=RECOVERED_INCOMPLETE (authoritative stays gen 1)",
+            "cleanup:staging removed=staging/synthetic.alpha-g2-20261109T111002240-p206064/gen-0002.json,staging/synthetic.alpha-g2-20261109T111002240-p206064/trial-report.json"
+          ],
+          "journalAppended": [
+            {
+              "seq": 5,
+              "event": "recovery-aborted",
+              "txnId": "synthetic.alpha-g2-20261109T111002240-p206064",
+              "reason": "RECOVERED_INCOMPLETE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "journalTail": [
+            {
+              "seq": 1,
+              "event": "intent",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 2,
+              "event": "completed",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 3,
+              "event": "intent",
+              "txnId": "synthetic.alpha-g2-20261109T111002240-p206064",
+              "reason": "TX_BEGIN",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 4,
+              "event": "trial-passed",
+              "txnId": "synthetic.alpha-g2-20261109T111002240-p206064",
+              "reason": "TRIAL_HEALTHY",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 5,
+              "event": "recovery-aborted",
+              "txnId": "synthetic.alpha-g2-20261109T111002240-p206064",
+              "reason": "RECOVERED_INCOMPLETE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "commitsCreated": 0,
+          "pendingTransactions": 1,
+          "lock": {
+            "name": "HIS.Portal.Plan1.C.plugin.synthetic.alpha",
+            "mode": "named-mutex \u002B lock-file(FileShare.None)",
+            "lockFilePath": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C5-fault-after-trial\\store\\plugins\\synthetic.alpha\\lock",
+            "acquired": true,
+            "waitedMs": 16,
+            "pid": 183548,
+            "failure": ""
+          },
+          "startedAtUtc": "2026-11-09T11:10:04.4092574Z",
+          "completedAtUtc": "2026-11-09T11:10:04.9016509Z"
+        },
+        "pids": [
+          206064,
+          183548,
+          136220
+        ],
+        "exitCodes": [
+          -1,
+          0,
+          0
+        ],
+        "journalTail": [
+          {
+            "seq": 1,
+            "event": "intent",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 2,
+            "event": "completed",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 3,
+            "event": "intent",
+            "txnId": "synthetic.alpha-g2-20261109T111002240-p206064",
+            "reason": "TX_BEGIN",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 4,
+            "event": "trial-passed",
+            "txnId": "synthetic.alpha-g2-20261109T111002240-p206064",
+            "reason": "TRIAL_HEALTHY",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          }
+        ],
+        "authoritativeVersion": "synthetic.alpha=1.0.0 (gen 1)",
+        "hashes": {
+          "baseline.pointerFile": "sha256:a77830b7d02060088c2f31278341ddb16d541320bc54a3e0f7c08e514a6c1178",
+          "after-kill.synthetic.alpha.pointerFile": "sha256:a77830b7d02060088c2f31278341ddb16d541320bc54a3e0f7c08e514a6c1178",
+          "after-kill.synthetic.alpha.snapshotFile": "sha256:59ebe0e4387c358f6bd9891ea994b1f3b40bb171fe4baf03f08f30bff230621c",
+          "after-kill.synthetic.alpha.contentHash": "sha256:a14425014a9081aa31b3970a887f89d75e4847329223bff00075ac34d4da695a"
+        }
+      }
+    },
+    {
+      "id": "C6",
+      "title": "Fault 3: kill after pointer replace, before completion -\u003E committed generation adopted",
+      "status": "PASS",
+      "detail": "killed pid 166400 exit -1 after pointer replace; recovery adopted alpha 1.1.0 gen2 and appended recovery-completed; pointer sha256:19e44b089c123a96cdf853425a40ad98d0caf4f4a80a9231115f5ebb09c460d3",
+      "evidence": {
+        "faultStage": "replace",
+        "childPid": 166400,
+        "childExitCode": -1,
+        "killedExternally": true,
+        "killApi": "System.Diagnostics.Process.Kill(entireProcessTree: true)",
+        "marker": {
+          "stage": "replace",
+          "pid": 166400,
+          "txnId": "synthetic.alpha-g2-20261109T111010523-p166400",
+          "pluginId": "synthetic.alpha",
+          "fromGeneration": 1,
+          "toGeneration": 2,
+          "fromVersion": "1.0.0",
+          "toVersion": "1.1.0",
+          "storeRoot": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C6-fault-after-replace\\store",
+          "timestampUtc": "2026-11-09T11:10:10.6537623Z"
+        },
+        "childLog": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C6-fault-after-replace\\child.console.log",
+        "recovery1": {
+          "pluginId": "synthetic.alpha",
+          "outcome": "recovered-commit",
+          "reason": "RECOVERED_COMMIT",
+          "detail": "",
+          "state": "Active",
+          "disabled": false,
+          "authoritativeVerified": true,
+          "authoritativeGeneration": 2,
+          "authoritativeVersion": "1.1.0",
+          "snapshotFile": "snapshots/gen-0002.json",
+          "pointerFileSha256": "sha256:19e44b089c123a96cdf853425a40ad98d0caf4f4a80a9231115f5ebb09c460d3",
+          "snapshotFileSha256": "sha256:8f64b6a52d34eb71c6c3f430e7cd26d523acaef70732fe0f6989b3d1deca0b4d",
+          "pointerHash": "sha256:49fd63444124dab2f3fb5e5a60c866a120e9a395992a8aafd271ae65cbcbbd0a",
+          "contentHash": "sha256:689d9d182eeace559c340180bfc5cffbf5d69297be2e001b2375657fe7380022",
+          "backupAvailable": true,
+          "backupUsed": false,
+          "graphValid": true,
+          "graphIssues": [],
+          "visibleRoutes": [
+            "/synthetic/alpha/patients",
+            "/synthetic/alpha/reports"
+          ],
+          "stagingCleaned": [
+            "staging/synthetic.alpha-g2-20261109T111010523-p166400/trial-report.json"
+          ],
+          "orphanSnapshotsRemoved": [],
+          "actions": [
+            "lock:acquired name=HIS.Portal.Plan1.C.plugin.synthetic.alpha waitedMs=16",
+            "verify:pointer sha256=sha256:19e44b089c123a96cdf853425a40ad98d0caf4f4a80a9231115f5ebb09c460d3",
+            "verify:snapshot sha256=sha256:8f64b6a52d34eb71c6c3f430e7cd26d523acaef70732fe0f6989b3d1deca0b4d contentHash=sha256:689d9d182eeace559c340180bfc5cffbf5d69297be2e001b2375657fe7380022",
+            "verify:authoritative generation=2 version=1.1.0",
+            "journal:recovery-completed seq=6 reason=RECOVERED_COMMIT (pointer gen 2 validated)",
+            "cleanup:staging removed=staging/synthetic.alpha-g2-20261109T111010523-p166400/trial-report.json"
+          ],
+          "journalAppended": [
+            {
+              "seq": 6,
+              "event": "recovery-completed",
+              "txnId": "synthetic.alpha-g2-20261109T111010523-p166400",
+              "reason": "RECOVERED_COMMIT",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "journalTail": [
+            {
+              "seq": 1,
+              "event": "intent",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 2,
+              "event": "completed",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 3,
+              "event": "intent",
+              "txnId": "synthetic.alpha-g2-20261109T111010523-p166400",
+              "reason": "TX_BEGIN",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 4,
+              "event": "trial-passed",
+              "txnId": "synthetic.alpha-g2-20261109T111010523-p166400",
+              "reason": "TRIAL_HEALTHY",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 5,
+              "event": "pointer-replaced",
+              "txnId": "synthetic.alpha-g2-20261109T111010523-p166400",
+              "reason": "ATOMIC_POINTER_REPLACE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 6,
+              "event": "recovery-completed",
+              "txnId": "synthetic.alpha-g2-20261109T111010523-p166400",
+              "reason": "RECOVERED_COMMIT",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "commitsCreated": 0,
+          "pendingTransactions": 1,
+          "lock": {
+            "name": "HIS.Portal.Plan1.C.plugin.synthetic.alpha",
+            "mode": "named-mutex \u002B lock-file(FileShare.None)",
+            "lockFilePath": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C6-fault-after-replace\\store\\plugins\\synthetic.alpha\\lock",
+            "acquired": true,
+            "waitedMs": 16,
+            "pid": 126196,
+            "failure": ""
+          },
+          "startedAtUtc": "2026-11-09T11:10:12.9463352Z",
+          "completedAtUtc": "2026-11-09T11:10:13.5251577Z"
+        },
+        "pids": [
+          166400,
+          126196,
+          203172
+        ],
+        "exitCodes": [
+          -1,
+          0,
+          0
+        ],
+        "journalTail": [
+          {
+            "seq": 1,
+            "event": "intent",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 2,
+            "event": "completed",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 3,
+            "event": "intent",
+            "txnId": "synthetic.alpha-g2-20261109T111010523-p166400",
+            "reason": "TX_BEGIN",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 4,
+            "event": "trial-passed",
+            "txnId": "synthetic.alpha-g2-20261109T111010523-p166400",
+            "reason": "TRIAL_HEALTHY",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 5,
+            "event": "pointer-replaced",
+            "txnId": "synthetic.alpha-g2-20261109T111010523-p166400",
+            "reason": "ATOMIC_POINTER_REPLACE",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          }
+        ],
+        "authoritativeVersion": "synthetic.alpha=1.1.0 (gen 2)",
+        "hashes": {
+          "after-kill.synthetic.alpha.pointerFile": "sha256:19e44b089c123a96cdf853425a40ad98d0caf4f4a80a9231115f5ebb09c460d3",
+          "after-kill.synthetic.alpha.snapshotFile": "sha256:8f64b6a52d34eb71c6c3f430e7cd26d523acaef70732fe0f6989b3d1deca0b4d",
+          "after-kill.synthetic.alpha.contentHash": "sha256:689d9d182eeace559c340180bfc5cffbf5d69297be2e001b2375657fe7380022"
+        }
+      }
+    },
+    {
+      "id": "C7",
+      "title": "Fault 4: kill during rollback after failed health -\u003E previous generation",
+      "status": "PASS",
+      "detail": "killed pid 198108 exit -1 during rollback; alpha stayed 1.0.0 gen1; recovery-aborted appended; pointer sha256:c8a534d416f44f176e9f0027b4c87278309eec501bdec2f4394b2c9f7e08a1d5",
+      "evidence": {
+        "faultStage": "rollback",
+        "childPid": 198108,
+        "childExitCode": -1,
+        "killedExternally": true,
+        "killApi": "System.Diagnostics.Process.Kill(entireProcessTree: true)",
+        "marker": {
+          "stage": "rollback",
+          "pid": 198108,
+          "txnId": "synthetic.alpha-g2-20261109T111018742-p198108",
+          "pluginId": "synthetic.alpha",
+          "fromGeneration": 1,
+          "toGeneration": 2,
+          "fromVersion": "1.0.0",
+          "toVersion": "1.1.0",
+          "storeRoot": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C7-fault-during-rollback\\store",
+          "timestampUtc": "2026-11-09T11:10:18.7843246Z"
+        },
+        "childLog": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C7-fault-during-rollback\\child.console.log",
+        "recovery1": {
+          "pluginId": "synthetic.alpha",
+          "outcome": "recovered-abort",
+          "reason": "RECOVERED_INCOMPLETE",
+          "detail": "",
+          "state": "Active",
+          "disabled": false,
+          "authoritativeVerified": true,
+          "authoritativeGeneration": 1,
+          "authoritativeVersion": "1.0.0",
+          "snapshotFile": "snapshots/gen-0001.json",
+          "pointerFileSha256": "sha256:c8a534d416f44f176e9f0027b4c87278309eec501bdec2f4394b2c9f7e08a1d5",
+          "snapshotFileSha256": "sha256:9b458255d9aaa4be2cb8a55272217c749e337e061cc819d76943c96aec84e3cf",
+          "pointerHash": "sha256:58e83b2a746a24d17862e9f5a2c1d9475ee318a3e715dd3e190962c801a02ece",
+          "contentHash": "sha256:d4d0aa31abf1672c5a06fc06856c0e395930da9363aa99466801655be0610fbc",
+          "backupAvailable": false,
+          "backupUsed": false,
+          "graphValid": true,
+          "graphIssues": [],
+          "visibleRoutes": [
+            "/synthetic/alpha/patients"
+          ],
+          "stagingCleaned": [
+            "staging/synthetic.alpha-g2-20261109T111018742-p198108/gen-0002.json",
+            "staging/synthetic.alpha-g2-20261109T111018742-p198108/trial-report.json"
+          ],
+          "orphanSnapshotsRemoved": [],
+          "actions": [
+            "lock:acquired name=HIS.Portal.Plan1.C.plugin.synthetic.alpha waitedMs=21",
+            "verify:pointer sha256=sha256:c8a534d416f44f176e9f0027b4c87278309eec501bdec2f4394b2c9f7e08a1d5",
+            "verify:snapshot sha256=sha256:9b458255d9aaa4be2cb8a55272217c749e337e061cc819d76943c96aec84e3cf contentHash=sha256:d4d0aa31abf1672c5a06fc06856c0e395930da9363aa99466801655be0610fbc",
+            "verify:authoritative generation=1 version=1.0.0",
+            "journal:recovery-aborted seq=5 reason=RECOVERED_INCOMPLETE (authoritative stays gen 1)",
+            "cleanup:staging removed=staging/synthetic.alpha-g2-20261109T111018742-p198108/gen-0002.json,staging/synthetic.alpha-g2-20261109T111018742-p198108/trial-report.json"
+          ],
+          "journalAppended": [
+            {
+              "seq": 5,
+              "event": "recovery-aborted",
+              "txnId": "synthetic.alpha-g2-20261109T111018742-p198108",
+              "reason": "RECOVERED_INCOMPLETE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "journalTail": [
+            {
+              "seq": 1,
+              "event": "intent",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 2,
+              "event": "completed",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 3,
+              "event": "intent",
+              "txnId": "synthetic.alpha-g2-20261109T111018742-p198108",
+              "reason": "TX_BEGIN",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 4,
+              "event": "trial-failed",
+              "txnId": "synthetic.alpha-g2-20261109T111018742-p198108",
+              "reason": "TRIAL_HEALTH_FAILED",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 5,
+              "event": "recovery-aborted",
+              "txnId": "synthetic.alpha-g2-20261109T111018742-p198108",
+              "reason": "RECOVERED_INCOMPLETE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "commitsCreated": 0,
+          "pendingTransactions": 1,
+          "lock": {
+            "name": "HIS.Portal.Plan1.C.plugin.synthetic.alpha",
+            "mode": "named-mutex \u002B lock-file(FileShare.None)",
+            "lockFilePath": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C7-fault-during-rollback\\store\\plugins\\synthetic.alpha\\lock",
+            "acquired": true,
+            "waitedMs": 21,
+            "pid": 199480,
+            "failure": ""
+          },
+          "startedAtUtc": "2026-11-09T11:10:20.1755276Z",
+          "completedAtUtc": "2026-11-09T11:10:20.7396317Z"
+        },
+        "pids": [
+          198108,
+          199480,
+          188764
+        ],
+        "exitCodes": [
+          -1,
+          0,
+          0
+        ],
+        "journalTail": [
+          {
+            "seq": 1,
+            "event": "intent",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 2,
+            "event": "completed",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 3,
+            "event": "intent",
+            "txnId": "synthetic.alpha-g2-20261109T111018742-p198108",
+            "reason": "TX_BEGIN",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 4,
+            "event": "trial-failed",
+            "txnId": "synthetic.alpha-g2-20261109T111018742-p198108",
+            "reason": "TRIAL_HEALTH_FAILED",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          }
+        ],
+        "authoritativeVersion": "synthetic.alpha=1.0.0 (gen 1)",
+        "hashes": {
+          "baseline.pointerFile": "sha256:c8a534d416f44f176e9f0027b4c87278309eec501bdec2f4394b2c9f7e08a1d5",
+          "after-kill.synthetic.alpha.pointerFile": "sha256:c8a534d416f44f176e9f0027b4c87278309eec501bdec2f4394b2c9f7e08a1d5",
+          "after-kill.synthetic.alpha.snapshotFile": "sha256:9b458255d9aaa4be2cb8a55272217c749e337e061cc819d76943c96aec84e3cf",
+          "after-kill.synthetic.alpha.contentHash": "sha256:d4d0aa31abf1672c5a06fc06856c0e395930da9363aa99466801655be0610fbc"
+        }
+      }
+    },
+    {
+      "id": "C8",
+      "title": "Fault 5: kill after completion, before cleanup -\u003E recovery is a no-op",
+      "status": "PASS",
+      "detail": "killed pid 198560 exit -1 after completion; alpha 1.1.0 gen2 authoritative; recovery was a no-op and only cleaned staging; pointer sha256:4fae29398063c9825df7562ec1a128c6a8b9d66d9b78cb41801b191b75220243",
+      "evidence": {
+        "faultStage": "cleanup",
+        "childPid": 198560,
+        "childExitCode": -1,
+        "killedExternally": true,
+        "killApi": "System.Diagnostics.Process.Kill(entireProcessTree: true)",
+        "marker": {
+          "stage": "cleanup",
+          "pid": 198560,
+          "txnId": "synthetic.alpha-g2-20261109T111025801-p198560",
+          "pluginId": "synthetic.alpha",
+          "fromGeneration": 1,
+          "toGeneration": 2,
+          "fromVersion": "1.0.0",
+          "toVersion": "1.1.0",
+          "storeRoot": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C8-fault-after-completion\\store",
+          "timestampUtc": "2026-11-09T11:10:26.1681431Z"
+        },
+        "childLog": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C8-fault-after-completion\\child.console.log",
+        "recovery1": {
+          "pluginId": "synthetic.alpha",
+          "outcome": "noop",
+          "reason": "NO_PENDING_TRANSACTION",
+          "detail": "",
+          "state": "Active",
+          "disabled": false,
+          "authoritativeVerified": true,
+          "authoritativeGeneration": 2,
+          "authoritativeVersion": "1.1.0",
+          "snapshotFile": "snapshots/gen-0002.json",
+          "pointerFileSha256": "sha256:4fae29398063c9825df7562ec1a128c6a8b9d66d9b78cb41801b191b75220243",
+          "snapshotFileSha256": "sha256:8c7fd4ccf063db7239cf3b81b228f3b275caf513176f8be90cbeaf7a60098855",
+          "pointerHash": "sha256:ccc513af6198c305f92af477792fc006505efd9ce46a69b2fe4898753b682c72",
+          "contentHash": "sha256:f93d24380d939d1b56ef2bdca2e3532fbea73e242a00b97ef2f11076dc41cd00",
+          "backupAvailable": true,
+          "backupUsed": false,
+          "graphValid": true,
+          "graphIssues": [],
+          "visibleRoutes": [
+            "/synthetic/alpha/patients",
+            "/synthetic/alpha/reports"
+          ],
+          "stagingCleaned": [
+            "staging/synthetic.alpha-g2-20261109T111025801-p198560/trial-report.json"
+          ],
+          "orphanSnapshotsRemoved": [],
+          "actions": [
+            "lock:acquired name=HIS.Portal.Plan1.C.plugin.synthetic.alpha waitedMs=23",
+            "verify:pointer sha256=sha256:4fae29398063c9825df7562ec1a128c6a8b9d66d9b78cb41801b191b75220243",
+            "verify:snapshot sha256=sha256:8c7fd4ccf063db7239cf3b81b228f3b275caf513176f8be90cbeaf7a60098855 contentHash=sha256:f93d24380d939d1b56ef2bdca2e3532fbea73e242a00b97ef2f11076dc41cd00",
+            "verify:authoritative generation=2 version=1.1.0",
+            "journal:recovery-noop seq=7",
+            "cleanup:staging removed=staging/synthetic.alpha-g2-20261109T111025801-p198560/trial-report.json"
+          ],
+          "journalAppended": [
+            {
+              "seq": 7,
+              "event": "recovery-noop",
+              "txnId": "-",
+              "reason": "NO_PENDING_TRANSACTION",
+              "fromGeneration": 2,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "journalTail": [
+            {
+              "seq": 1,
+              "event": "intent",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 2,
+              "event": "completed",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 3,
+              "event": "intent",
+              "txnId": "synthetic.alpha-g2-20261109T111025801-p198560",
+              "reason": "TX_BEGIN",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 4,
+              "event": "trial-passed",
+              "txnId": "synthetic.alpha-g2-20261109T111025801-p198560",
+              "reason": "TRIAL_HEALTHY",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 5,
+              "event": "pointer-replaced",
+              "txnId": "synthetic.alpha-g2-20261109T111025801-p198560",
+              "reason": "ATOMIC_POINTER_REPLACE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 6,
+              "event": "completed",
+              "txnId": "synthetic.alpha-g2-20261109T111025801-p198560",
+              "reason": "TX_COMMITTED",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 7,
+              "event": "recovery-noop",
+              "txnId": "-",
+              "reason": "NO_PENDING_TRANSACTION",
+              "fromGeneration": 2,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "commitsCreated": 0,
+          "pendingTransactions": 0,
+          "lock": {
+            "name": "HIS.Portal.Plan1.C.plugin.synthetic.alpha",
+            "mode": "named-mutex \u002B lock-file(FileShare.None)",
+            "lockFilePath": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C8-fault-after-completion\\store\\plugins\\synthetic.alpha\\lock",
+            "acquired": true,
+            "waitedMs": 23,
+            "pid": 206120,
+            "failure": ""
+          },
+          "startedAtUtc": "2026-11-09T11:10:28.4231994Z",
+          "completedAtUtc": "2026-11-09T11:10:29.5069590Z"
+        },
+        "pids": [
+          198560,
+          206120,
+          178404
+        ],
+        "exitCodes": [
+          -1,
+          0,
+          0
+        ],
+        "journalTail": [
+          {
+            "seq": 1,
+            "event": "intent",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 2,
+            "event": "completed",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 3,
+            "event": "intent",
+            "txnId": "synthetic.alpha-g2-20261109T111025801-p198560",
+            "reason": "TX_BEGIN",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 4,
+            "event": "trial-passed",
+            "txnId": "synthetic.alpha-g2-20261109T111025801-p198560",
+            "reason": "TRIAL_HEALTHY",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 5,
+            "event": "pointer-replaced",
+            "txnId": "synthetic.alpha-g2-20261109T111025801-p198560",
+            "reason": "ATOMIC_POINTER_REPLACE",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 6,
+            "event": "completed",
+            "txnId": "synthetic.alpha-g2-20261109T111025801-p198560",
+            "reason": "TX_COMMITTED",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          }
+        ],
+        "authoritativeVersion": "synthetic.alpha=1.1.0 (gen 2)",
+        "hashes": {
+          "after-kill.synthetic.alpha.pointerFile": "sha256:4fae29398063c9825df7562ec1a128c6a8b9d66d9b78cb41801b191b75220243",
+          "after-kill.synthetic.alpha.snapshotFile": "sha256:8c7fd4ccf063db7239cf3b81b228f3b275caf513176f8be90cbeaf7a60098855",
+          "after-kill.synthetic.alpha.contentHash": "sha256:f93d24380d939d1b56ef2bdca2e3532fbea73e242a00b97ef2f11076dc41cd00"
+        }
+      }
+    },
+    {
+      "id": "C9",
+      "title": "Trial health failure leaves the official pointer byte-identical",
+      "status": "PASS",
+      "detail": "forced unhealthy trial: exit 12; alpha stayed 1.0.0 gen1; pointer bytes unchanged (sha256:43184ed3ced35c095794aadde37792c1a256209419e103c4ea440b471bf4045d); rollback left no staging",
+      "evidence": {
+        "trial": {
+          "txnId": "synthetic.alpha-g2-20261109T111035262-p197212",
+          "pluginId": "synthetic.alpha",
+          "candidateVersion": "1.1.0",
+          "startedAtUtc": "2026-11-09T11:10:35.3699976Z",
+          "completedAtUtc": "2026-11-09T11:10:35.3732817Z",
+          "probe": "synthetic.no-side-effect.health.v1",
+          "healthy": false,
+          "healthDetail": "injected health failure (fault scenario): synthetic probe returned unhealthy",
+          "denials": [
+            {
+              "sequence": 1,
+              "capability": "HostWrite",
+              "operation": "host.write:store/snapshots (official pointer area)",
+              "code": "CAPABILITY_DENIED_TRIAL",
+              "effect": "no-op (request rejected, no state change)",
+              "pluginId": "synthetic.alpha",
+              "txnId": "synthetic.alpha-g2-20261109T111035262-p197212",
+              "tsUtc": "2026-11-09T11:10:35.3719161Z"
+            },
+            {
+              "sequence": 2,
+              "capability": "EventPublish",
+              "operation": "event.publish:synthetic.plugin.health.changed",
+              "code": "CAPABILITY_DENIED_TRIAL",
+              "effect": "no-op (request rejected, no state change)",
+              "pluginId": "synthetic.alpha",
+              "txnId": "synthetic.alpha-g2-20261109T111035262-p197212",
+              "tsUtc": "2026-11-09T11:10:35.3720045Z"
+            },
+            {
+              "sequence": 3,
+              "capability": "Notification",
+              "operation": "notification.show:synthetic.plugin.updated",
+              "code": "CAPABILITY_DENIED_TRIAL",
+              "effect": "no-op (request rejected, no state change)",
+              "pluginId": "synthetic.alpha",
+              "txnId": "synthetic.alpha-g2-20261109T111035262-p197212",
+              "tsUtc": "2026-11-09T11:10:35.3720394Z"
+            },
+            {
+              "sequence": 4,
+              "capability": "BackgroundTask",
+              "operation": "task.enqueue:synthetic.health.probe",
+              "code": "CAPABILITY_DENIED_TRIAL",
+              "effect": "no-op (request rejected, no state change)",
+              "pluginId": "synthetic.alpha",
+              "txnId": "synthetic.alpha-g2-20261109T111035262-p197212",
+              "tsUtc": "2026-11-09T11:10:35.3720714Z"
+            },
+            {
+              "sequence": 5,
+              "capability": "PublishRoute",
+              "operation": "route.publish[/synthetic/alpha/patients,/synthetic/alpha/reports]",
+              "code": "CAPABILITY_DENIED_TRIAL",
+              "effect": "no-op (request rejected, no state change)",
+              "pluginId": "synthetic.alpha",
+              "txnId": "synthetic.alpha-g2-20261109T111035262-p197212",
+              "tsUtc": "2026-11-09T11:10:35.3721298Z"
+            }
+          ],
+          "committedRoutes": [
+            "/synthetic/alpha/patients"
+          ],
+          "candidateRoutes": [
+            "/synthetic/alpha/patients",
+            "/synthetic/alpha/reports"
+          ],
+          "visibleRoutesDuringTrial": [
+            "/synthetic/alpha/patients"
+          ],
+          "candidateRouteVisibleDuringTrial": false,
+          "allCapabilitiesDenied": true,
+          "postCommitVisibleRoutes": [],
+          "passed": false,
+          "reason": "TRIAL_HEALTH_FAILED"
+        },
+        "pids": [
+          197212
+        ],
+        "exitCodes": [
+          12
+        ],
+        "journalTail": [
+          {
+            "seq": 1,
+            "event": "intent",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 2,
+            "event": "completed",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 3,
+            "event": "intent",
+            "txnId": "synthetic.alpha-g2-20261109T111035262-p197212",
+            "reason": "TX_BEGIN",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 4,
+            "event": "trial-failed",
+            "txnId": "synthetic.alpha-g2-20261109T111035262-p197212",
+            "reason": "TRIAL_HEALTH_FAILED",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 5,
+            "event": "rollback-started",
+            "txnId": "synthetic.alpha-g2-20261109T111035262-p197212",
+            "reason": "TRIAL_FAILED_ROLLBACK",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          },
+          {
+            "seq": 6,
+            "event": "aborted",
+            "txnId": "synthetic.alpha-g2-20261109T111035262-p197212",
+            "reason": "TRIAL_HEALTH_FAILED",
+            "from": 1,
+            "to": 2,
+            "version": "1.1.0"
+          }
+        ],
+        "authoritativeVersion": "synthetic.alpha=1.0.0 (gen 1)",
+        "hashes": {
+          "baseline.pointerFile": "sha256:43184ed3ced35c095794aadde37792c1a256209419e103c4ea440b471bf4045d",
+          "after-abort.synthetic.alpha.pointerFile": "sha256:43184ed3ced35c095794aadde37792c1a256209419e103c4ea440b471bf4045d",
+          "after-abort.synthetic.alpha.snapshotFile": "sha256:d90e006278710bb80912b3d63421805fb642296a2bcbfb822d6ad12abb12c0f0",
+          "after-abort.synthetic.alpha.contentHash": "sha256:b0ce682301bb49a5ed210292fa8ac336a52d15231131a70595cfe5ef13e5be3d"
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "title": "Corrupted authoritative snapshot -\u003E Disabled on recovery, no silent fallback",
+      "status": "PASS",
+      "detail": "tampered gen2 snapshot -\u003E recovery disabled the plugin (SNAPSHOT_FILE_HASH_MISMATCH); pointer sha256:c8dd1c269ec5d42e0e2bc3f795f16a572e23fc2ca6dcb9257de3e1b781378d44 untouched; backup present but unused; update refused (exit 33)",
+      "evidence": {
+        "tamper": "mutated snapshot payload without updating contentHash",
+        "recovery1": {
+          "pluginId": "synthetic.alpha",
+          "outcome": "quarantined",
+          "reason": "SNAPSHOT_FILE_HASH_MISMATCH",
+          "detail": "snapshot file bytes changed: stored=sha256:3257f7b7f5971f9a8ca8302d54202a5b14cfabd74027ae9fa1ed0e0eb3a0a0c8 observed=sha256:078b30b76180e1c8ec7834e64235437b4dae4f4e993f561b966bb7414092b87e",
+          "state": "Disabled",
+          "disabled": true,
+          "authoritativeVerified": false,
+          "authoritativeGeneration": 2,
+          "authoritativeVersion": "1.1.0",
+          "snapshotFile": "snapshots/gen-0002.json",
+          "pointerFileSha256": "sha256:c8dd1c269ec5d42e0e2bc3f795f16a572e23fc2ca6dcb9257de3e1b781378d44",
+          "snapshotFileSha256": "",
+          "pointerHash": "",
+          "contentHash": "",
+          "backupAvailable": true,
+          "backupUsed": false,
+          "graphValid": false,
+          "graphIssues": [],
+          "visibleRoutes": [],
+          "stagingCleaned": [],
+          "orphanSnapshotsRemoved": [],
+          "actions": [
+            "lock:acquired name=HIS.Portal.Plan1.C.plugin.synthetic.alpha waitedMs=6",
+            "quarantine:state=Disabled reason=SNAPSHOT_FILE_HASH_MISMATCH",
+            "journal:quarantined seq=7",
+            "quarantine:authoritative pointer and snapshot left byte-for-byte untouched",
+            "quarantine:backup available=True used=false (no silent fallback)"
+          ],
+          "journalAppended": [
+            {
+              "seq": 7,
+              "event": "quarantined",
+              "txnId": "-",
+              "reason": "SNAPSHOT_FILE_HASH_MISMATCH",
+              "fromGeneration": 2,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "journalTail": [
+            {
+              "seq": 1,
+              "event": "intent",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 2,
+              "event": "completed",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 3,
+              "event": "intent",
+              "txnId": "synthetic.alpha-g2-20261109T111038140-p178384",
+              "reason": "TX_BEGIN",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 4,
+              "event": "trial-passed",
+              "txnId": "synthetic.alpha-g2-20261109T111038140-p178384",
+              "reason": "TRIAL_HEALTHY",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 5,
+              "event": "pointer-replaced",
+              "txnId": "synthetic.alpha-g2-20261109T111038140-p178384",
+              "reason": "ATOMIC_POINTER_REPLACE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 6,
+              "event": "completed",
+              "txnId": "synthetic.alpha-g2-20261109T111038140-p178384",
+              "reason": "TX_COMMITTED",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 7,
+              "event": "quarantined",
+              "txnId": "-",
+              "reason": "SNAPSHOT_FILE_HASH_MISMATCH",
+              "fromGeneration": 2,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "commitsCreated": 0,
+          "pendingTransactions": 0,
+          "lock": {
+            "name": "HIS.Portal.Plan1.C.plugin.synthetic.alpha",
+            "mode": "named-mutex \u002B lock-file(FileShare.None)",
+            "lockFilePath": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C10-corrupt-snapshot\\store\\plugins\\synthetic.alpha\\lock",
+            "acquired": true,
+            "waitedMs": 6,
+            "pid": 182396,
+            "failure": ""
+          },
+          "startedAtUtc": "2026-11-09T11:10:40.4059136Z",
+          "completedAtUtc": "2026-11-09T11:10:40.8102355Z"
+        },
+        "pids": [
+          178384,
+          182396,
+          196120,
+          195680
+        ],
+        "exitCodes": [
+          0,
+          0,
+          0,
+          33
+        ],
+        "journalTail": [],
+        "authoritativeVersion": "n/a",
+        "hashes": {
+          "beforeTamper.pointer": "sha256:c8dd1c269ec5d42e0e2bc3f795f16a572e23fc2ca6dcb9257de3e1b781378d44",
+          "beforeTamper.snapshot": "sha256:3257f7b7f5971f9a8ca8302d54202a5b14cfabd74027ae9fa1ed0e0eb3a0a0c8",
+          "afterTamper.snapshot": "sha256:078b30b76180e1c8ec7834e64235437b4dae4f4e993f561b966bb7414092b87e",
+          "final.pointer": "sha256:c8dd1c269ec5d42e0e2bc3f795f16a572e23fc2ca6dcb9257de3e1b781378d44"
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "title": "Corrupted authoritative pointer (hash mismatch / malformed) -\u003E Disabled",
+      "status": "PASS",
+      "detail": "pointer hash mismatch -\u003E Disabled/POINTER_HASH_MISMATCH; malformed pointer -\u003E Disabled/POINTER_MALFORMED; no backup fallback; pointer bytes untouched by recovery",
+      "evidence": {
+        "hashMismatch": {
+          "pluginId": "synthetic.alpha",
+          "outcome": "quarantined",
+          "reason": "POINTER_HASH_MISMATCH",
+          "detail": "pointerHash mismatch: stored=sha256:d80cb6d66eff08acee3fb8802dbb72ff667259b2807c58003b0c0d6c202aac05 recomputed=sha256:d25b484e1d645413341ef6fd0f173f3faafdb0d8c7bd8ed589ad07a81a050bb0",
+          "state": "Disabled",
+          "disabled": true,
+          "authoritativeVerified": false,
+          "authoritativeGeneration": 99,
+          "authoritativeVersion": "1.1.0",
+          "snapshotFile": "snapshots/gen-0002.json",
+          "pointerFileSha256": "sha256:7b646b31c3ba78456eb29ae35e82aa74155ec58cdf003a90dc0f06de35ea5fb4",
+          "snapshotFileSha256": "",
+          "pointerHash": "",
+          "contentHash": "",
+          "backupAvailable": true,
+          "backupUsed": false,
+          "graphValid": false,
+          "graphIssues": [],
+          "visibleRoutes": [],
+          "stagingCleaned": [],
+          "orphanSnapshotsRemoved": [],
+          "actions": [
+            "lock:acquired name=HIS.Portal.Plan1.C.plugin.synthetic.alpha waitedMs=43",
+            "quarantine:state=Disabled reason=POINTER_HASH_MISMATCH",
+            "journal:quarantined seq=7",
+            "quarantine:authoritative pointer and snapshot left byte-for-byte untouched",
+            "quarantine:backup available=True used=false (no silent fallback)"
+          ],
+          "journalAppended": [
+            {
+              "seq": 7,
+              "event": "quarantined",
+              "txnId": "-",
+              "reason": "POINTER_HASH_MISMATCH",
+              "fromGeneration": 99,
+              "toGeneration": 99,
+              "version": "1.1.0"
+            }
+          ],
+          "journalTail": [
+            {
+              "seq": 1,
+              "event": "intent",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 2,
+              "event": "completed",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 3,
+              "event": "intent",
+              "txnId": "synthetic.alpha-g2-20261109T111047848-p196708",
+              "reason": "TX_BEGIN",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 4,
+              "event": "trial-passed",
+              "txnId": "synthetic.alpha-g2-20261109T111047848-p196708",
+              "reason": "TRIAL_HEALTHY",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 5,
+              "event": "pointer-replaced",
+              "txnId": "synthetic.alpha-g2-20261109T111047848-p196708",
+              "reason": "ATOMIC_POINTER_REPLACE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 6,
+              "event": "completed",
+              "txnId": "synthetic.alpha-g2-20261109T111047848-p196708",
+              "reason": "TX_COMMITTED",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 7,
+              "event": "quarantined",
+              "txnId": "-",
+              "reason": "POINTER_HASH_MISMATCH",
+              "fromGeneration": 99,
+              "toGeneration": 99,
+              "version": "1.1.0"
+            }
+          ],
+          "commitsCreated": 0,
+          "pendingTransactions": 0,
+          "lock": {
+            "name": "HIS.Portal.Plan1.C.plugin.synthetic.alpha",
+            "mode": "named-mutex \u002B lock-file(FileShare.None)",
+            "lockFilePath": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C11-corrupt-pointer\\case-hash-mismatch\\store\\plugins\\synthetic.alpha\\lock",
+            "acquired": true,
+            "waitedMs": 43,
+            "pid": 201264,
+            "failure": ""
+          },
+          "startedAtUtc": "2026-11-09T11:10:50.3532228Z",
+          "completedAtUtc": "2026-11-09T11:10:50.6206758Z"
+        },
+        "malformed": {
+          "pluginId": "synthetic.alpha",
+          "outcome": "quarantined",
+          "reason": "POINTER_MALFORMED",
+          "detail": "pointer is not valid JSON: Expected start of a property name or value, but instead reached end of data. Path: $ | LineNumber: 0 | BytePositionInLine: 46.",
+          "state": "Disabled",
+          "disabled": true,
+          "authoritativeVerified": false,
+          "authoritativeVersion": "",
+          "snapshotFile": "",
+          "pointerFileSha256": "sha256:3c22bf2b7f3a4617b8f5f451689c4a58d051c494cde7a6af67baa21f61ac1c27",
+          "snapshotFileSha256": "",
+          "pointerHash": "",
+          "contentHash": "",
+          "backupAvailable": true,
+          "backupUsed": false,
+          "graphValid": false,
+          "graphIssues": [],
+          "visibleRoutes": [],
+          "stagingCleaned": [],
+          "orphanSnapshotsRemoved": [],
+          "actions": [
+            "lock:acquired name=HIS.Portal.Plan1.C.plugin.synthetic.alpha waitedMs=35",
+            "quarantine:state=Disabled reason=POINTER_MALFORMED",
+            "journal:quarantined seq=7",
+            "quarantine:authoritative pointer and snapshot left byte-for-byte untouched",
+            "quarantine:backup available=True used=false (no silent fallback)"
+          ],
+          "journalAppended": [
+            {
+              "seq": 7,
+              "event": "quarantined",
+              "txnId": "-",
+              "reason": "POINTER_MALFORMED"
+            }
+          ],
+          "journalTail": [
+            {
+              "seq": 1,
+              "event": "intent",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 2,
+              "event": "completed",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 3,
+              "event": "intent",
+              "txnId": "synthetic.alpha-g2-20261109T111052838-p149016",
+              "reason": "TX_BEGIN",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 4,
+              "event": "trial-passed",
+              "txnId": "synthetic.alpha-g2-20261109T111052838-p149016",
+              "reason": "TRIAL_HEALTHY",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 5,
+              "event": "pointer-replaced",
+              "txnId": "synthetic.alpha-g2-20261109T111052838-p149016",
+              "reason": "ATOMIC_POINTER_REPLACE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 6,
+              "event": "completed",
+              "txnId": "synthetic.alpha-g2-20261109T111052838-p149016",
+              "reason": "TX_COMMITTED",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 7,
+              "event": "quarantined",
+              "txnId": "-",
+              "reason": "POINTER_MALFORMED"
+            }
+          ],
+          "commitsCreated": 0,
+          "pendingTransactions": 0,
+          "lock": {
+            "name": "HIS.Portal.Plan1.C.plugin.synthetic.alpha",
+            "mode": "named-mutex \u002B lock-file(FileShare.None)",
+            "lockFilePath": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C11-corrupt-pointer\\case-malformed\\store\\plugins\\synthetic.alpha\\lock",
+            "acquired": true,
+            "waitedMs": 35,
+            "pid": 196164,
+            "failure": ""
+          },
+          "startedAtUtc": "2026-11-09T11:10:54.9326785Z",
+          "completedAtUtc": "2026-11-09T11:10:55.1849496Z"
+        },
+        "pids": [
+          196708,
+          201264,
+          149016,
+          196164,
+          205396
+        ],
+        "exitCodes": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "journalTail": [],
+        "authoritativeVersion": "synthetic.alpha=UNVERIFIED (Disabled via pointer corruption)",
+        "hashes": {
+          "caseHash.beforeTamper.pointer": "sha256:72ce12ad1a761631a35597c72b7d633ef5c2aa34d55484105a663fe8fbf3b8b0",
+          "caseHash.afterTamper.pointer": "sha256:7b646b31c3ba78456eb29ae35e82aa74155ec58cdf003a90dc0f06de35ea5fb4"
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "title": "Two processes update the same plugin: one commits, the loser is busy",
+      "status": "PASS",
+      "detail": "first pid 203048 exit 0 committed alpha 1.1.0 gen2; second pid 206352 exit 21 lock-busy (mutex-wait-timeout); single pointer sha256:764ce68af2958606ac74766bd5c323f992cbaaaf36c84f097ba18ffbfcc32fed",
+      "evidence": {
+        "firstWriterPid": 203048,
+        "firstWriterExitCode": 0,
+        "secondWriterPid": 206352,
+        "secondWriterExitCode": 21,
+        "secondWriterLock": {
+          "name": "HIS.Portal.Plan1.C.plugin.synthetic.alpha",
+          "mode": "named-mutex \u002B lock-file(FileShare.None)",
+          "lockFilePath": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C12-same-plugin-race\\store\\plugins\\synthetic.alpha\\lock",
+          "acquired": false,
+          "waitedMs": 571,
+          "pid": 206352,
+          "failure": "mutex-wait-timeout"
+        },
+        "eventsTail": [
+          "{\u0022tsUtc\u0022:\u00222026-11-09T11:11:01.7642633Z\u0022,\u0022pid\u0022:206352,\u0022kind\u0022:\u0022lock-busy\u0022,\u0022pluginId\u0022:\u0022synthetic.alpha\u0022,\u0022txnId\u0022:\u0022\u0022,\u0022reason\u0022:\u0022mutex-wait-timeout\u0022,\u0022detail\u0022:\u0022another writer holds the per-plugin lock; acquire failed after 571ms (mutex-wait-timeout)\u0022}"
+        ],
+        "pids": [
+          203048,
+          206352
+        ],
+        "exitCodes": [
+          0,
+          21
+        ],
+        "journalTail": [],
+        "authoritativeVersion": "synthetic.alpha=1.1.0 (gen 2)",
+        "hashes": {
+          "after-race.synthetic.alpha.pointerFile": "sha256:764ce68af2958606ac74766bd5c323f992cbaaaf36c84f097ba18ffbfcc32fed",
+          "after-race.synthetic.alpha.snapshotFile": "sha256:4655e0d899bf353faec00d2d93e3fa04ceadbd95f984508326d5d72ecdbc61ba",
+          "after-race.synthetic.alpha.contentHash": "sha256:ad9c7f1c7ba0e14efbd086d76c59d7cccd4eda716c6742d8d19c82bd14c66cb6"
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "title": "Reverse dependency revalidation blocks or allows the A upgrade per policy",
+      "status": "PASS",
+      "detail": "(a) alpha 2.0.0 blocked (beta incompatible, stayed 1.0.0 gen1); (b) alpha 1.1.0 blocked (dependent health failed); (c) after beta 2.0.0 commit, alpha 2.0.0 committed: synthetic.alpha=2.0.0 gen 2; synthetic.beta=2.0.0 gen 2",
+      "evidence": {
+        "incompatibleBlock": {
+          "ok": false,
+          "code": "DEPENDENT_INCOMPATIBLE",
+          "detail": "reverse dependency \u0027synthetic.beta@1.0.0\u0027 (gen 1) requires \u0027synthetic.alpha\u0027 compatibleMajors=[1] min=1.0.0, candidate is 2.0.0; A-upgrade blocked",
+          "issues": [
+            "reverse dependency \u0027synthetic.beta@1.0.0\u0027 (gen 1) requires \u0027synthetic.alpha\u0027 compatibleMajors=[1] min=1.0.0, candidate is 2.0.0; A-upgrade blocked"
+          ],
+          "reverseDependents": [
+            {
+              "pluginId": "synthetic.beta",
+              "generation": 1,
+              "version": "1.0.0",
+              "constraint": "compatibleMajors=[1] min=1.0.0",
+              "compatible": false,
+              "healthy": true,
+              "healthDetail": "dependent \u0027synthetic.beta@1.0.0\u0027 health probe=healthy (sideEffects=none)"
+            }
+          ]
+        },
+        "dependentUnhealthy": {
+          "ok": false,
+          "code": "DEPENDENT_UNHEALTHY",
+          "detail": "reverse dependency \u0027synthetic.beta@1.0.0\u0027 is compatible with \u0027synthetic.alpha@1.1.0\u0027 but its health probe failed; A-upgrade blocked",
+          "issues": [
+            "reverse dependency \u0027synthetic.beta@1.0.0\u0027 is compatible with \u0027synthetic.alpha@1.1.0\u0027 but its health probe failed; A-upgrade blocked"
+          ],
+          "reverseDependents": [
+            {
+              "pluginId": "synthetic.beta",
+              "generation": 1,
+              "version": "1.0.0",
+              "constraint": "compatibleMajors=[1] min=1.0.0",
+              "compatible": true,
+              "healthy": false,
+              "healthDetail": "dependent \u0027synthetic.beta@1.0.0\u0027 health probe=unhealthy (fixture marker DEPENDENT_UNHEALTHY)"
+            }
+          ]
+        },
+        "finalGenerations": {
+          "synthetic.alpha": {
+            "version": "2.0.0",
+            "generation": 2
+          },
+          "synthetic.beta": {
+            "version": "2.0.0",
+            "generation": 2
+          }
+        },
+        "pids": [
+          192260,
+          203328,
+          190624,
+          200868
+        ],
+        "exitCodes": [
+          31,
+          31,
+          0,
+          0
+        ],
+        "journalTail": [
+          {
+            "seq": 1,
+            "event": "intent",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 2,
+            "event": "completed",
+            "txnId": "seed-synthetic.alpha-g1",
+            "reason": "SEED",
+            "from": 0,
+            "to": 1,
+            "version": "1.0.0"
+          },
+          {
+            "seq": 3,
+            "event": "intent",
+            "txnId": "synthetic.alpha-g2-20261109T111105494-p192260",
+            "reason": "TX_BEGIN",
+            "from": 1,
+            "to": 2,
+            "version": "2.0.0"
+          },
+          {
+            "seq": 4,
+            "event": "trial-passed",
+            "txnId": "synthetic.alpha-g2-20261109T111105494-p192260",
+            "reason": "TRIAL_HEALTHY",
+            "from": 1,
+            "to": 2,
+            "version": "2.0.0"
+          },
+          {
+            "seq": 5,
+            "event": "commit-blocked",
+            "txnId": "synthetic.alpha-g2-20261109T111105494-p192260",
+            "reason": "DEPENDENT_INCOMPATIBLE",
+            "from": 1,
+            "to": 2,
+            "version": "2.0.0"
+          }
+        ],
+        "authoritativeVersion": "synthetic.alpha=2.0.0 gen 2; synthetic.beta=2.0.0 gen 2",
+        "hashes": {
+          "(a)-alpha.synthetic.alpha.pointerFile": "sha256:99a2e623b74029f2c5d30ab47cee697008f3ba39703e871b8adab2899fb37d61",
+          "(a)-alpha.synthetic.alpha.snapshotFile": "sha256:d6af81c4d442c1abb24d3779586e054a9d4193b898fb59172d6f1e0591c88c32",
+          "(a)-alpha.synthetic.alpha.contentHash": "sha256:6ead1ac5d4d6b83c5b476e4fc97c2cc5e9df18720e9e8b99ce050b71c04f7994",
+          "(a)-beta.synthetic.beta.pointerFile": "sha256:5d29fbac3c3f58645bdfde672a1b3ff8cdcb78f3d15526914a5bf8d88ccfa8c8",
+          "(a)-beta.synthetic.beta.snapshotFile": "sha256:e83476e09bf6ef374cfe8a666e9e2ec3ff079c677138241044933472159813c9",
+          "(a)-beta.synthetic.beta.contentHash": "sha256:f16148f908813d6cf7c8a4a72225f6af4989d7457fb8277bd2ed489dce2e55eb",
+          "(b)-alpha.synthetic.alpha.pointerFile": "sha256:e1e171457d4a6aa04f0812978b18d20b03082d9bc5f0334ed769cf128064fe5c",
+          "(b)-alpha.synthetic.alpha.snapshotFile": "sha256:af915ee1de8182548ed7cb94da2edfdff1659802121ed0b3e160e8bc20dc5700",
+          "(b)-alpha.synthetic.alpha.contentHash": "sha256:beff886a05a13518b2a3f2e8b71cadb8935a4d2eb0172520d21c1d5944fd6339",
+          "(c)-alpha.synthetic.alpha.pointerFile": "sha256:df78749c2bc3f1e0d1ff0f184cddc33a137bb4fa3c29bb89f416bae34d80277b",
+          "(c)-alpha.synthetic.alpha.snapshotFile": "sha256:93fe7737110c8f20fd7b9ed05ef93c72318268c3579ce38a6ce25f66f39ebeea",
+          "(c)-alpha.synthetic.alpha.contentHash": "sha256:16135fdee5e3c02a4bec206248557fb1432c3302dc9cd88906f60bea363505ae",
+          "(c)-beta.synthetic.beta.pointerFile": "sha256:16f0e21c06971145531d1db88ec87d22a4eb95f50fc9bc4a7bb96edd9c0fed84",
+          "(c)-beta.synthetic.beta.snapshotFile": "sha256:ee14b0ee4dfa151d5ae44ab5bdac8f041cb92b8c5c4b2c15893014d50ba3154c",
+          "(c)-beta.synthetic.beta.contentHash": "sha256:4d633427b39fbd60eac86b6c992e823167ddd92809c73b1ac80bd5ceb3f46983"
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "title": "Concurrent upgrades of dependent plugins leave a consistent graph",
+      "status": "PASS",
+      "detail": "alpha pid 199764 exit 0 (committed); beta pid 196104 exit 0 (committed); final synthetic.alpha=2.0.0 gen 2; synthetic.beta=2.0.0 gen 2; graph satisfied",
+      "evidence": {
+        "alphaPid": 199764,
+        "alphaExitCode": 0,
+        "betaPid": 196104,
+        "betaExitCode": 0,
+        "alphaOutcome": "committed",
+        "betaOutcome": "committed",
+        "finalGenerations": {
+          "synthetic.alpha": {
+            "version": "2.0.0",
+            "generation": 2
+          },
+          "synthetic.beta": {
+            "version": "2.0.0",
+            "generation": 2
+          }
+        },
+        "graphIssues": [],
+        "pids": [
+          199764,
+          196104
+        ],
+        "exitCodes": [
+          0,
+          0
+        ],
+        "journalTail": [],
+        "authoritativeVersion": "synthetic.alpha=2.0.0 gen 2; synthetic.beta=2.0.0 gen 2",
+        "hashes": {
+          "race-alpha.synthetic.alpha.pointerFile": "sha256:febbf4ddc5784054f0aa94695dc4a4350387ace2686d6b4837e9b72d9391f5d9",
+          "race-alpha.synthetic.alpha.snapshotFile": "sha256:4bfdc51f524791d3979370816d32dd9fd9d9c24deef5e4e76af996befacf9e46",
+          "race-alpha.synthetic.alpha.contentHash": "sha256:f5534e724914b328d20e9e843a5a17972dc806a524041f27ee5d30749c730019",
+          "race-beta.synthetic.beta.pointerFile": "sha256:aa8b687b1712bef0f079fb467ef95ab10ed7a61e9fd396c1e3e7905599d91d85",
+          "race-beta.synthetic.beta.snapshotFile": "sha256:a6678403c938395a201d6a101e9e740d156404e982dca157efa7c9033ddaf6d1",
+          "race-beta.synthetic.beta.contentHash": "sha256:b7893e78999ee45aac916af9ca25952260128fe5e2da208a2e9a08c28a03dd95",
+          "race-alpha-final.synthetic.alpha.pointerFile": "sha256:febbf4ddc5784054f0aa94695dc4a4350387ace2686d6b4837e9b72d9391f5d9",
+          "race-alpha-final.synthetic.alpha.snapshotFile": "sha256:4bfdc51f524791d3979370816d32dd9fd9d9c24deef5e4e76af996befacf9e46",
+          "race-alpha-final.synthetic.alpha.contentHash": "sha256:f5534e724914b328d20e9e843a5a17972dc806a524041f27ee5d30749c730019",
+          "final-beta.synthetic.beta.pointerFile": "sha256:aa8b687b1712bef0f079fb467ef95ab10ed7a61e9fd396c1e3e7905599d91d85",
+          "final-beta.synthetic.beta.snapshotFile": "sha256:a6678403c938395a201d6a101e9e740d156404e982dca157efa7c9033ddaf6d1",
+          "final-beta.synthetic.beta.contentHash": "sha256:b7893e78999ee45aac916af9ca25952260128fe5e2da208a2e9a08c28a03dd95"
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "title": "Recovery while a writer holds the lock is rejected as busy",
+      "status": "PASS",
+      "detail": "writer pid 201248 held the lock; recovery pid 195928 exit 22 (mutex-wait-timeout) left pointer sha256:e353668ebd94489a664263f5e92fb7bc9bb42867a6e1b6980f0652c2aca3936b untouched; after writer exit 0 recovery was a no-op at gen2",
+      "evidence": {
+        "busyRecovery": {
+          "pluginId": "synthetic.alpha",
+          "outcome": "busy",
+          "reason": "RECOVERY_BUSY",
+          "detail": "another writer holds the plugin lock; recovery refused after 452ms (mutex-wait-timeout)",
+          "state": "",
+          "disabled": false,
+          "authoritativeVerified": false,
+          "authoritativeVersion": "",
+          "snapshotFile": "",
+          "pointerFileSha256": "",
+          "snapshotFileSha256": "",
+          "pointerHash": "",
+          "contentHash": "",
+          "backupAvailable": false,
+          "backupUsed": false,
+          "graphValid": true,
+          "graphIssues": [],
+          "visibleRoutes": [],
+          "stagingCleaned": [],
+          "orphanSnapshotsRemoved": [],
+          "actions": [
+            "recovery:rejected without reading or writing the store"
+          ],
+          "journalAppended": [],
+          "journalTail": [],
+          "commitsCreated": 0,
+          "pendingTransactions": 0,
+          "lock": {
+            "name": "HIS.Portal.Plan1.C.plugin.synthetic.alpha",
+            "mode": "named-mutex \u002B lock-file(FileShare.None)",
+            "lockFilePath": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C15-recovery-busy\\store\\plugins\\synthetic.alpha\\lock",
+            "acquired": false,
+            "waitedMs": 452,
+            "pid": 195928,
+            "failure": "mutex-wait-timeout"
+          },
+          "startedAtUtc": "2026-11-09T11:11:22.0066439Z",
+          "completedAtUtc": "2026-11-09T11:11:22.4634084Z"
+        },
+        "writerPid": 201248,
+        "writerExitCode": 0,
+        "pids": [
+          201248,
+          195928,
+          207828
+        ],
+        "exitCodes": [
+          0,
+          22,
+          0
+        ],
+        "journalTail": [],
+        "authoritativeVersion": "synthetic.alpha=1.1.0 (gen 2)",
+        "hashes": {
+          "after-writer.synthetic.alpha.pointerFile": "sha256:784f7c4526592075b8cc54f64f1c6c638d6779f1a1368cdd817df9ad7d3a4249",
+          "after-writer.synthetic.alpha.snapshotFile": "sha256:09af0cb98474a33023596d704b1ad39858d8adb96e60827d24b47eae53eae366",
+          "after-writer.synthetic.alpha.contentHash": "sha256:50c0346c69b916b705426eb913e977d57af454554e365a6f7754bb22ed1f99b2"
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "title": "Repeated recovery is idempotent and never creates a second commit",
+      "status": "PASS",
+      "detail": "three recoveries returned [noop,noop,noop]; generation 2, pointer sha256:ebbe7a64344eab1eea107d4443c05defa2dbd454f0b3c301344425f2bc40df56, intent=2, completed=2, snapshots=2 all unchanged",
+      "evidence": {
+        "recovery1": {
+          "pluginId": "synthetic.alpha",
+          "outcome": "noop",
+          "reason": "NO_PENDING_TRANSACTION",
+          "detail": "",
+          "state": "Active",
+          "disabled": false,
+          "authoritativeVerified": true,
+          "authoritativeGeneration": 2,
+          "authoritativeVersion": "1.1.0",
+          "snapshotFile": "snapshots/gen-0002.json",
+          "pointerFileSha256": "sha256:ebbe7a64344eab1eea107d4443c05defa2dbd454f0b3c301344425f2bc40df56",
+          "snapshotFileSha256": "sha256:f067d174f5667e274cce1dac0636ff1117649484763c466bdf5e318c21e9f8af",
+          "pointerHash": "sha256:83865801dc9cf262b1402f82f8340213d6fc854464a9cb3ee46cb6b8624ee445",
+          "contentHash": "sha256:67cc46ae6c860d390307f9afee00ff3f015e49f95a81c721038ae475ab9bdbe3",
+          "backupAvailable": true,
+          "backupUsed": false,
+          "graphValid": true,
+          "graphIssues": [],
+          "visibleRoutes": [
+            "/synthetic/alpha/patients",
+            "/synthetic/alpha/reports"
+          ],
+          "stagingCleaned": [],
+          "orphanSnapshotsRemoved": [],
+          "actions": [
+            "lock:acquired name=HIS.Portal.Plan1.C.plugin.synthetic.alpha waitedMs=72",
+            "verify:pointer sha256=sha256:ebbe7a64344eab1eea107d4443c05defa2dbd454f0b3c301344425f2bc40df56",
+            "verify:snapshot sha256=sha256:f067d174f5667e274cce1dac0636ff1117649484763c466bdf5e318c21e9f8af contentHash=sha256:67cc46ae6c860d390307f9afee00ff3f015e49f95a81c721038ae475ab9bdbe3",
+            "verify:authoritative generation=2 version=1.1.0",
+            "journal:recovery-noop seq=7"
+          ],
+          "journalAppended": [
+            {
+              "seq": 7,
+              "event": "recovery-noop",
+              "txnId": "-",
+              "reason": "NO_PENDING_TRANSACTION",
+              "fromGeneration": 2,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "journalTail": [
+            {
+              "seq": 1,
+              "event": "intent",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 2,
+              "event": "completed",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 3,
+              "event": "intent",
+              "txnId": "synthetic.alpha-g2-20261109T111128976-p141988",
+              "reason": "TX_BEGIN",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 4,
+              "event": "trial-passed",
+              "txnId": "synthetic.alpha-g2-20261109T111128976-p141988",
+              "reason": "TRIAL_HEALTHY",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 5,
+              "event": "pointer-replaced",
+              "txnId": "synthetic.alpha-g2-20261109T111128976-p141988",
+              "reason": "ATOMIC_POINTER_REPLACE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 6,
+              "event": "completed",
+              "txnId": "synthetic.alpha-g2-20261109T111128976-p141988",
+              "reason": "TX_COMMITTED",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 7,
+              "event": "recovery-noop",
+              "txnId": "-",
+              "reason": "NO_PENDING_TRANSACTION",
+              "fromGeneration": 2,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "commitsCreated": 0,
+          "pendingTransactions": 0,
+          "lock": {
+            "name": "HIS.Portal.Plan1.C.plugin.synthetic.alpha",
+            "mode": "named-mutex \u002B lock-file(FileShare.None)",
+            "lockFilePath": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C16-idempotent-recovery\\store\\plugins\\synthetic.alpha\\lock",
+            "acquired": true,
+            "waitedMs": 72,
+            "pid": 207984,
+            "failure": ""
+          },
+          "startedAtUtc": "2026-11-09T11:11:31.8843926Z",
+          "completedAtUtc": "2026-11-09T11:11:32.8443768Z"
+        },
+        "recovery2": {
+          "pluginId": "synthetic.alpha",
+          "outcome": "noop",
+          "reason": "NO_PENDING_TRANSACTION",
+          "detail": "",
+          "state": "Active",
+          "disabled": false,
+          "authoritativeVerified": true,
+          "authoritativeGeneration": 2,
+          "authoritativeVersion": "1.1.0",
+          "snapshotFile": "snapshots/gen-0002.json",
+          "pointerFileSha256": "sha256:ebbe7a64344eab1eea107d4443c05defa2dbd454f0b3c301344425f2bc40df56",
+          "snapshotFileSha256": "sha256:f067d174f5667e274cce1dac0636ff1117649484763c466bdf5e318c21e9f8af",
+          "pointerHash": "sha256:83865801dc9cf262b1402f82f8340213d6fc854464a9cb3ee46cb6b8624ee445",
+          "contentHash": "sha256:67cc46ae6c860d390307f9afee00ff3f015e49f95a81c721038ae475ab9bdbe3",
+          "backupAvailable": true,
+          "backupUsed": false,
+          "graphValid": true,
+          "graphIssues": [],
+          "visibleRoutes": [
+            "/synthetic/alpha/patients",
+            "/synthetic/alpha/reports"
+          ],
+          "stagingCleaned": [],
+          "orphanSnapshotsRemoved": [],
+          "actions": [
+            "lock:acquired name=HIS.Portal.Plan1.C.plugin.synthetic.alpha waitedMs=7",
+            "verify:pointer sha256=sha256:ebbe7a64344eab1eea107d4443c05defa2dbd454f0b3c301344425f2bc40df56",
+            "verify:snapshot sha256=sha256:f067d174f5667e274cce1dac0636ff1117649484763c466bdf5e318c21e9f8af contentHash=sha256:67cc46ae6c860d390307f9afee00ff3f015e49f95a81c721038ae475ab9bdbe3",
+            "verify:authoritative generation=2 version=1.1.0",
+            "journal:recovery-noop seq=8"
+          ],
+          "journalAppended": [
+            {
+              "seq": 8,
+              "event": "recovery-noop",
+              "txnId": "-",
+              "reason": "NO_PENDING_TRANSACTION",
+              "fromGeneration": 2,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "journalTail": [
+            {
+              "seq": 1,
+              "event": "intent",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 2,
+              "event": "completed",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 3,
+              "event": "intent",
+              "txnId": "synthetic.alpha-g2-20261109T111128976-p141988",
+              "reason": "TX_BEGIN",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 4,
+              "event": "trial-passed",
+              "txnId": "synthetic.alpha-g2-20261109T111128976-p141988",
+              "reason": "TRIAL_HEALTHY",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 5,
+              "event": "pointer-replaced",
+              "txnId": "synthetic.alpha-g2-20261109T111128976-p141988",
+              "reason": "ATOMIC_POINTER_REPLACE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 6,
+              "event": "completed",
+              "txnId": "synthetic.alpha-g2-20261109T111128976-p141988",
+              "reason": "TX_COMMITTED",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 7,
+              "event": "recovery-noop",
+              "txnId": "-",
+              "reason": "NO_PENDING_TRANSACTION",
+              "fromGeneration": 2,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 8,
+              "event": "recovery-noop",
+              "txnId": "-",
+              "reason": "NO_PENDING_TRANSACTION",
+              "fromGeneration": 2,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "commitsCreated": 0,
+          "pendingTransactions": 0,
+          "lock": {
+            "name": "HIS.Portal.Plan1.C.plugin.synthetic.alpha",
+            "mode": "named-mutex \u002B lock-file(FileShare.None)",
+            "lockFilePath": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C16-idempotent-recovery\\store\\plugins\\synthetic.alpha\\lock",
+            "acquired": true,
+            "waitedMs": 7,
+            "pid": 190908,
+            "failure": ""
+          },
+          "startedAtUtc": "2026-11-09T11:11:35.9815434Z",
+          "completedAtUtc": "2026-11-09T11:11:36.5779116Z"
+        },
+        "recovery3": {
+          "pluginId": "synthetic.alpha",
+          "outcome": "noop",
+          "reason": "NO_PENDING_TRANSACTION",
+          "detail": "",
+          "state": "Active",
+          "disabled": false,
+          "authoritativeVerified": true,
+          "authoritativeGeneration": 2,
+          "authoritativeVersion": "1.1.0",
+          "snapshotFile": "snapshots/gen-0002.json",
+          "pointerFileSha256": "sha256:ebbe7a64344eab1eea107d4443c05defa2dbd454f0b3c301344425f2bc40df56",
+          "snapshotFileSha256": "sha256:f067d174f5667e274cce1dac0636ff1117649484763c466bdf5e318c21e9f8af",
+          "pointerHash": "sha256:83865801dc9cf262b1402f82f8340213d6fc854464a9cb3ee46cb6b8624ee445",
+          "contentHash": "sha256:67cc46ae6c860d390307f9afee00ff3f015e49f95a81c721038ae475ab9bdbe3",
+          "backupAvailable": true,
+          "backupUsed": false,
+          "graphValid": true,
+          "graphIssues": [],
+          "visibleRoutes": [
+            "/synthetic/alpha/patients",
+            "/synthetic/alpha/reports"
+          ],
+          "stagingCleaned": [],
+          "orphanSnapshotsRemoved": [],
+          "actions": [
+            "lock:acquired name=HIS.Portal.Plan1.C.plugin.synthetic.alpha waitedMs=35",
+            "verify:pointer sha256=sha256:ebbe7a64344eab1eea107d4443c05defa2dbd454f0b3c301344425f2bc40df56",
+            "verify:snapshot sha256=sha256:f067d174f5667e274cce1dac0636ff1117649484763c466bdf5e318c21e9f8af contentHash=sha256:67cc46ae6c860d390307f9afee00ff3f015e49f95a81c721038ae475ab9bdbe3",
+            "verify:authoritative generation=2 version=1.1.0",
+            "journal:recovery-noop seq=9"
+          ],
+          "journalAppended": [
+            {
+              "seq": 9,
+              "event": "recovery-noop",
+              "txnId": "-",
+              "reason": "NO_PENDING_TRANSACTION",
+              "fromGeneration": 2,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "journalTail": [
+            {
+              "seq": 1,
+              "event": "intent",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 2,
+              "event": "completed",
+              "txnId": "seed-synthetic.alpha-g1",
+              "reason": "SEED",
+              "fromGeneration": 0,
+              "toGeneration": 1,
+              "version": "1.0.0"
+            },
+            {
+              "seq": 3,
+              "event": "intent",
+              "txnId": "synthetic.alpha-g2-20261109T111128976-p141988",
+              "reason": "TX_BEGIN",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 4,
+              "event": "trial-passed",
+              "txnId": "synthetic.alpha-g2-20261109T111128976-p141988",
+              "reason": "TRIAL_HEALTHY",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 5,
+              "event": "pointer-replaced",
+              "txnId": "synthetic.alpha-g2-20261109T111128976-p141988",
+              "reason": "ATOMIC_POINTER_REPLACE",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 6,
+              "event": "completed",
+              "txnId": "synthetic.alpha-g2-20261109T111128976-p141988",
+              "reason": "TX_COMMITTED",
+              "fromGeneration": 1,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 7,
+              "event": "recovery-noop",
+              "txnId": "-",
+              "reason": "NO_PENDING_TRANSACTION",
+              "fromGeneration": 2,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 8,
+              "event": "recovery-noop",
+              "txnId": "-",
+              "reason": "NO_PENDING_TRANSACTION",
+              "fromGeneration": 2,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            },
+            {
+              "seq": 9,
+              "event": "recovery-noop",
+              "txnId": "-",
+              "reason": "NO_PENDING_TRANSACTION",
+              "fromGeneration": 2,
+              "toGeneration": 2,
+              "version": "1.1.0"
+            }
+          ],
+          "commitsCreated": 0,
+          "pendingTransactions": 0,
+          "lock": {
+            "name": "HIS.Portal.Plan1.C.plugin.synthetic.alpha",
+            "mode": "named-mutex \u002B lock-file(FileShare.None)",
+            "lockFilePath": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854\\C16-idempotent-recovery\\store\\plugins\\synthetic.alpha\\lock",
+            "acquired": true,
+            "waitedMs": 35,
+            "pid": 179544,
+            "failure": ""
+          },
+          "startedAtUtc": "2026-11-09T11:11:39.8928887Z",
+          "completedAtUtc": "2026-11-09T11:11:43.3665929Z"
+        },
+        "recoveryOutcomes": [
+          "noop",
+          "noop",
+          "noop"
+        ],
+        "intentCount": 2,
+        "completedCount": 2,
+        "pids": [
+          141988,
+          207984,
+          190908,
+          179544
+        ],
+        "exitCodes": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "journalTail": [],
+        "authoritativeVersion": "synthetic.alpha=1.1.0 (gen 2)",
+        "hashes": {
+          "beforeRecovery.pointer": "sha256:ebbe7a64344eab1eea107d4443c05defa2dbd454f0b3c301344425f2bc40df56",
+          "final.synthetic.alpha.pointerFile": "sha256:ebbe7a64344eab1eea107d4443c05defa2dbd454f0b3c301344425f2bc40df56",
+          "final.synthetic.alpha.snapshotFile": "sha256:f067d174f5667e274cce1dac0636ff1117649484763c466bdf5e318c21e9f8af",
+          "final.synthetic.alpha.contentHash": "sha256:67cc46ae6c860d390307f9afee00ff3f015e49f95a81c721038ae475ab9bdbe3"
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Real child-process termination (Process.Kill -\u003E TerminateProcess) was tested; sudden power loss / disk-cache loss was NOT tested.",
+    "Every journal, snapshot and pointer write calls FileStream.Flush(true) (FlushFileBuffers), but process termination preserves the OS page cache, so these results do not prove power-loss durability. No directory fsync is available through .NET.",
+    "Results are specific to Windows \u002B same-volume NTFS and to the JSON/append-only-journal design; no other filesystem, network share or database was tested.",
+    "The restricted Trial is an in-process capability gate over the synthetic SDK surface. It is NOT a security sandbox and cannot stop a plugin from direct filesystem/network access. No OS ACL isolation or separate process/AppContainer was used.",
+    "The named Mutex is session-local (no Global\\ prefix); the cross-process/cross-session guarantee is the lock file held with FileShare.None. Network paths and multiple Windows sessions were not tested.",
+    "Synthetic plugins (synthetic.alpha, synthetic.beta) and synthetic payloads/routes only; no production plugins, certificates, services, configs, logs or patient data were read or written.",
+    "File.Replace (Win32 ReplaceFile) is documented as an atomic same-volume replace; crash consistency here was exercised only by external process termination, never by yanking power or the volume."
+  ],
+  "durationSeconds": 121.6,
+  "evidenceRoot": "D:\\HIS.Portal-Plan1-Lab\\C\\evidence\\20261109-190854",
+  "transcriptHint": "run.ps1 tees the full console transcript to D:\\HIS.Portal-Plan1-Lab\\logs\\C-\u003Ctimestamp\u003E.log"
+}

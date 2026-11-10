@@ -1,0 +1,907 @@
+{
+  "workstream": "B",
+  "generatedAt": "2026-11-09T11:08:45.9107457+00:00",
+  "environment": {
+    "os": "Microsoft Windows NT 10.0.22621.0",
+    "dotnet": "10.0.14",
+    "nugetPackaging": "7.9.0.0",
+    "networkUsedForVerification": false,
+    "osTrustStoreWritten": false
+  },
+  "signerPolicy": {
+    "testRootThumbprint": "4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE",
+    "testRootSha256": "9F560E4AD63EF335D12A4312A604147737ADA6CC3CDD7B35FCFBB810B401176C",
+    "pinnedPublisherSpkiSha256": [
+      "HsXg4yUu\u002Biu\u002BfkvO1e6SnaP5OiTO/h8I66tg\u002B8nvvJg=",
+      "iOcLX7Zgbb9Hj8tqNfFX/qY\u002BpAZMDLp/0USMSOzCVLM=",
+      "hgztydMEHWecL5k2tSGyE4JFeXtSDJ\u002BSAaIthsrUPOA="
+    ],
+    "revocationPolicy": {
+      "signatureValid": true,
+      "issuerMatchesRoot": true,
+      "nextUpdate": "2026-11-16T11:07:16.4233863+00:00",
+      "revokedSerials": [
+        "00C3F16FC4EC6CF3BB362D79D2AACDE82A"
+      ]
+    },
+    "allowUntrustedOfficialVerifier": true,
+    "note": "AllowUntrusted only disables machine-root trust in the official verifier; it is not a trust decision. The custom chain \u002B pin \u002B signed revocation policy is the decision."
+  },
+  "summary": {
+    "pass": 9,
+    "fail": 0,
+    "blocked": 0,
+    "total": 9
+  },
+  "checks": [
+    {
+      "id": "valid",
+      "status": "PASS",
+      "description": "allowed publisher, trusted test chain, fresh signed revocation policy",
+      "expectedDecision": "ACCEPT",
+      "decision": "ACCEPT",
+      "reasons": [],
+      "package": "D:\\HIS.Portal-Plan1-Lab\\artifacts\\vectors\\allowed.nupkg",
+      "packageSha256": "17FCC81D117319282B0443B29FF4EE53B63FEC94AA69F14B8FA613EDFBC38B21",
+      "officialNuGet": {
+        "isSigned": true,
+        "isValid": true,
+        "results": [
+          {
+            "trust": "Valid",
+            "type": "SignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "Undefined",
+                "message": "Signature Hash Algorithm: SHA256"
+              }
+            ]
+          },
+          {
+            "trust": "Valid",
+            "type": "SignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "Undefined",
+                "message": "\r\nSignature type: Author"
+              },
+              {
+                "code": "Undefined",
+                "message": "Verifying the author primary signature with certificate: \r\n"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Subject Name: CN=PLAN1 Allowed Publisher, O=PLAN1 Lab, C=CN"
+              },
+              {
+                "code": "Undefined",
+                "message": "  SHA1 hash: 03EB5D073D1054F3D8E526DA2596EFFCF0C043C3"
+              },
+              {
+                "code": "Undefined",
+                "message": "  SHA256 hash: 395D34C75A31249667C9A0BC44B03B3B16B583270A7DD10A18E336B733CD917C"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Issued by: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Valid from: 2026-11-08 19:07:16 to 2027-11-09 19:07:16"
+              },
+              {
+                "code": "Undefined",
+                "message": "      Subject Name: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN\r\n      SHA1 hash: 4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE\r\n      SHA256 hash: 9F560E4AD63EF335D12A4312A604147737ADA6CC3CDD7B35FCFBB810B401176C\r\n      Issued by: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN\r\n      Valid from: 2026-11-08 19:07:16 to 2031-11-09 19:07:16\r\n"
+              },
+              {
+                "code": "NU3018",
+                "message": "The author primary signature\u0027s signing certificate is not trusted by the trust provider."
+              },
+              {
+                "code": "Undefined",
+                "message": "The author primary signature\u0027s certificate chain validation failed with error(s): UntrustedRoot, RevocationStatusUnknown, OfflineRevocation"
+              },
+              {
+                "code": "NU3027",
+                "message": "The signature should be timestamped to enable long-term signature validity after the certificate has expired."
+              }
+            ]
+          }
+        ]
+      },
+      "cms": {
+        "valid": true,
+        "signatureType": "Author",
+        "signerSubject": "CN=PLAN1 Allowed Publisher, O=PLAN1 Lab, C=CN",
+        "signerThumbprint": "03EB5D073D1054F3D8E526DA2596EFFCF0C043C3",
+        "hashAlgorithm": "SHA256"
+      },
+      "chain": {
+        "trusted": true,
+        "buildSucceeded": true,
+        "customRootThumbprint": "4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE",
+        "verificationTime": "2026-11-09T11:08:19.1221813+00:00",
+        "certificateTimeValid": true,
+        "statuses": []
+      },
+      "publisher": {
+        "spkiSha256": "HsXg4yUu\u002Biu\u002BfkvO1e6SnaP5OiTO/h8I66tg\u002B8nvvJg=",
+        "pinned": true,
+        "allowListCount": 3
+      },
+      "revocation": {
+        "status": "Good",
+        "policySignatureValid": true,
+        "issuerMatchesRoot": true,
+        "nextUpdate": "2026-11-16T11:07:16.4233863+00:00"
+      },
+      "verificationTime": "2026-11-09T11:08:19.1221813+00:00",
+      "notes": []
+    },
+    {
+      "id": "unsigned",
+      "status": "PASS",
+      "description": "no .signature.p7s",
+      "expectedDecision": "REJECT",
+      "decision": "REJECT",
+      "reasons": [
+        "UNSIGNED"
+      ],
+      "package": "D:\\HIS.Portal-Plan1-Lab\\artifacts\\vectors\\unsigned.nupkg",
+      "packageSha256": "DE9EA730FE7446E95A60D006DF7039C7FA58119B50DA8CFB289DAE577709448E",
+      "officialNuGet": {
+        "isSigned": false,
+        "isValid": false,
+        "results": [
+          {
+            "trust": "Disallowed",
+            "type": "UnsignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "NU3004",
+                "message": "The package is not signed."
+              }
+            ]
+          }
+        ]
+      },
+      "cms": {
+        "valid": false
+      },
+      "chain": {
+        "trusted": false,
+        "buildSucceeded": false,
+        "customRootThumbprint": "4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE",
+        "verificationTime": "2026-11-09T11:08:19.1221813+00:00",
+        "certificateTimeValid": false,
+        "statuses": []
+      },
+      "publisher": {
+        "pinned": false,
+        "allowListCount": 3
+      },
+      "revocation": {
+        "status": "NotChecked",
+        "policySignatureValid": true,
+        "issuerMatchesRoot": true,
+        "nextUpdate": "2026-11-16T11:07:16.4233863+00:00"
+      },
+      "verificationTime": "2026-11-09T11:08:19.1221813+00:00",
+      "notes": []
+    },
+    {
+      "id": "bad-signature",
+      "status": "PASS",
+      "description": "CMS signature bytes corrupted after signing",
+      "expectedDecision": "REJECT",
+      "decision": "REJECT",
+      "reasons": [
+        "SIGNATURE_INVALID",
+        "INTEGRITY_INVALID",
+        "UNTRUSTED_ROOT",
+        "CERTIFICATE_TIME_INVALID",
+        "PUBLISHER_NOT_ALLOWED"
+      ],
+      "package": "D:\\HIS.Portal-Plan1-Lab\\artifacts\\vectors\\bad-signature.nupkg",
+      "packageSha256": "BD1AB6CC981B4EE3006CD16FEE1F0499CC3F1E49D977F5C7B0288EF7C4BE08C2",
+      "officialNuGet": {
+        "isSigned": true,
+        "isValid": false,
+        "results": [
+          {
+            "trust": "Disallowed",
+            "type": "InvalidSignaturePackageVerificationResult",
+            "issues": [
+              {
+                "code": "NU3011",
+                "message": "A certificate referenced by the signing-certificate-v2 attribute could not be found."
+              },
+              {
+                "code": "Undefined",
+                "message": "NuGet.Packaging.Signing.SignatureException: A certificate referenced by the signing-certificate-v2 attribute could not be found.\r\n   at NuGet.Packaging.Signing.SignatureUtility.GetCertificates(SignedCms signedCms, SignerInfo signerInfo, SigningCertificateRequirement signingCertificateRequirement, Boolean isIssuerSerialRequired, Errors errors, SigningSpecifications signingSpecifications, CertificateType certificateType, Boolean includeChain)\r\n   at NuGet.Packaging.Signing.SignatureUtility.GetPrimarySignatureCertificates(SignedCms signedCms, SignerInfo signerInfo, SigningSpecifications signingSpecifications, String signatureFriendlyName, Boolean includeChain)\r\n   at NuGet.Packaging.Signing.SignatureUtility.GetCertificateChain(SignedCms signedCms, SignerInfo signerInfo, SigningSpecifications signingSpecifications, String signatureFriendlyName)\r\n   at NuGet.Packaging.Signing.PrimarySignature.VerifySigningCertificate(SignedCms signedCms, SignerInfo signerInfo, SigningSpecifications signingSpecifications)\r\n   at NuGet.Packaging.Signing.PrimarySignature.Load(SignedCms cms)\r\n   at NuGet.Packaging.Signing.PrimarySignature.Load(Byte[] data)\r\n   at NuGet.Packaging.Signing.PrimarySignature.Load(Stream stream)\r\n   at NuGet.Packaging.PackageArchiveReader.GetPrimarySignatureAsync(CancellationToken token)\r\n   at NuGet.Packaging.Signing.PackageSignatureVerifier.VerifySignaturesAsync(ISignedPackageReader package, SignedPackageVerifierSettings settings, CancellationToken token, Guid parentId)"
+              }
+            ]
+          }
+        ]
+      },
+      "cms": {
+        "valid": false
+      },
+      "chain": {
+        "trusted": false,
+        "buildSucceeded": false,
+        "customRootThumbprint": "4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE",
+        "verificationTime": "2026-11-09T11:08:19.1221813+00:00",
+        "certificateTimeValid": false,
+        "statuses": []
+      },
+      "publisher": {
+        "pinned": false,
+        "allowListCount": 3
+      },
+      "revocation": {
+        "status": "NotChecked",
+        "policySignatureValid": true,
+        "issuerMatchesRoot": true,
+        "nextUpdate": "2026-11-16T11:07:16.4233863+00:00"
+      },
+      "verificationTime": "2026-11-09T11:08:19.1221813+00:00",
+      "notes": [
+        "signature-load: SignatureException: A certificate referenced by the signing-certificate-v2 attribute could not be found."
+      ]
+    },
+    {
+      "id": "content-tampered",
+      "status": "PASS",
+      "description": "package content changed after signing",
+      "expectedDecision": "REJECT",
+      "decision": "REJECT",
+      "reasons": [
+        "INTEGRITY_INVALID"
+      ],
+      "package": "D:\\HIS.Portal-Plan1-Lab\\artifacts\\vectors\\content-tampered.nupkg",
+      "packageSha256": "28CD718544113924671BB4B117A3930B224B532B5C879C3C26DB68A354E39402",
+      "officialNuGet": {
+        "isSigned": true,
+        "isValid": false,
+        "results": [
+          {
+            "trust": "Suspect",
+            "type": "SignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "Undefined",
+                "message": "Signature Hash Algorithm: SHA256"
+              },
+              {
+                "code": "NU3008",
+                "message": "The package integrity check failed. The package has changed since it was signed. Try clearing the local http-cache and run nuget operation again."
+              },
+              {
+                "code": "Undefined",
+                "message": "NuGet.Packaging.Signing.SignatureException: The package integrity check failed. The package has changed since it was signed. Try clearing the local http-cache and run nuget operation again.\r\n   at NuGet.Packaging.PackageArchiveReader.ValidateIntegrityAsync(SignatureContent signatureContent, CancellationToken token)\r\n   at NuGet.Packaging.Signing.IntegrityVerificationProvider.VerifyPackageIntegrityAsync(ISignedPackageReader package, PrimarySignature signature, SignedPackageVerifierSettings settings)"
+              }
+            ]
+          },
+          {
+            "trust": "Valid",
+            "type": "SignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "Undefined",
+                "message": "\r\nSignature type: Author"
+              },
+              {
+                "code": "Undefined",
+                "message": "Verifying the author primary signature with certificate: \r\n"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Subject Name: CN=PLAN1 Allowed Publisher, O=PLAN1 Lab, C=CN"
+              },
+              {
+                "code": "Undefined",
+                "message": "  SHA1 hash: 03EB5D073D1054F3D8E526DA2596EFFCF0C043C3"
+              },
+              {
+                "code": "Undefined",
+                "message": "  SHA256 hash: 395D34C75A31249667C9A0BC44B03B3B16B583270A7DD10A18E336B733CD917C"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Issued by: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Valid from: 2026-11-08 19:07:16 to 2027-11-09 19:07:16"
+              },
+              {
+                "code": "Undefined",
+                "message": "      Subject Name: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN\r\n      SHA1 hash: 4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE\r\n      SHA256 hash: 9F560E4AD63EF335D12A4312A604147737ADA6CC3CDD7B35FCFBB810B401176C\r\n      Issued by: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN\r\n      Valid from: 2026-11-08 19:07:16 to 2031-11-09 19:07:16\r\n"
+              },
+              {
+                "code": "NU3018",
+                "message": "The author primary signature\u0027s signing certificate is not trusted by the trust provider."
+              },
+              {
+                "code": "Undefined",
+                "message": "The author primary signature\u0027s certificate chain validation failed with error(s): UntrustedRoot, RevocationStatusUnknown, OfflineRevocation"
+              },
+              {
+                "code": "NU3027",
+                "message": "The signature should be timestamped to enable long-term signature validity after the certificate has expired."
+              }
+            ]
+          }
+        ]
+      },
+      "cms": {
+        "valid": true,
+        "signatureType": "Author",
+        "signerSubject": "CN=PLAN1 Allowed Publisher, O=PLAN1 Lab, C=CN",
+        "signerThumbprint": "03EB5D073D1054F3D8E526DA2596EFFCF0C043C3",
+        "hashAlgorithm": "SHA256"
+      },
+      "chain": {
+        "trusted": true,
+        "buildSucceeded": true,
+        "customRootThumbprint": "4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE",
+        "verificationTime": "2026-11-09T11:08:19.1221813+00:00",
+        "certificateTimeValid": true,
+        "statuses": []
+      },
+      "publisher": {
+        "spkiSha256": "HsXg4yUu\u002Biu\u002BfkvO1e6SnaP5OiTO/h8I66tg\u002B8nvvJg=",
+        "pinned": true,
+        "allowListCount": 3
+      },
+      "revocation": {
+        "status": "Good",
+        "policySignatureValid": true,
+        "issuerMatchesRoot": true,
+        "nextUpdate": "2026-11-16T11:07:16.4233863+00:00"
+      },
+      "verificationTime": "2026-11-09T11:08:19.1221813+00:00",
+      "notes": []
+    },
+    {
+      "id": "other-publisher",
+      "status": "PASS",
+      "description": "valid signature from a publisher not in the pin allow-list",
+      "expectedDecision": "REJECT",
+      "decision": "REJECT",
+      "reasons": [
+        "PUBLISHER_NOT_ALLOWED"
+      ],
+      "package": "D:\\HIS.Portal-Plan1-Lab\\artifacts\\vectors\\other-publisher.nupkg",
+      "packageSha256": "BC4739D8EABD176240DCB25D28DE361A0E68B9B789E3AFED22B196475976CA06",
+      "officialNuGet": {
+        "isSigned": true,
+        "isValid": true,
+        "results": [
+          {
+            "trust": "Valid",
+            "type": "SignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "Undefined",
+                "message": "Signature Hash Algorithm: SHA256"
+              }
+            ]
+          },
+          {
+            "trust": "Valid",
+            "type": "SignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "Undefined",
+                "message": "\r\nSignature type: Author"
+              },
+              {
+                "code": "Undefined",
+                "message": "Verifying the author primary signature with certificate: \r\n"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Subject Name: CN=PLAN1 Other Publisher, O=PLAN1 Lab, C=CN"
+              },
+              {
+                "code": "Undefined",
+                "message": "  SHA1 hash: B725A9B51ABA87AFBC4EFF90FB96BCE7B629E33B"
+              },
+              {
+                "code": "Undefined",
+                "message": "  SHA256 hash: 765CE4D6EA0B7F8A248777B41248033543830434BE38CE979065BF2D1B93FAC4"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Issued by: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Valid from: 2026-11-08 19:07:16 to 2027-11-09 19:07:16"
+              },
+              {
+                "code": "Undefined",
+                "message": "      Subject Name: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN\r\n      SHA1 hash: 4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE\r\n      SHA256 hash: 9F560E4AD63EF335D12A4312A604147737ADA6CC3CDD7B35FCFBB810B401176C\r\n      Issued by: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN\r\n      Valid from: 2026-11-08 19:07:16 to 2031-11-09 19:07:16\r\n"
+              },
+              {
+                "code": "NU3018",
+                "message": "The author primary signature\u0027s signing certificate is not trusted by the trust provider."
+              },
+              {
+                "code": "Undefined",
+                "message": "The author primary signature\u0027s certificate chain validation failed with error(s): UntrustedRoot, RevocationStatusUnknown, OfflineRevocation"
+              },
+              {
+                "code": "NU3027",
+                "message": "The signature should be timestamped to enable long-term signature validity after the certificate has expired."
+              }
+            ]
+          }
+        ]
+      },
+      "cms": {
+        "valid": true,
+        "signatureType": "Author",
+        "signerSubject": "CN=PLAN1 Other Publisher, O=PLAN1 Lab, C=CN",
+        "signerThumbprint": "B725A9B51ABA87AFBC4EFF90FB96BCE7B629E33B",
+        "hashAlgorithm": "SHA256"
+      },
+      "chain": {
+        "trusted": true,
+        "buildSucceeded": true,
+        "customRootThumbprint": "4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE",
+        "verificationTime": "2026-11-09T11:08:19.1221813+00:00",
+        "certificateTimeValid": true,
+        "statuses": []
+      },
+      "publisher": {
+        "spkiSha256": "9L/tJkKXohYGZiprT5psUVYXj60RsVGPFfs5AvPgKlc=",
+        "pinned": false,
+        "allowListCount": 3
+      },
+      "revocation": {
+        "status": "Good",
+        "policySignatureValid": true,
+        "issuerMatchesRoot": true,
+        "nextUpdate": "2026-11-16T11:07:16.4233863+00:00"
+      },
+      "verificationTime": "2026-11-09T11:08:19.1221813+00:00",
+      "notes": []
+    },
+    {
+      "id": "revoked",
+      "status": "PASS",
+      "description": "signer serial listed as revoked by the signed test policy",
+      "expectedDecision": "REJECT",
+      "decision": "REJECT",
+      "reasons": [
+        "REVOKED"
+      ],
+      "package": "D:\\HIS.Portal-Plan1-Lab\\artifacts\\vectors\\revoked.nupkg",
+      "packageSha256": "EAA4D1E44E45DCABA96E501863ECA4347B6EC0AD91EA85E997003FA7F67BA0FA",
+      "officialNuGet": {
+        "isSigned": true,
+        "isValid": true,
+        "results": [
+          {
+            "trust": "Valid",
+            "type": "SignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "Undefined",
+                "message": "Signature Hash Algorithm: SHA256"
+              }
+            ]
+          },
+          {
+            "trust": "Valid",
+            "type": "SignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "Undefined",
+                "message": "\r\nSignature type: Author"
+              },
+              {
+                "code": "Undefined",
+                "message": "Verifying the author primary signature with certificate: \r\n"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Subject Name: CN=PLAN1 Revoked Publisher, O=PLAN1 Lab, C=CN"
+              },
+              {
+                "code": "Undefined",
+                "message": "  SHA1 hash: 5E72AC0841EDCE08E38EDB96D7AE695615CBB3C0"
+              },
+              {
+                "code": "Undefined",
+                "message": "  SHA256 hash: 324CFF54A36DA14A80E03096FAB2B498AE1ED4CF7D5A1791E6DF1B44E6465D39"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Issued by: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Valid from: 2026-11-08 19:07:16 to 2027-11-09 19:07:16"
+              },
+              {
+                "code": "Undefined",
+                "message": "      Subject Name: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN\r\n      SHA1 hash: 4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE\r\n      SHA256 hash: 9F560E4AD63EF335D12A4312A604147737ADA6CC3CDD7B35FCFBB810B401176C\r\n      Issued by: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN\r\n      Valid from: 2026-11-08 19:07:16 to 2031-11-09 19:07:16\r\n"
+              },
+              {
+                "code": "NU3018",
+                "message": "The author primary signature\u0027s signing certificate is not trusted by the trust provider."
+              },
+              {
+                "code": "Undefined",
+                "message": "The author primary signature\u0027s certificate chain validation failed with error(s): UntrustedRoot, RevocationStatusUnknown, OfflineRevocation"
+              },
+              {
+                "code": "NU3027",
+                "message": "The signature should be timestamped to enable long-term signature validity after the certificate has expired."
+              }
+            ]
+          }
+        ]
+      },
+      "cms": {
+        "valid": true,
+        "signatureType": "Author",
+        "signerSubject": "CN=PLAN1 Revoked Publisher, O=PLAN1 Lab, C=CN",
+        "signerThumbprint": "5E72AC0841EDCE08E38EDB96D7AE695615CBB3C0",
+        "hashAlgorithm": "SHA256"
+      },
+      "chain": {
+        "trusted": true,
+        "buildSucceeded": true,
+        "customRootThumbprint": "4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE",
+        "verificationTime": "2026-11-09T11:08:19.1221813+00:00",
+        "certificateTimeValid": true,
+        "statuses": []
+      },
+      "publisher": {
+        "spkiSha256": "iOcLX7Zgbb9Hj8tqNfFX/qY\u002BpAZMDLp/0USMSOzCVLM=",
+        "pinned": true,
+        "allowListCount": 3
+      },
+      "revocation": {
+        "status": "Revoked",
+        "reason": "keyCompromise",
+        "policySignatureValid": true,
+        "issuerMatchesRoot": true,
+        "nextUpdate": "2026-11-16T11:07:16.4233863+00:00"
+      },
+      "verificationTime": "2026-11-09T11:08:19.1221813+00:00",
+      "notes": []
+    },
+    {
+      "id": "offline-expired",
+      "status": "PASS",
+      "description": "verification clock moved past the signer certificate NotAfter",
+      "expectedDecision": "REJECT",
+      "decision": "REJECT",
+      "reasons": [
+        "CERTIFICATE_TIME_INVALID"
+      ],
+      "package": "D:\\HIS.Portal-Plan1-Lab\\artifacts\\vectors\\offline-expired.nupkg",
+      "packageSha256": "DBCA724E82742BE7AD656277A8FEFD62DCF56E9B0762E708C0DA1AD7D69B0A02",
+      "officialNuGet": {
+        "isSigned": true,
+        "isValid": true,
+        "results": [
+          {
+            "trust": "Valid",
+            "type": "SignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "Undefined",
+                "message": "Signature Hash Algorithm: SHA256"
+              }
+            ]
+          },
+          {
+            "trust": "Valid",
+            "type": "SignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "Undefined",
+                "message": "\r\nSignature type: Author"
+              },
+              {
+                "code": "Undefined",
+                "message": "Verifying the author primary signature with certificate: \r\n"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Subject Name: CN=PLAN1 Short-Lived Publisher, O=PLAN1 Lab, C=CN"
+              },
+              {
+                "code": "Undefined",
+                "message": "  SHA1 hash: A25CF280892E559191CBA886FD76528C6FF06F10"
+              },
+              {
+                "code": "Undefined",
+                "message": "  SHA256 hash: AF19918087396B982755D3C402B5686BE74FDC3688348AEFE606BAC02CE57BD4"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Issued by: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Valid from: 2026-11-08 19:07:16 to 2026-11-09 20:07:16"
+              },
+              {
+                "code": "Undefined",
+                "message": "      Subject Name: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN\r\n      SHA1 hash: 4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE\r\n      SHA256 hash: 9F560E4AD63EF335D12A4312A604147737ADA6CC3CDD7B35FCFBB810B401176C\r\n      Issued by: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN\r\n      Valid from: 2026-11-08 19:07:16 to 2031-11-09 19:07:16\r\n"
+              },
+              {
+                "code": "NU3018",
+                "message": "The author primary signature\u0027s signing certificate is not trusted by the trust provider."
+              },
+              {
+                "code": "Undefined",
+                "message": "The author primary signature\u0027s certificate chain validation failed with error(s): UntrustedRoot, RevocationStatusUnknown, OfflineRevocation"
+              },
+              {
+                "code": "NU3027",
+                "message": "The signature should be timestamped to enable long-term signature validity after the certificate has expired."
+              }
+            ]
+          }
+        ]
+      },
+      "cms": {
+        "valid": true,
+        "signatureType": "Author",
+        "signerSubject": "CN=PLAN1 Short-Lived Publisher, O=PLAN1 Lab, C=CN",
+        "signerThumbprint": "A25CF280892E559191CBA886FD76528C6FF06F10",
+        "hashAlgorithm": "SHA256"
+      },
+      "chain": {
+        "trusted": true,
+        "buildSucceeded": false,
+        "customRootThumbprint": "4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE",
+        "verificationTime": "2026-11-09T12:08:16+00:00",
+        "certificateTimeValid": false,
+        "statuses": [
+          "NotTimeValid:\u6839\u636E\u5F53\u524D\u7CFB\u7EDF\u65F6\u949F\u6216\u7B7E\u540D\u6587\u4EF6\u4E2D\u7684\u65F6\u95F4\u6233\u9A8C\u8BC1\u65F6\u8981\u6C42\u7684\u8BC1\u4E66\u4E0D\u5728\u6709\u6548\u671F\u5185\u3002"
+        ]
+      },
+      "publisher": {
+        "spkiSha256": "hgztydMEHWecL5k2tSGyE4JFeXtSDJ\u002BSAaIthsrUPOA=",
+        "pinned": true,
+        "allowListCount": 3
+      },
+      "revocation": {
+        "status": "Good",
+        "policySignatureValid": true,
+        "issuerMatchesRoot": true,
+        "nextUpdate": "2026-11-16T11:07:16.4233863+00:00"
+      },
+      "verificationTime": "2026-11-09T12:08:16+00:00",
+      "notes": []
+    },
+    {
+      "id": "revocation-stale",
+      "status": "PASS",
+      "description": "verification clock moved past the revocation policy NextUpdate",
+      "expectedDecision": "REJECT",
+      "decision": "REJECT",
+      "reasons": [
+        "REVOCATION_STALE"
+      ],
+      "package": "D:\\HIS.Portal-Plan1-Lab\\artifacts\\vectors\\revocation-stale.nupkg",
+      "packageSha256": "17FCC81D117319282B0443B29FF4EE53B63FEC94AA69F14B8FA613EDFBC38B21",
+      "officialNuGet": {
+        "isSigned": true,
+        "isValid": true,
+        "results": [
+          {
+            "trust": "Valid",
+            "type": "SignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "Undefined",
+                "message": "Signature Hash Algorithm: SHA256"
+              }
+            ]
+          },
+          {
+            "trust": "Valid",
+            "type": "SignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "Undefined",
+                "message": "\r\nSignature type: Author"
+              },
+              {
+                "code": "Undefined",
+                "message": "Verifying the author primary signature with certificate: \r\n"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Subject Name: CN=PLAN1 Allowed Publisher, O=PLAN1 Lab, C=CN"
+              },
+              {
+                "code": "Undefined",
+                "message": "  SHA1 hash: 03EB5D073D1054F3D8E526DA2596EFFCF0C043C3"
+              },
+              {
+                "code": "Undefined",
+                "message": "  SHA256 hash: 395D34C75A31249667C9A0BC44B03B3B16B583270A7DD10A18E336B733CD917C"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Issued by: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Valid from: 2026-11-08 19:07:16 to 2027-11-09 19:07:16"
+              },
+              {
+                "code": "Undefined",
+                "message": "      Subject Name: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN\r\n      SHA1 hash: 4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE\r\n      SHA256 hash: 9F560E4AD63EF335D12A4312A604147737ADA6CC3CDD7B35FCFBB810B401176C\r\n      Issued by: CN=PLAN1 Test Root CA, O=PLAN1 Lab, C=CN\r\n      Valid from: 2026-11-08 19:07:16 to 2031-11-09 19:07:16\r\n"
+              },
+              {
+                "code": "NU3018",
+                "message": "The author primary signature\u0027s signing certificate is not trusted by the trust provider."
+              },
+              {
+                "code": "Undefined",
+                "message": "The author primary signature\u0027s certificate chain validation failed with error(s): UntrustedRoot, RevocationStatusUnknown, OfflineRevocation"
+              },
+              {
+                "code": "NU3027",
+                "message": "The signature should be timestamped to enable long-term signature validity after the certificate has expired."
+              }
+            ]
+          }
+        ]
+      },
+      "cms": {
+        "valid": true,
+        "signatureType": "Author",
+        "signerSubject": "CN=PLAN1 Allowed Publisher, O=PLAN1 Lab, C=CN",
+        "signerThumbprint": "03EB5D073D1054F3D8E526DA2596EFFCF0C043C3",
+        "hashAlgorithm": "SHA256"
+      },
+      "chain": {
+        "trusted": true,
+        "buildSucceeded": true,
+        "customRootThumbprint": "4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE",
+        "verificationTime": "2026-11-17T11:07:16.4233863+00:00",
+        "certificateTimeValid": true,
+        "statuses": []
+      },
+      "publisher": {
+        "spkiSha256": "HsXg4yUu\u002Biu\u002BfkvO1e6SnaP5OiTO/h8I66tg\u002B8nvvJg=",
+        "pinned": true,
+        "allowListCount": 3
+      },
+      "revocation": {
+        "status": "Stale",
+        "reason": "verification time 2026-11-17T11:07:16.4233863\u002B00:00 \u003E nextUpdate 2026-11-16T11:07:16.4233863\u002B00:00",
+        "policySignatureValid": true,
+        "issuerMatchesRoot": true,
+        "nextUpdate": "2026-11-16T11:07:16.4233863+00:00"
+      },
+      "verificationTime": "2026-11-17T11:07:16.4233863+00:00",
+      "notes": []
+    },
+    {
+      "id": "untrusted-rogue-root",
+      "status": "PASS",
+      "description": "valid CMS from a self-signed publisher outside the pinned test root",
+      "expectedDecision": "REJECT",
+      "decision": "REJECT",
+      "reasons": [
+        "UNTRUSTED_ROOT",
+        "PUBLISHER_NOT_ALLOWED"
+      ],
+      "package": "D:\\HIS.Portal-Plan1-Lab\\artifacts\\vectors\\rogue-root.nupkg",
+      "packageSha256": "A9FF4A4F764910F8AF98CB3D023121A54A08E08285D93A3F14418EEF5C2E2FE4",
+      "officialNuGet": {
+        "isSigned": true,
+        "isValid": true,
+        "results": [
+          {
+            "trust": "Valid",
+            "type": "SignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "Undefined",
+                "message": "Signature Hash Algorithm: SHA256"
+              }
+            ]
+          },
+          {
+            "trust": "Valid",
+            "type": "SignedPackageVerificationResult",
+            "issues": [
+              {
+                "code": "Undefined",
+                "message": "\r\nSignature type: Author"
+              },
+              {
+                "code": "Undefined",
+                "message": "Verifying the author primary signature with certificate: \r\n"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Subject Name: CN=PLAN1 Rogue Publisher, O=PLAN1 Lab, C=CN"
+              },
+              {
+                "code": "Undefined",
+                "message": "  SHA1 hash: 385AB0C9BDA083D739C2EE43C550FEF671B45EC8"
+              },
+              {
+                "code": "Undefined",
+                "message": "  SHA256 hash: F55EA9B9C6F4835260523E46BBB813FEA47AF5DA27C2ABDABB5F23FFAFCCDD1B"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Issued by: CN=PLAN1 Rogue Publisher, O=PLAN1 Lab, C=CN"
+              },
+              {
+                "code": "Undefined",
+                "message": "  Valid from: 2026-11-08 19:07:16 to 2027-11-09 19:07:16"
+              },
+              {
+                "code": "NU3018",
+                "message": "The author primary signature\u0027s signing certificate is not trusted by the trust provider."
+              },
+              {
+                "code": "Undefined",
+                "message": "The author primary signature\u0027s certificate chain validation failed with error(s): UntrustedRoot"
+              },
+              {
+                "code": "NU3027",
+                "message": "The signature should be timestamped to enable long-term signature validity after the certificate has expired."
+              }
+            ]
+          }
+        ]
+      },
+      "cms": {
+        "valid": true,
+        "signatureType": "Author",
+        "signerSubject": "CN=PLAN1 Rogue Publisher, O=PLAN1 Lab, C=CN",
+        "signerThumbprint": "385AB0C9BDA083D739C2EE43C550FEF671B45EC8",
+        "hashAlgorithm": "SHA256"
+      },
+      "chain": {
+        "trusted": false,
+        "buildSucceeded": false,
+        "customRootThumbprint": "4BB0EFA50DFBDA52513BEC2FD6145B5B388E3DDE",
+        "verificationTime": "2026-11-09T11:08:19.1221813+00:00",
+        "certificateTimeValid": true,
+        "statuses": [
+          "UntrustedRoot:\u5DF2\u5904\u7406\u8BC1\u4E66\u94FE\uFF0C\u4F46\u662F\u5728\u4E0D\u53D7\u4FE1\u4EFB\u63D0\u4F9B\u7A0B\u5E8F\u4FE1\u4EFB\u7684\u6839\u8BC1\u4E66\u4E2D\u7EC8\u6B62\u3002"
+        ]
+      },
+      "publisher": {
+        "spkiSha256": "u2PxcCZPBbozVl4E/upzD53U4ZnHLMT3MEGqAhbK4rM=",
+        "pinned": false,
+        "allowListCount": 3
+      },
+      "revocation": {
+        "status": "Good",
+        "policySignatureValid": true,
+        "issuerMatchesRoot": true,
+        "nextUpdate": "2026-11-16T11:07:16.4233863+00:00"
+      },
+      "verificationTime": "2026-11-09T11:08:19.1221813+00:00",
+      "notes": []
+    }
+  ],
+  "limitations": [
+    "Verification clock is injected for the expiry and stale-revocation vectors; real wall-clock time was not advanced.",
+    "No RFC3161 timestamp was used; offline expiry of a timestamped signature was not tested.",
+    "The test root is supplied only in-process as a CustomRootTrust anchor; nothing was written to the OS trust store.",
+    "process-level capability restrictions are not claimed for package signatures; this is cryptographic policy verification only."
+  ]
+}

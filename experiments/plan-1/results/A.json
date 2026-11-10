@@ -1,0 +1,929 @@
+{
+  "workstream": "A",
+  "generatedAt": "2026-11-09T19:04:54.7307386+08:00",
+  "runId": "A-20261109-190453",
+  "environment": {
+    "os": "Microsoft Windows 10.0.22621",
+    "osVersion": "Microsoft Windows NT 10.0.22621.0",
+    "sessionId": 1,
+    "dotnet": ".NET 10.0.14",
+    "dotnetVersion": "10.0.14",
+    "avalonia": "12.1.2",
+    "avaloniaAssemblyVersion": "12.1.2.0",
+    "architecture": "X64",
+    "processId": 202688,
+    "commandLine": "D:\\HIS.Portal-Plan1-Lab\\bin\\Plan1.A.Host\\Release\\net10.0\\Plan1.A.Host.dll --alpha-bundle D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha --beta-bundle D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta --out D:\\HIS.Portal-Plan1-Lab\\A\\artifacts\\A-host-evidence.json",
+    "userInteractive": true,
+    "alphaBundle": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha",
+    "betaBundle": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta",
+    "pluginBundles": [
+      "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha",
+      "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta"
+    ],
+    "headlessUsed": false,
+    "desktopAvailable": true,
+    "eventSignalsObservedByHost": 0
+  },
+  "summary": {
+    "pass": 8,
+    "fail": 0,
+    "blocked": 0,
+    "exitCode": 0
+  },
+  "checks": [
+    {
+      "id": "DESKTOP-HOST",
+      "title": "Real Avalonia desktop window (Win32 HWND) containing a TabControl",
+      "status": "PASS",
+      "detail": "real Win32 window: sessionId=1, hwnd=0x5F51B9C, IsWindowVisible=true, ownerPid=202688, TabControl visual root is the Window",
+      "evidence": {
+        "sessionId": 1,
+        "processId": 202688,
+        "userInteractive": true,
+        "windowTitle": "PLAN-1-A UI / ALC / lifecycle spike",
+        "windowIsVisible": true,
+        "windowBounds": {
+          "width": 1000,
+          "height": 660,
+          "x": 0,
+          "y": 0
+        },
+        "windowState": "Normal",
+        "hwnd": 99949468,
+        "hwndHex": "0x5F51B9C",
+        "handleDescriptor": "HWND",
+        "platformHandleType": "Avalonia.Win32.WindowImpl+WindowImplPlatformHandle",
+        "win32IsWindowVisible": true,
+        "win32OwnerProcessId": 202688,
+        "win32WindowRect": {
+          "left": 52,
+          "top": 52,
+          "right": 1068,
+          "bottom": 751
+        },
+        "platformImplType": "Avalonia.Win32.WindowImpl",
+        "platformImplAssembly": "Avalonia.Win32",
+        "applicationLifetime": "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime",
+        "tabControlType": "Avalonia.Controls.TabControl",
+        "tabControlVisualRootType": "Avalonia.Controls.Window",
+        "tabControlAttachedToWindow": true,
+        "visualRootApiNote": "Avalonia 12 removed the public Visual.GetVisualRoot()/Code-only helper; the supported equivalent is TopLevel.GetTopLevel(visual), which returns the containing Window or null when detached. The check uses that API.",
+        "tabControlItemCount": 0,
+        "headlessAssemblyLoaded": false,
+        "avaloniaWin32AssemblyLoaded": true,
+        "desktopBackend": "Avalonia.Desktop UsePlatformDetect + StartWithClassicDesktopLifetime",
+        "os": "Microsoft Windows 10.0.22621",
+        "osArchitecture": "X64",
+        "assertionCount": 7
+      }
+    },
+    {
+      "id": "TYPE-IDENTITY-DEFAULT",
+      "title": "Default ALC: shared contract identity and the single-version private dependency limitation",
+      "status": "PASS",
+      "detail": "shared contract Type identity is preserved in the default ALC; PrivateDep v2 request collapsed onto the already-loaded v1 identity (FileLoadException)",
+      "evidence": {
+        "alphaAssemblyPath": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.Plugin.Alpha.dll",
+        "depV1Path": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.PrivateDep.dll",
+        "depV2Path": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta\\Plan1.PrivateDep.dll",
+        "loadOutcome": "loaded",
+        "pluginAssemblyFullName": "Plan1.Plugin.Alpha, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "pluginAssemblyLocation": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.Plugin.Alpha.dll",
+        "pluginAlcName": "Default",
+        "pluginAlcIsDefault": true,
+        "pluginTypeFullName": "Plan1.Plugin.Alpha.AlphaPluginPageFactory",
+        "contractInterfaceSameTypeObjectAsHost": true,
+        "hostContractAssembly": "Plan1.A.Contracts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "controlIsAvaloniaControl": true,
+        "controlRuntimeType": "Avalonia.Controls.Border",
+        "controlBaseType": "Avalonia.Controls.Decorator",
+        "controlBaseTypeAssembly": "Avalonia.Controls, Version=12.1.2.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b",
+        "controlDeclaringAssembly": "Avalonia.Controls, Version=12.1.2.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b",
+        "hostAvaloniaControlAssembly": "Avalonia.Controls, Version=12.1.2.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b",
+        "controlDeclaringAssemblyIsDefaultAlc": true,
+        "privateDependencyReportedByPlugin": {
+          "SimpleName": "Plan1.PrivateDep",
+          "Version": "1.0.0.0",
+          "FullName": "Plan1.PrivateDep, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+          "Location": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.PrivateDep.dll",
+          "LoadContextName": "Default",
+          "LoadContextIsDefault": true,
+          "Behavior": "v1-stable: legacy formatting, 2 decimal places, no cache",
+          "Tag": "PRIVATE_DEP_V1"
+        },
+        "pluginPrivateDepVersion": "1.0.0.0",
+        "defaultPrivateDepAssemblies": [
+          "Plan1.PrivateDep, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
+        ],
+        "defaultPrivateDepLocations": [
+          "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.PrivateDep.dll"
+        ],
+        "v1RequestedPath": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.PrivateDep.dll",
+        "v1LoadOutcome": "loaded",
+        "v1ResolvedFullName": "Plan1.PrivateDep, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "v1ResolvedLocation": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.PrivateDep.dll",
+        "v2RequestedPath": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta\\Plan1.PrivateDep.dll",
+        "v2RequestedAssemblyVersion": "2.0.0.0",
+        "v2LoadOutcome": "exception: FileLoadException: Could not load file or assembly 'Plan1.PrivateDep, Version=2.0.0.0, Culture=neutral, PublicKeyToken=null'. Assembly with same name is already loaded",
+        "v2ResolvedFullName": null,
+        "v2ResolvedLocation": null,
+        "v2ResolvedAssemblyVersion": null,
+        "v2ResolvedTypeTag": null,
+        "v2IdentityCollisionObserved": true,
+        "collisionExplanation": "The default ALC unifies by simple name, so the v2 request resolved to the already-loaded v1 identity (or failed). One load context cannot host two versions of the same simple assembly name.",
+        "assertionCount": 9
+      }
+    },
+    {
+      "id": "TWO-PLUGIN-VERSIONS",
+      "title": "Alpha (dep 1.0.0.0) and Beta (dep 2.0.0.0) loaded simultaneously in separate collectible contexts",
+      "status": "PASS",
+      "detail": "alpha=Plan1.PrivateDep, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null @plugin-alpha-af01bc0e; beta=Plan1.PrivateDep, Version=2.0.0.0, Culture=neutral, PublicKeyToken=null @plugin-beta-d568be3e; Avalonia types shared from the default ALC",
+      "evidence": {
+        "alpha": {
+          "label": "alpha",
+          "pluginId": "alpha",
+          "displayName": "Alpha (private dependency 1.0.0.0)",
+          "contractAbi": "plan1-ui-contract/1",
+          "pluginAssemblyFullName": "Plan1.Plugin.Alpha, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+          "pluginAssemblyLocation": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.Plugin.Alpha.dll",
+          "pluginAlcName": "plugin-alpha-af01bc0e",
+          "pluginAlcIsCollectible": true,
+          "privateDependency": {
+            "SimpleName": "Plan1.PrivateDep",
+            "Version": "1.0.0.0",
+            "FullName": "Plan1.PrivateDep, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+            "Location": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.PrivateDep.dll",
+            "LoadContextName": "plugin-alpha-af01bc0e",
+            "LoadContextIsDefault": false,
+            "Behavior": "v1-stable: legacy formatting, 2 decimal places, no cache",
+            "Tag": "PRIVATE_DEP_V1"
+          },
+          "privateDependencyVersion": "1.0.0.0",
+          "privateDependencyFullName": "Plan1.PrivateDep, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+          "privateDependencyLocation": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.PrivateDep.dll",
+          "privateDependencyAlcName": "plugin-alpha-af01bc0e",
+          "privateDependencyAlcIsDefault": false,
+          "privateDependencyBehavior": "v1-stable: legacy formatting, 2 decimal places, no cache",
+          "contractInterfaceSameTypeAsHost": true,
+          "controlIsAvaloniaControl": true,
+          "controlRuntimeType": "Avalonia.Controls.Border",
+          "controlBaseType": "Avalonia.Controls.Decorator",
+          "controlBaseTypeAssembly": "Avalonia.Controls, Version=12.1.2.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b",
+          "controlDeclaringAssembly": "Avalonia.Controls, Version=12.1.2.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b",
+          "controlDeclaringAssemblyAlcName": "Default",
+          "controlDeclaringAssemblyIsDefaultAlc": true,
+          "hostAvaloniaControlAssembly": "Avalonia.Controls, Version=12.1.2.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b",
+          "resolvedAssembliesInContext": [
+            {
+              "fullName": "Plan1.Plugin.Alpha, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "location": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.Plugin.Alpha.dll",
+              "alcName": "plugin-alpha-af01bc0e"
+            },
+            {
+              "fullName": "Plan1.PrivateDep, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "location": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.PrivateDep.dll",
+              "alcName": "plugin-alpha-af01bc0e"
+            }
+          ]
+        },
+        "beta": {
+          "label": "beta",
+          "pluginId": "beta",
+          "displayName": "Beta (private dependency 2.0.0.0)",
+          "contractAbi": "plan1-ui-contract/1",
+          "pluginAssemblyFullName": "Plan1.Plugin.Beta, Version=2.0.0.0, Culture=neutral, PublicKeyToken=null",
+          "pluginAssemblyLocation": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta\\Plan1.Plugin.Beta.dll",
+          "pluginAlcName": "plugin-beta-d568be3e",
+          "pluginAlcIsCollectible": true,
+          "privateDependency": {
+            "SimpleName": "Plan1.PrivateDep",
+            "Version": "2.0.0.0",
+            "FullName": "Plan1.PrivateDep, Version=2.0.0.0, Culture=neutral, PublicKeyToken=null",
+            "Location": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta\\Plan1.PrivateDep.dll",
+            "LoadContextName": "plugin-beta-d568be3e",
+            "LoadContextIsDefault": false,
+            "Behavior": "v2-experimental: new rounding, 4 decimal places, in-memory cache",
+            "Tag": "PRIVATE_DEP_V2"
+          },
+          "privateDependencyVersion": "2.0.0.0",
+          "privateDependencyFullName": "Plan1.PrivateDep, Version=2.0.0.0, Culture=neutral, PublicKeyToken=null",
+          "privateDependencyLocation": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta\\Plan1.PrivateDep.dll",
+          "privateDependencyAlcName": "plugin-beta-d568be3e",
+          "privateDependencyAlcIsDefault": false,
+          "privateDependencyBehavior": "v2-experimental: new rounding, 4 decimal places, in-memory cache",
+          "contractInterfaceSameTypeAsHost": true,
+          "controlIsAvaloniaControl": true,
+          "controlRuntimeType": "Avalonia.Controls.Border",
+          "controlBaseType": "Avalonia.Controls.Decorator",
+          "controlBaseTypeAssembly": "Avalonia.Controls, Version=12.1.2.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b",
+          "controlDeclaringAssembly": "Avalonia.Controls, Version=12.1.2.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b",
+          "controlDeclaringAssemblyAlcName": "Default",
+          "controlDeclaringAssemblyIsDefaultAlc": true,
+          "hostAvaloniaControlAssembly": "Avalonia.Controls, Version=12.1.2.0, Culture=neutral, PublicKeyToken=c8d484a7012f9a8b",
+          "resolvedAssembliesInContext": [
+            {
+              "fullName": "Plan1.Plugin.Beta, Version=2.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "location": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta\\Plan1.Plugin.Beta.dll",
+              "alcName": "plugin-beta-d568be3e"
+            },
+            {
+              "fullName": "Plan1.PrivateDep, Version=2.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "location": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta\\Plan1.PrivateDep.dll",
+              "alcName": "plugin-beta-d568be3e"
+            }
+          ]
+        },
+        "alphaLoadLog": [
+          "<entry> LoadFromAssemblyPath D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.Plugin.Alpha.dll",
+          "System.Runtime -> shared: default context (Load returned null)",
+          "Plan1.A.Contracts -> shared: default context (Load returned null)",
+          "Avalonia.Controls -> shared: default context (Load returned null)",
+          "Avalonia.Base -> shared: default context (Load returned null)",
+          "System.Runtime.Loader -> shared: default context (Load returned null)",
+          "Plan1.PrivateDep -> AssemblyDependencyResolver D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.PrivateDep.dll",
+          "System.Runtime -> shared: default context (Load returned null)"
+        ],
+        "betaLoadLog": [
+          "<entry> LoadFromAssemblyPath D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta\\Plan1.Plugin.Beta.dll",
+          "System.Runtime -> shared: default context (Load returned null)",
+          "Plan1.A.Contracts -> shared: default context (Load returned null)",
+          "Avalonia.Controls -> shared: default context (Load returned null)",
+          "Avalonia.Base -> shared: default context (Load returned null)",
+          "System.Runtime.Loader -> shared: default context (Load returned null)",
+          "Plan1.PrivateDep -> AssemblyDependencyResolver D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta\\Plan1.PrivateDep.dll",
+          "System.Runtime -> shared: default context (Load returned null)"
+        ],
+        "alphaAlcName": "plugin-alpha-af01bc0e",
+        "betaAlcName": "plugin-beta-d568be3e",
+        "contextsDistinct": true,
+        "alphaCollectible": true,
+        "betaCollectible": true,
+        "alphaPrivateDepVersion": "1.0.0.0",
+        "betaPrivateDepVersion": "2.0.0.0",
+        "privateDepAssembliesInProcess": [
+          {
+            "fullName": "Plan1.PrivateDep, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+            "location": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.PrivateDep.dll",
+            "alcName": "Default"
+          },
+          {
+            "fullName": "Plan1.PrivateDep, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null",
+            "location": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.PrivateDep.dll",
+            "alcName": "plugin-alpha-af01bc0e"
+          },
+          {
+            "fullName": "Plan1.PrivateDep, Version=2.0.0.0, Culture=neutral, PublicKeyToken=null",
+            "location": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta\\Plan1.PrivateDep.dll",
+            "alcName": "plugin-beta-d568be3e"
+          }
+        ],
+        "alphaDepAssemblyFound": true,
+        "betaDepAssemblyFound": true,
+        "depAssembliesAreDistinctObjects": true,
+        "assertionCount": 11
+      }
+    },
+    {
+      "id": "TAB-MOUNT-REMOVE",
+      "title": "Plugin controls mounted into and removed from the real TabControl visual tree",
+      "status": "PASS",
+      "detail": "both plugin controls were parented into the real TabControl and removed; each reported GetVisualRoot() == the shown Window while selected and null after removal",
+      "evidence": {
+        "tabCountAfterAdd": 2,
+        "alphaTabContentIsPluginControl": true,
+        "betaTabContentIsPluginControl": true,
+        "alphaMounted": {
+          "visualRootType": "Avalonia.Controls.Window",
+          "visualRootIsWindow": true,
+          "logicalParentType": "Avalonia.Controls.TabItem",
+          "logicalParentIsNull": false,
+          "visualParentType": "Avalonia.Controls.Presenters.ContentPresenter",
+          "isAttachedToVisualTree": true,
+          "isEffectivelyVisible": true
+        },
+        "betaMounted": {
+          "visualRootType": "Avalonia.Controls.Window",
+          "visualRootIsWindow": true,
+          "logicalParentType": "Avalonia.Controls.TabItem",
+          "logicalParentIsNull": false,
+          "visualParentType": "Avalonia.Controls.Presenters.ContentPresenter",
+          "isAttachedToVisualTree": true,
+          "isEffectivelyVisible": true
+        },
+        "alphaRootWhileBetaSelected": "root=<null>, parent=TabItem",
+        "alphaAttachedBeforeRemove": true,
+        "alphaAfterRemove": {
+          "visualRootType": null,
+          "visualRootIsWindow": false,
+          "logicalParentType": "Avalonia.Controls.TabItem",
+          "logicalParentIsNull": false,
+          "visualParentType": null,
+          "isAttachedToVisualTree": false,
+          "isEffectivelyVisible": true
+        },
+        "betaAttachedBeforeRemove": true,
+        "betaAfterRemove": {
+          "visualRootType": null,
+          "visualRootIsWindow": false,
+          "logicalParentType": "Avalonia.Controls.TabItem",
+          "logicalParentIsNull": false,
+          "visualParentType": null,
+          "isAttachedToVisualTree": false,
+          "isEffectivelyVisible": true
+        },
+        "tabCountAfterRemove": 0,
+        "visualRootApiNote": "Avalonia 12 removed the public GetVisualRoot() helper (Visual.VisualRoot is now protected); TopLevel.GetTopLevel(control) is the supported equivalent and returned the Window while attached, null after detach.",
+        "theme": "Avalonia.Themes.Fluent FluentTheme is required for TabControl to realize its selected content into the visual tree.",
+        "assertionCount": 6
+      }
+    },
+    {
+      "id": "UNLOAD",
+      "title": "Collectible contexts unload after release; deliberate-reference counterexample",
+      "status": "PASS",
+      "detail": "normal collectible load unloaded and all three weak references died; a deliberate host-bus reference kept the plugin and ALC alive until removed; both check-3 contexts also unloaded",
+      "evidence": {
+        "normalProbeMounted": true,
+        "normalUnload": {
+          "pageWeakAlive": false,
+          "assemblyWeakAlive": false,
+          "contextWeakAlive": false,
+          "isCollectible": true,
+          "unloadBehavior": "Unload() returned void without throwing",
+          "tabRemovedBeforeUnload": true,
+          "visualRootDetachedBeforeUnload": true,
+          "gcRounds": 1,
+          "notes": [
+            "host event handler detached from plugin PageSignal",
+            "host callback lease released",
+            "probe tab removed from TabControl: presentBefore=True",
+            "probe visual root detached before unload: True",
+            "plugin ReleaseAsync completed",
+            "probe: Unload() returned void without throwing; collection stays deferred until GC runs with no surviving references",
+            "probe strong references dropped after Unload()"
+          ]
+        },
+        "busSubscribersBeforeUnload": 1,
+        "rootedCounterexample": {
+          "pageWeakAlive": true,
+          "assemblyWeakAlive": true,
+          "contextWeakAlive": true,
+          "isCollectible": true,
+          "unloadBehavior": "Unload() returned void without throwing",
+          "tabRemovedBeforeUnload": true,
+          "visualRootDetachedBeforeUnload": true,
+          "gcRounds": 4,
+          "notes": [
+            "host event handler detached from plugin PageSignal",
+            "host callback lease released",
+            "probe tab removed from TabControl: presentBefore=True",
+            "probe visual root detached before unload: True",
+            "plugin ReleaseAsync completed",
+            "probe: Unload() returned void without throwing; collection stays deferred until GC runs with no surviving references",
+            "probe strong references dropped after Unload()"
+          ]
+        },
+        "busSubscribersWhileRooted": 1,
+        "afterReferenceRemoved": {
+          "pageWeakAlive": false,
+          "assemblyWeakAlive": false,
+          "contextWeakAlive": false,
+          "isCollectible": true,
+          "unloadBehavior": "Unload() returned void without throwing",
+          "tabRemovedBeforeUnload": true,
+          "visualRootDetachedBeforeUnload": true,
+          "gcRounds": 1,
+          "notes": [
+            "host event handler detached from plugin PageSignal",
+            "host callback lease released",
+            "probe tab removed from TabControl: presentBefore=True",
+            "probe visual root detached before unload: True",
+            "plugin ReleaseAsync completed",
+            "probe: Unload() returned void without throwing; collection stays deferred until GC runs with no surviving references",
+            "probe strong references dropped after Unload()"
+          ]
+        },
+        "busSubscribersAfterClear": 0,
+        "sessionTeardownAlpha": {
+          "pageWeakAlive": false,
+          "assemblyWeakAlive": false,
+          "contextWeakAlive": false,
+          "isCollectible": true,
+          "unloadBehavior": "Unload() returned void without throwing",
+          "tabRemovedBeforeUnload": true,
+          "visualRootDetachedBeforeUnload": true,
+          "gcRounds": 1,
+          "notes": [
+            "all plugin tab items removed",
+            "visual roots detached before unload: alpha=True, beta=True",
+            "plugin ReleaseAsync completed for alpha and beta",
+            "alpha: Unload() returned void without throwing; collection stays deferred until GC runs with no surviving references"
+          ]
+        },
+        "sessionTeardownBeta": {
+          "pageWeakAlive": false,
+          "assemblyWeakAlive": false,
+          "contextWeakAlive": false,
+          "isCollectible": true,
+          "unloadBehavior": "Unload() returned void without throwing",
+          "tabRemovedBeforeUnload": true,
+          "visualRootDetachedBeforeUnload": true,
+          "gcRounds": 1,
+          "notes": [
+            "all plugin tab items removed",
+            "visual roots detached before unload: alpha=True, beta=True",
+            "plugin ReleaseAsync completed for alpha and beta",
+            "beta: Unload() returned void without throwing; collection stays deferred until GC runs with no surviving references"
+          ]
+        },
+        "tabCountAfterTeardown": 0,
+        "assertionCount": 13
+      }
+    },
+    {
+      "id": "PAGE-STATE-AND-SAVE",
+      "title": "Lifecycle / visibility / edit-state separation, failed save, retry and user-cancel close",
+      "status": "PASS",
+      "detail": "dirty blocks switch/close; failed save kept the tab, draft and dirty flag (SaveFailed); retry cleared dirty; user cancel preserved state",
+      "evidence": {
+        "pageTabMounted": true,
+        "dirtyState": {
+          "PageKey": "alpha:page-1",
+          "Lifecycle": "Active",
+          "Visibility": "Visible",
+          "EditState": "Dirty",
+          "IsDirty": true,
+          "DraftRevision": 1,
+          "SaveAttempts": 0,
+          "LastSaveFailure": null,
+          "TransitionCount": 3
+        },
+        "activeDirtySwitchDecision": {
+          "Allowed": false,
+          "Code": "DIRTY_BLOCKS_SWITCH",
+          "Reason": "page alpha:page-1 is dirty (editState=Dirty); switching would discard an unsaved draft",
+          "BlockerSummary": "none",
+          "RequiresSave": true
+        },
+        "activeDirtyCloseDecision": {
+          "Allowed": false,
+          "Code": "DIRTY_REQUIRES_SAVE",
+          "Reason": "page alpha:page-1 is dirty (editState=Dirty); close must save first",
+          "BlockerSummary": "none",
+          "RequiresSave": true
+        },
+        "tabCountAfterDeniedSwitch": 1,
+        "hiddenDirtyState": {
+          "PageKey": "alpha:page-1",
+          "Lifecycle": "Active",
+          "Visibility": "Hidden",
+          "EditState": "Dirty",
+          "IsDirty": true,
+          "DraftRevision": 1,
+          "SaveAttempts": 0,
+          "LastSaveFailure": null,
+          "TransitionCount": 4
+        },
+        "hiddenDirtySwitchDecision": {
+          "Allowed": false,
+          "Code": "DIRTY_BLOCKS_SWITCH",
+          "Reason": "page alpha:page-1 is dirty (editState=Dirty); switching would discard an unsaved draft",
+          "BlockerSummary": "none",
+          "RequiresSave": true
+        },
+        "saveFailureCloseResult": {
+          "Closed": false,
+          "UserCancelled": false,
+          "Code": "SAVE_IO_FAILED_SIMULATED",
+          "Note": "save failed; the tab stays open and the in-memory draft is kept",
+          "Decision": {
+            "Allowed": false,
+            "Code": "DIRTY_REQUIRES_SAVE",
+            "Reason": "page alpha:page-1 is dirty (editState=Dirty); close must save first",
+            "BlockerSummary": "none",
+            "RequiresSave": true
+          },
+          "DraftHashBefore": "683aaae0ec5ab5de8d379e2bfb8173c24f989d4093ce26cd0ff8f28b6d43cb06",
+          "DraftHashAfter": "683aaae0ec5ab5de8d379e2bfb8173c24f989d4093ce26cd0ff8f28b6d43cb06"
+        },
+        "stateAfterSaveFailure": {
+          "PageKey": "alpha:page-1",
+          "Lifecycle": "Active",
+          "Visibility": "Hidden",
+          "EditState": "SaveFailed",
+          "IsDirty": true,
+          "DraftRevision": 1,
+          "SaveAttempts": 1,
+          "LastSaveFailure": "simulated persistence failure; the in-memory draft is retained",
+          "TransitionCount": 6
+        },
+        "draftBeforeSaveFailure": "{\"page\":\"alpha:page-1\",\"revision\":1,\"fields\":{\"note\":\"synthetic-alpha-note\",\"amount\":42},\"synthetic\":true}",
+        "draftHashBeforeSaveFailure": "683aaae0ec5ab5de8d379e2bfb8173c24f989d4093ce26cd0ff8f28b6d43cb06",
+        "draftHashAfterSaveFailure": "683aaae0ec5ab5de8d379e2bfb8173c24f989d4093ce26cd0ff8f28b6d43cb06",
+        "tabCountAfterSaveFailure": 1,
+        "retrySave": {
+          "Outcome": {
+            "Success": true,
+            "Code": "SAVED",
+            "Detail": "synthetic save committed",
+            "DraftHash": "683aaae0ec5ab5de8d379e2bfb8173c24f989d4093ce26cd0ff8f28b6d43cb06"
+          },
+          "Before": {
+            "PageKey": "alpha:page-1",
+            "Lifecycle": "Active",
+            "Visibility": "Hidden",
+            "EditState": "SaveFailed",
+            "IsDirty": true,
+            "DraftRevision": 1,
+            "SaveAttempts": 1,
+            "LastSaveFailure": "simulated persistence failure; the in-memory draft is retained",
+            "TransitionCount": 6
+          },
+          "After": {
+            "PageKey": "alpha:page-1",
+            "Lifecycle": "Active",
+            "Visibility": "Hidden",
+            "EditState": "Saved",
+            "IsDirty": false,
+            "DraftRevision": 1,
+            "SaveAttempts": 1,
+            "LastSaveFailure": null,
+            "TransitionCount": 8
+          },
+          "DraftHashBefore": "683aaae0ec5ab5de8d379e2bfb8173c24f989d4093ce26cd0ff8f28b6d43cb06",
+          "DraftHashAfter": "683aaae0ec5ab5de8d379e2bfb8173c24f989d4093ce26cd0ff8f28b6d43cb06"
+        },
+        "tabCountAfterRetrySave": 1,
+        "userCancelCloseResult": {
+          "Closed": false,
+          "UserCancelled": true,
+          "Code": "USER_CANCELLED",
+          "Note": "user cancelled close; previous dirty/edit state and draft are preserved",
+          "Decision": {
+            "Allowed": false,
+            "Code": "DIRTY_REQUIRES_SAVE",
+            "Reason": "page alpha:page-1 is dirty (editState=Dirty); close must save first",
+            "BlockerSummary": "none",
+            "RequiresSave": true
+          },
+          "DraftHashBefore": "534697091a9a3f3307cd8dd16c6efbcc8bce2a582f53baea4637fb6bee2bc797",
+          "DraftHashAfter": "534697091a9a3f3307cd8dd16c6efbcc8bce2a582f53baea4637fb6bee2bc797"
+        },
+        "stateBeforeUserCancel": {
+          "PageKey": "alpha:page-1",
+          "Lifecycle": "Active",
+          "Visibility": "Hidden",
+          "EditState": "Dirty",
+          "IsDirty": true,
+          "DraftRevision": 2,
+          "SaveAttempts": 1,
+          "LastSaveFailure": null,
+          "TransitionCount": 9
+        },
+        "stateAfterUserCancel": {
+          "PageKey": "alpha:page-1",
+          "Lifecycle": "Active",
+          "Visibility": "Hidden",
+          "EditState": "Dirty",
+          "IsDirty": true,
+          "DraftRevision": 2,
+          "SaveAttempts": 1,
+          "LastSaveFailure": null,
+          "TransitionCount": 9
+        },
+        "draftHashBeforeUserCancel": "534697091a9a3f3307cd8dd16c6efbcc8bce2a582f53baea4637fb6bee2bc797",
+        "draftHashAfterUserCancel": "534697091a9a3f3307cd8dd16c6efbcc8bce2a582f53baea4637fb6bee2bc797",
+        "stateTransitions": [
+          {
+            "AtUtc": "2026-11-09T19:04:53.6784752+08:00",
+            "Field": "Lifecycle",
+            "From": "Created",
+            "To": "Active",
+            "Reason": "check6:activate"
+          },
+          {
+            "AtUtc": "2026-11-09T19:04:53.6788247+08:00",
+            "Field": "Visibility",
+            "From": "Hidden",
+            "To": "Visible",
+            "Reason": "check6:show"
+          },
+          {
+            "AtUtc": "2026-11-09T19:04:53.6791192+08:00",
+            "Field": "EditState",
+            "From": "Clean",
+            "To": "Dirty",
+            "Reason": "check6:user-edit"
+          },
+          {
+            "AtUtc": "2026-11-09T19:04:53.6802915+08:00",
+            "Field": "Visibility",
+            "From": "Visible",
+            "To": "Hidden",
+            "Reason": "check6:hide"
+          },
+          {
+            "AtUtc": "2026-11-09T19:04:53.709586+08:00",
+            "Field": "EditState",
+            "From": "Dirty",
+            "To": "Saving",
+            "Reason": "host:save-request"
+          },
+          {
+            "AtUtc": "2026-11-09T19:04:53.7637133+08:00",
+            "Field": "EditState",
+            "From": "Saving",
+            "To": "SaveFailed",
+            "Reason": "host:save-result"
+          },
+          {
+            "AtUtc": "2026-11-09T19:04:53.7650491+08:00",
+            "Field": "EditState",
+            "From": "SaveFailed",
+            "To": "Saving",
+            "Reason": "host:save-request"
+          },
+          {
+            "AtUtc": "2026-11-09T19:04:53.7654615+08:00",
+            "Field": "EditState",
+            "From": "Saving",
+            "To": "Saved",
+            "Reason": "host:save-result"
+          },
+          {
+            "AtUtc": "2026-11-09T19:04:53.7655221+08:00",
+            "Field": "EditState",
+            "From": "Saved",
+            "To": "Dirty",
+            "Reason": "check6:user-edit-2"
+          }
+        ],
+        "assertionCount": 15
+      }
+    },
+    {
+      "id": "LEASES",
+      "title": "Background-task, callback-subscription and native-resource leases gate stop / close / switch",
+      "status": "PASS",
+      "detail": "3 lease kinds blocked CanStop/switch/close; blocker cleared only after background, native and callback leases were released one by one",
+      "evidence": {
+        "tabMountedBeforeLeaseTest": true,
+        "pageDirtyBeforeLeaseTest": false,
+        "hostCallbackLeaseId": "lease-003",
+        "leaseSteps": [
+          {
+            "step": "all-leases-held",
+            "action": "none released yet",
+            "heldLeases": [
+              {
+                "id": "lease-001",
+                "kind": "BackgroundTask",
+                "owner": "plugin:alpha",
+                "description": "synthetic 25ms background refresh loop"
+              },
+              {
+                "id": "lease-002",
+                "kind": "NativeResource",
+                "owner": "plugin:alpha",
+                "description": "synthetic native buffer slot (no real OS handle is allocated in this spike)"
+              },
+              {
+                "id": "lease-003",
+                "kind": "CallbackSubscription",
+                "owner": "host",
+                "description": "host subscription to plugin PageSignal (callback/event-subscription lease)"
+              }
+            ],
+            "hasBlockingLeases": true,
+            "blockerSummary": "BackgroundTask(id=lease-001,owner=plugin:alpha,desc=synthetic 25ms background refresh loop) | NativeResource(id=lease-002,owner=plugin:alpha,desc=synthetic native buffer slot (no real OS handle is allocated in this spike)) | CallbackSubscription(id=lease-003,owner=host,desc=host subscription to plugin PageSignal (callback/event-subscription lease))",
+            "canStopAsyncAllowed": false,
+            "canStopCode": "LEASE_BLOCKED",
+            "canStopReason": "page alpha:page-1 still holds blocking leases",
+            "switchAllowed": false,
+            "switchCode": "LEASE_BLOCKED",
+            "closeAllowed": false,
+            "closeCode": "LEASE_BLOCKED",
+            "tabStillMounted": true,
+            "tabCount": 1
+          },
+          {
+            "step": "release-background-task",
+            "action": "released the background task lease",
+            "heldLeases": [
+              {
+                "id": "lease-002",
+                "kind": "NativeResource",
+                "owner": "plugin:alpha",
+                "description": "synthetic native buffer slot (no real OS handle is allocated in this spike)"
+              },
+              {
+                "id": "lease-003",
+                "kind": "CallbackSubscription",
+                "owner": "host",
+                "description": "host subscription to plugin PageSignal (callback/event-subscription lease)"
+              }
+            ],
+            "hasBlockingLeases": true,
+            "blockerSummary": "NativeResource(id=lease-002,owner=plugin:alpha,desc=synthetic native buffer slot (no real OS handle is allocated in this spike)) | CallbackSubscription(id=lease-003,owner=host,desc=host subscription to plugin PageSignal (callback/event-subscription lease))",
+            "canStopAsyncAllowed": false,
+            "canStopCode": "LEASE_BLOCKED",
+            "canStopReason": "page alpha:page-1 still holds blocking leases",
+            "switchAllowed": false,
+            "switchCode": "LEASE_BLOCKED",
+            "closeAllowed": false,
+            "closeCode": "LEASE_BLOCKED",
+            "tabStillMounted": true,
+            "tabCount": 1
+          },
+          {
+            "step": "release-native-resource",
+            "action": "released the native resource lease",
+            "heldLeases": [
+              {
+                "id": "lease-003",
+                "kind": "CallbackSubscription",
+                "owner": "host",
+                "description": "host subscription to plugin PageSignal (callback/event-subscription lease)"
+              }
+            ],
+            "hasBlockingLeases": true,
+            "blockerSummary": "CallbackSubscription(id=lease-003,owner=host,desc=host subscription to plugin PageSignal (callback/event-subscription lease))",
+            "canStopAsyncAllowed": false,
+            "canStopCode": "LEASE_BLOCKED",
+            "canStopReason": "page alpha:page-1 still holds blocking leases",
+            "switchAllowed": false,
+            "switchCode": "LEASE_BLOCKED",
+            "closeAllowed": false,
+            "closeCode": "LEASE_BLOCKED",
+            "tabStillMounted": true,
+            "tabCount": 1
+          },
+          {
+            "step": "release-callback-subscription",
+            "action": "released the callback lease and detached the host handler",
+            "heldLeases": [],
+            "hasBlockingLeases": false,
+            "blockerSummary": "none",
+            "canStopAsyncAllowed": true,
+            "canStopCode": "ALLOWED",
+            "canStopReason": "page alpha:page-1 is clean and holds no blocking leases",
+            "switchAllowed": true,
+            "switchCode": "ALLOWED",
+            "closeAllowed": true,
+            "closeCode": "ALLOWED",
+            "tabStillMounted": true,
+            "tabCount": 1
+          }
+        ],
+        "eventSignalsObservedByHost": 0,
+        "assertionCount": 14
+      }
+    },
+    {
+      "id": "ENTRY-POINTS",
+      "title": "Menu, external activation and session restore all pass through one TryActivate policy",
+      "status": "PASS",
+      "detail": "menu, external activation and session restore were denied with distinct source/reason while dirty+leased; all allowed after save + lease release",
+      "evidence": {
+        "tabMountedBeforeEntryPoints": true,
+        "deniedDecisions": {
+          "MenuCommand": {
+            "Allowed": false,
+            "PluginId": "alpha",
+            "Source": "MenuCommand",
+            "Code": "DIRTY_AND_LEASE_BLOCKED",
+            "Reason": "DENIED[MenuCommand] plugin=alpha page=alpha:page-1 code=DIRTY_AND_LEASE_BLOCKED dirty=True heldLeases=BackgroundTask(id=lease-004,owner=host:check8,desc=simulated lease held during the three entry-point attempts)",
+            "PageKey": "alpha:page-1",
+            "TabState": "mounted",
+            "DirtyBlocking": true,
+            "HeldLeases": "BackgroundTask(id=lease-004,owner=host:check8,desc=simulated lease held during the three entry-point attempts)"
+          },
+          "ExternalActivation": {
+            "Allowed": false,
+            "PluginId": "alpha",
+            "Source": "ExternalActivation",
+            "Code": "DIRTY_AND_LEASE_BLOCKED",
+            "Reason": "DENIED[ExternalActivation] plugin=alpha page=alpha:page-1 code=DIRTY_AND_LEASE_BLOCKED dirty=True heldLeases=BackgroundTask(id=lease-004,owner=host:check8,desc=simulated lease held during the three entry-point attempts)",
+            "PageKey": "alpha:page-1",
+            "TabState": "mounted",
+            "DirtyBlocking": true,
+            "HeldLeases": "BackgroundTask(id=lease-004,owner=host:check8,desc=simulated lease held during the three entry-point attempts)"
+          },
+          "SessionRestore": {
+            "Allowed": false,
+            "PluginId": "alpha",
+            "Source": "SessionRestore",
+            "Code": "DIRTY_AND_LEASE_BLOCKED",
+            "Reason": "DENIED[SessionRestore] plugin=alpha page=alpha:page-1 code=DIRTY_AND_LEASE_BLOCKED dirty=True heldLeases=BackgroundTask(id=lease-004,owner=host:check8,desc=simulated lease held during the three entry-point attempts)",
+            "PageKey": "alpha:page-1",
+            "TabState": "mounted",
+            "DirtyBlocking": true,
+            "HeldLeases": "BackgroundTask(id=lease-004,owner=host:check8,desc=simulated lease held during the three entry-point attempts)"
+          }
+        },
+        "distinctDeniedReasons": 3,
+        "tabMountedDuringDenials": true,
+        "tabHeadersDuringDenials": [
+          "Alpha page (alpha:page-1)"
+        ],
+        "cleanupSave": {
+          "Outcome": {
+            "Success": true,
+            "Code": "SAVED",
+            "Detail": "synthetic save committed",
+            "DraftHash": "b7b34db8ab72dcaecf9cbec66d2c8a7227539202de6f30e01c47183e53b7d98e"
+          },
+          "Before": {
+            "PageKey": "alpha:page-1",
+            "Lifecycle": "Active",
+            "Visibility": "Hidden",
+            "EditState": "Dirty",
+            "IsDirty": true,
+            "DraftRevision": 3,
+            "SaveAttempts": 1,
+            "LastSaveFailure": null,
+            "TransitionCount": 9
+          },
+          "After": {
+            "PageKey": "alpha:page-1",
+            "Lifecycle": "Active",
+            "Visibility": "Hidden",
+            "EditState": "Saved",
+            "IsDirty": false,
+            "DraftRevision": 3,
+            "SaveAttempts": 1,
+            "LastSaveFailure": null,
+            "TransitionCount": 11
+          },
+          "DraftHashBefore": "b7b34db8ab72dcaecf9cbec66d2c8a7227539202de6f30e01c47183e53b7d98e",
+          "DraftHashAfter": "b7b34db8ab72dcaecf9cbec66d2c8a7227539202de6f30e01c47183e53b7d98e"
+        },
+        "allowedDecisions": {
+          "MenuCommand": {
+            "Allowed": true,
+            "PluginId": "alpha",
+            "Source": "MenuCommand",
+            "Code": "ALLOWED",
+            "Reason": "ALLOWED[MenuCommand] plugin=alpha page=alpha:page-1 code=ALLOWED",
+            "PageKey": "alpha:page-1",
+            "TabState": "mounted",
+            "DirtyBlocking": false,
+            "HeldLeases": "none"
+          },
+          "ExternalActivation": {
+            "Allowed": true,
+            "PluginId": "alpha",
+            "Source": "ExternalActivation",
+            "Code": "ALLOWED",
+            "Reason": "ALLOWED[ExternalActivation] plugin=alpha page=alpha:page-1 code=ALLOWED",
+            "PageKey": "alpha:page-1",
+            "TabState": "mounted",
+            "DirtyBlocking": false,
+            "HeldLeases": "none"
+          },
+          "SessionRestore": {
+            "Allowed": true,
+            "PluginId": "alpha",
+            "Source": "SessionRestore",
+            "Code": "ALLOWED",
+            "Reason": "ALLOWED[SessionRestore] plugin=alpha page=alpha:page-1 code=ALLOWED",
+            "PageKey": "alpha:page-1",
+            "TabState": "mounted",
+            "DirtyBlocking": false,
+            "HeldLeases": "none"
+          }
+        },
+        "eventSignalsObservedByHostAfterCleanup": 0,
+        "assertionCount": 17
+      }
+    }
+  ],
+  "limitations": [
+    "ALC is an isolation mechanism for assembly loading, unloading and type identity ONLY. It is not a security sandbox: plugin code runs in-process with full trust and can read/write files, open sockets and call Win32 APIs directly.",
+    "The default AssemblyLoadContext cannot unload assemblies and cannot host two versions of the same simple assembly name. That limitation is demonstrated here, not fixed.",
+    "A collectible AssemblyLoadContext unloads only when no reference to its objects, types or assemblies survives anywhere in the process. One surviving static/event-bus reference keeps the whole context alive, as the deliberate counterexample shows.",
+    "Native-resource leases are synthetic markers in this spike. No real OS handle, certificate store, production service, patient data or production configuration is touched.",
+    "Background work is a synthetic 25/40 ms polling loop. No network, database or file-system I/O is performed by the plugins.",
+    "Save/draft persistence is simulated in memory through PageSaveGate. No file or database write occurs, so 'draft loss' is measured by a SHA-256 of a synthetic JSON draft, not by real persistence.",
+    "The three navigation entry points are simulated in-process calls to the same TryActivate policy. No real menu, shell activation or session-restore integration is implemented.",
+    "Only the Win32 desktop backend is exercised. Avalonia.Headless is not used anywhere in this workstream; a headless run produces no HWND, so it could not evidence real visual-tree attach/detach.",
+    "A TabControl hosts one selected content at a time. The check records each plugin control as attached while its own tab is selected (and detached after removal), rather than claiming both controls are attached simultaneously.",
+    "This is a technical spike, not production code, and its contracts must not be frozen as a production SDK without a separate review."
+  ],
+  "rawHostJsonPath": "D:\\HIS.Portal-Plan1-Lab\\A\\artifacts\\A-host-evidence.json",
+  "hostLogNote": "The full host stdout/stderr transcript is written by run.ps1 under D:\\HIS.Portal-Plan1-Lab\\logs\\A-*.log and the raw stdout/stderr files under D:\\HIS.Portal-Plan1-Lab\\A\\artifacts\\.",
+  "artifacts": {
+    "hostEvidenceJson": "D:\\HIS.Portal-Plan1-Lab\\A\\artifacts\\A-host-evidence.json",
+    "transcriptLog": "D:\\HIS.Portal-Plan1-Lab\\logs\\A-20261109-190026.log",
+    "hostStdout": "D:\\HIS.Portal-Plan1-Lab\\A\\artifacts\\A-host-stdout-20261109-190026.txt",
+    "hostStderr": "D:\\HIS.Portal-Plan1-Lab\\A\\artifacts\\A-host-stderr-20261109-190026.txt",
+    "pluginsDir": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins",
+    "alphaBundle": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha",
+    "betaBundle": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta",
+    "alphaPrivateDep": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\alpha\\Plan1.PrivateDep.dll",
+    "betaPrivateDep": "D:\\HIS.Portal-Plan1-Lab\\A\\plugins\\beta\\Plan1.PrivateDep.dll",
+    "labRoot": "D:\\HIS.Portal-Plan1-Lab"
+  },
+  "transcriptLog": "D:\\HIS.Portal-Plan1-Lab\\logs\\A-20261109-190026.log"
+}

@@ -1,0 +1,26 @@
+<Project>
+
+  <!--
+    PLAN-1 isolation lab only. This file is scoped to experiments/plan-1/ and does not
+    affect HIS.Portal production projects. All generated files (obj/bin/intermediates)
+    are redirected to the dedicated D: lab so the already-tight F: worktree is not used
+    as a build scratch area.
+  -->
+  <PropertyGroup>
+    <Plan1LabRoot Condition="'$(Plan1LabRoot)' == ''">D:\HIS.Portal-Plan1-Lab</Plan1LabRoot>
+    <BaseIntermediateOutputPath>$(Plan1LabRoot)\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(Plan1LabRoot)\bin\$(MSBuildProjectName)\</BaseOutputPath>
+    <Plan1ResultsDir>$(MSBuildThisFileDirectory)results</Plan1ResultsDir>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <NuGetAudit>false</NuGetAudit>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <RestorePackagesPath>$(Plan1LabRoot)\nuget-cache</RestorePackagesPath>
+    <RestoreFallbackFolders>F:\nuget\.nuget\packages</RestoreFallbackFolders>
+    <AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+</Project>

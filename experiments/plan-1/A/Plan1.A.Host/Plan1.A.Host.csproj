@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    PLAN-1-A spike host. WinExe + Avalonia 12.1.2 desktop so the evidence is a real Win32
+    window, never Avalonia.Headless. Not production code and not referenced by any
+    production project.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Plan1.A.Host</AssemblyName>
+    <RootNamespace>Plan1.A.Host</RootNamespace>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
+    <!-- The desktop window needs a control theme; TabControl has no built-in template without one. -->
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.2" />
+    <ProjectReference Include="..\Plan1.A.Contracts\Plan1.A.Contracts.csproj" />
+  </ItemGroup>
+</Project>

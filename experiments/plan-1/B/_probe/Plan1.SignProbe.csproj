@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Plan1.SignProbe</AssemblyName>
+    <PackageId>Plan1.SignProbe</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>PLAN1</Authors>
+    <Description>PLAN-1 signature probe package</Description>
+  </PropertyGroup>
+</Project>

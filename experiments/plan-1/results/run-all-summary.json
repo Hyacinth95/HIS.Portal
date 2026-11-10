@@ -1,0 +1,31 @@
+{
+  "generatedAt": "2026-11-09T19:12:01.3105942+08:00",
+  "labRoot": "D:\\HIS.Portal-Plan1-Lab",
+  "transcript": "D:\\HIS.Portal-Plan1-Lab\\logs\\run-all-20261109-190020.log",
+  "results": [
+    {
+      "workstream": "A",
+      "exitCode": 0,
+      "status": "PASS",
+      "script": "F:\\Project\\.vueTest\\his-vue-nestjs\\AvaClient\\HIS.Portal\\experiments\\plan-1\\A\\run.ps1",
+      "stdout": "D:\\HIS.Portal-Plan1-Lab\\logs\\A-runall-stdout-20261109-190020.txt",
+      "stderr": "D:\\HIS.Portal-Plan1-Lab\\logs\\A-runall-stderr-20261109-190020.txt"
+    },
+    {
+      "workstream": "B",
+      "exitCode": 0,
+      "status": "PASS",
+      "script": "F:\\Project\\.vueTest\\his-vue-nestjs\\AvaClient\\HIS.Portal\\experiments\\plan-1\\B\\run.ps1",
+      "stdout": "D:\\HIS.Portal-Plan1-Lab\\logs\\B-runall-stdout-20261109-190020.txt",
+      "stderr": "D:\\HIS.Portal-Plan1-Lab\\logs\\B-runall-stderr-20261109-190020.txt"
+    },
+    {
+      "workstream": "C",
+      "exitCode": 0,
+      "status": "PASS",
+      "script": "F:\\Project\\.vueTest\\his-vue-nestjs\\AvaClient\\HIS.Portal\\experiments\\plan-1\\C\\run.ps1",
+      "stdout": "D:\\HIS.Portal-Plan1-Lab\\logs\\C-runall-stdout-20261109-190020.txt",
+      "stderr": "D:\\HIS.Portal-Plan1-Lab\\logs\\C-runall-stderr-20261109-190020.txt"
+    }
+  ]
+}

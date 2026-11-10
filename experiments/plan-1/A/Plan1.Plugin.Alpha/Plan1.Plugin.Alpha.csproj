@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    PLAN-1-A test plugin Alpha.
+    Links its OWN copy of Plan1.PrivateDep (1.0.0.0) through a raw <Reference>/HintPath.
+    That is deliberate: a ProjectReference would unify identity at build time and defeat
+    the point of the experiment. Private=true copies the DLL next to the plugin so the
+    staged bundle is self-contained.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Plan1.Plugin.Alpha</AssemblyName>
+    <RootNamespace>Plan1.Plugin.Alpha</RootNamespace>
+    <Version>1.0.0</Version>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Plan1.A.Contracts\Plan1.A.Contracts.csproj" />
+    <Reference Include="Plan1.PrivateDep">
+      <HintPath>$(Plan1LabRoot)\bin\Plan1.PrivateDep.V1\$(Configuration)\net10.0\Plan1.PrivateDep.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

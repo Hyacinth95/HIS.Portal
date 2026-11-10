@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    PLAN-1-A neutral UI contract. Deliberately free of HIS business types and of any
+    production project reference. The only dependency is Avalonia itself, because the
+    contract hands Avalonia.Controls.Control across the plugin boundary.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Plan1.A.Contracts</AssemblyName>
+    <RootNamespace>Plan1.A.Contracts</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.2" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    PLAN-1-A private dependency, build 2.
+    Same simple assembly name as V1 (Plan1.PrivateDep) but AssemblyVersion 2.0.0.0 and
+    different behaviour. Separate project, separate output directory.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Plan1.PrivateDep</AssemblyName>
+    <RootNamespace>Plan1.PrivateDep</RootNamespace>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
+    <FileVersion>2.0.0.0</FileVersion>
+    <Version>2.0.0</Version>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>
