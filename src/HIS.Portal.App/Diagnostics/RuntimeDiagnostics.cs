@@ -8,6 +8,8 @@ public sealed class RuntimeDiagnostics
     private int _pageReleased;
     private int _webAdapterCreated;
     private int _webAdapterDestroyed;
+    private int _webAdapterDisposeRequested;
+    private int _webAdapterDisposeSucceeded;
 
     public event EventHandler? Changed;
 
@@ -17,7 +19,12 @@ public sealed class RuntimeDiagnostics
 
     public int WebAdapterCreated => Volatile.Read(ref _webAdapterCreated);
 
+    /// <summary>Count of real AdapterDestroyed events, not explicit Dispose requests.</summary>
     public int WebAdapterDestroyed => Volatile.Read(ref _webAdapterDestroyed);
+
+    public int WebAdapterDisposeRequested => Volatile.Read(ref _webAdapterDisposeRequested);
+
+    public int WebAdapterDisposeSucceeded => Volatile.Read(ref _webAdapterDisposeSucceeded);
 
     public IReadOnlyList<string> Events
     {
@@ -29,7 +36,7 @@ public sealed class RuntimeDiagnostics
     }
 
     public string Summary =>
-        $"页面创建 {PageCreated} / 释放 {PageReleased} · WebView 创建 {WebAdapterCreated} / 销毁 {WebAdapterDestroyed}";
+        $"页面创建 {PageCreated} / 释放 {PageReleased} · WebView 创建 {WebAdapterCreated} / 销毁事件 {WebAdapterDestroyed} / Dispose {WebAdapterDisposeSucceeded}/{WebAdapterDisposeRequested}";
 
     public void RecordPageCreated(string key) => Record(
         $"PageCreated {key}",
@@ -46,6 +53,14 @@ public sealed class RuntimeDiagnostics
     public void RecordWebAdapterDestroyed(string adapter) => Record(
         $"WebAdapterDestroyed {adapter}",
         () => Interlocked.Increment(ref _webAdapterDestroyed));
+
+    public void RecordWebAdapterDisposeRequested(string adapter) => Record(
+        $"WebAdapterDisposeRequested {adapter}",
+        () => Interlocked.Increment(ref _webAdapterDisposeRequested));
+
+    public void RecordWebAdapterDisposeSucceeded(string adapter) => Record(
+        $"WebAdapterDisposeSucceeded {adapter}",
+        () => Interlocked.Increment(ref _webAdapterDisposeSucceeded));
 
     public void RecordNote(string note) => Record(note, null);
 

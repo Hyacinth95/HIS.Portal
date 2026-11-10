@@ -3,6 +3,7 @@ using HIS.Portal.Contracts;
 using HIS.Portal.Diagnostics;
 using HIS.Portal.Infrastructure.Demo;
 using HIS.Portal.Infrastructure.Nest;
+using HIS.Portal.Infrastructure.Platform;
 using HIS.Portal.Navigation;
 
 namespace HIS.Portal.Tests;
@@ -67,6 +68,16 @@ public class ModuleBoundaryTests
         Assert.Equal("api/v2/apicache", NestApiCacheCandidate.CandidatePath);
         Assert.Equal("candidate-not-connected", NestApiCacheCandidate.Status);
         Assert.Equal(1, new NestApiCacheCandidate.Response(1).A);
+    }
+
+    [Fact]
+    public void WebViewProfile_DefaultIsOutsidePublishDirectory()
+    {
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+        Assert.StartsWith(localAppData, WebViewProfile.DefaultUserDataFolder, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("HIS.Portal", WebViewProfile.DefaultUserDataFolder, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("publish", WebViewProfile.DefaultUserDataFolder, StringComparison.OrdinalIgnoreCase);
     }
 
     private sealed class RecordingModuleFactory : IModuleFactory

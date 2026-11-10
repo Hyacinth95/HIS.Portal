@@ -1,3 +1,8 @@
+> **R1 审查修复（2026-11-09）**：第 1 轮独立审查的 5 项修复已完成并复测，详见
+> [REVIEW-R1-FIXES.md](docs/verification/M1-R1-SUMMARY.md)。当前正式新发布目录为
+> `artifacts/publish-r1/win-x64`（不含 WebView2 运行缓存），自动测试为 23/23，发布版自测为
+> 53/53。下文早期章节中的 47/47、21/21 和 `artifacts/publish/win-x64` 是修复前历史记录，
+> 保留用于追溯；R1 结论以 REVIEW-R1-FIXES.md 为准。
 # HIS 正式门户 M1
 
 独立、可启动、可测试的 HIS 临床门户基础壳。当前版本是**离线演示 M1**，用于建立正式工程边界、复用已验收页面和桌面回归设施；**不是可直接投入生产的 HIS 系统**。
@@ -332,12 +337,3 @@ Debug 产物：
 ## 12. 许可
 
 `third_party/AvaloniaFluentUI/LICENSE` 为上游 MIT 许可原文；`VERSION` 为 `2.0.6`；来源 commit 与复制范围见 `PROVENANCE.md`。
-
-
-
-
-
-
-
-
-

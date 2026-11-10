@@ -136,6 +136,26 @@ public sealed class TabManager
         }
     }
 
+    /// <summary>
+    /// Releases every remaining document for a confirmed application exit. Unlike
+    /// <see cref="TryCloseAsync"/>, this also releases non-closable shell pages (Home); the
+    /// caller must already have collected and applied the user's save/discard/cancel choices.
+    /// </summary>
+    public IReadOnlyList<IWorkspacePage> ReleaseAll()
+    {
+        var pages = _documents.ToArray();
+        foreach (var page in pages)
+        {
+            PageReleasing?.Invoke(this, new WorkspacePageEventArgs(page));
+            _documents.Remove(page);
+            page.Release();
+            PageClosed?.Invoke(this, new WorkspacePageEventArgs(page));
+        }
+
+        SetActive(null);
+        return pages;
+    }
+
     private void SetActive(IWorkspacePage? page)
     {
         if (ReferenceEquals(_active, page))

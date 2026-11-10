@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -23,18 +24,24 @@ internal sealed class SelfTestRunner
 {
     private readonly MainWindow _window;
     private readonly string _outputPath;
+    private readonly string _runId;
     private readonly List<CheckResult> _checks = [];
     private readonly List<string> _notes = [];
 
-    public SelfTestRunner(MainWindow window, string outputPath)
+    public SelfTestRunner(MainWindow window, string outputPath, string? runId = null)
     {
         _window = window;
         _outputPath = Path.GetFullPath(outputPath);
+        _runId = string.IsNullOrWhiteSpace(runId)
+            ? $"{DateTime.UtcNow:yyyyMMddTHHmmssfffZ}-{Environment.ProcessId}-{Guid.NewGuid():N}"
+            : runId;
     }
+
+    public string RunId => _runId;
 
     public async Task RunAsync()
     {
-        var startedAt = DateTimeOffset.Now;
+        var startedAt = DateTimeOffset.UtcNow;
         var stopwatch = Stopwatch.StartNew();
         var desktop = Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
         var primaryScreen = _window.Screens.ScreenFromWindow(_window) ?? _window.Screens.Primary;
@@ -699,12 +706,13 @@ internal sealed class SelfTestRunner
                 $"DOM 输入、计数 {afterSwitch?.Counter} 与 JS 会话 {afterSwitch?.SessionId} 均保持不变。");
 
             var webClosed = await _window.TryCloseForTestAsync(webPage, CloseDecision.Discard);
-            var adapterDestroyed = await WaitUntilAsync(
-                () => webView.AdapterDestroyedCount > 0,
-                TimeSpan.FromSeconds(8));
+            var released = await webView.WaitForNativeReleaseAsync(TimeSpan.FromSeconds(8));
+            var firstController = webView.NativeControllerHandle;
             Check("webview-close-releases-native",
-                webClosed && adapterDestroyed,
-                $"closed={webClosed}; AdapterDestroyed={webView.AdapterDestroyedCount}; viewParent={webView.Parent?.GetType().Name ?? "null"}; pageHostChildren={_window.PageHostChildCount}; pageReleased={webPage.IsReleased}");
+                webClosed && released && webView.NativeReleaseProven
+                && webView.NativeControllerObserved
+                && !webView.NativeControllerAlive,
+                $"closed={webClosed}; releaseProof={released}; controller=0x{webView.NativeControllerHandle?.ToString("X") ?? "0"}/{webView.NativeControllerClass}; alive={webView.NativeControllerAlive}; destroyEvents={webView.AdapterDestroyedCount}; dispose={webView.AdapterDisposeSucceededCount}/{webView.AdapterDisposeRequestedCount}; controllerGone={webView.NativeControllerGoneObserved}; pageReleased={webPage.IsReleased}");
 
             _window.OpenPage(PageKey.WebDemo);
             await PumpAsync(220);
@@ -716,23 +724,60 @@ internal sealed class SelfTestRunner
             await webView2.WaitForReadyAsync(TimeSpan.FromSeconds(45));
             var state2 = await webView2.ReadStateAsync()
                          ?? throw new InvalidOperationException("重开 WebView 后无法读取 DOM 状态。");
+            var secondController = webView2.NativeControllerHandle;
             Check("webview-reopen-new-instance",
                 !ReferenceEquals(webView2, webView)
                 && !ReferenceEquals(webPage2, webPage)
                 && state2.SessionId != sessionBefore
-                && webView2.HasLiveAdapter,
-                $"关闭重开后得到新 WebView 实例，新会话={state2.SessionId}，旧会话={sessionBefore}。");
+                && webView2.HasLiveAdapter
+                && secondController is not null
+                && secondController != firstController,
+                $"关闭重开后得到新 WebView 实例，新会话={state2.SessionId}，旧会话={sessionBefore}；旧控制器=0x{firstController?.ToString("X") ?? "0"}，新控制器=0x{secondController?.ToString("X") ?? "0"}/{webView2.NativeControllerClass}。");
             Check("webview-reopen-default-collapsed",
                 !webView2.DiagnosticsOpen && webView2.HasLiveAdapter,
                 $"关闭重开的新 Web 标签默认收起诊断={!webView2.DiagnosticsOpen}，适配器可用={webView2.HasLiveAdapter}。");
 
             var webClosed2 = await _window.TryCloseForTestAsync(webPage2!, CloseDecision.Discard);
-            var adapterDestroyed2 = await WaitUntilAsync(
-                () => webView2.AdapterDestroyedCount > 0,
-                TimeSpan.FromSeconds(8));
+            var released2 = await webView2.WaitForNativeReleaseAsync(TimeSpan.FromSeconds(8));
             Check("webview-second-close-releases",
-                webClosed2 && adapterDestroyed2,
-                "第二个 WebView 标签关闭后同样触发 AdapterDestroyed。");
+                webClosed2 && released2 && webView2.NativeReleaseProven
+                && webView2.NativeControllerObserved
+                && !webView2.NativeControllerAlive,
+                $"closed={webClosed2}; releaseProof={released2}; controller=0x{webView2.NativeControllerHandle?.ToString("X") ?? "0"}/{webView2.NativeControllerClass}; alive={webView2.NativeControllerAlive}; destroyEvents={webView2.AdapterDestroyedCount}; dispose={webView2.AdapterDisposeSucceededCount}/{webView2.AdapterDisposeRequestedCount}; controllerGone={webView2.NativeControllerGoneObserved}。");
+
+            var cycleEvidence = new List<string>();
+            var cyclePassed = true;
+            long? previousController = webView2.NativeControllerHandle;
+            for (var cycle = 1; cycle <= 10; cycle++)
+            {
+                _window.OpenPage(PageKey.WebDemo);
+                await PumpAsync(220);
+                var cyclePage = _window.FindPage(PageKey.WebDemo);
+                var cycleView = cyclePage?.View as WebDemoView;
+                if (cyclePage is null || cycleView is null)
+                {
+                    cyclePassed = false;
+                    cycleEvidence.Add($"{cycle}: page-missing");
+                    break;
+                }
+
+                await cycleView.WaitForReadyAsync(TimeSpan.FromSeconds(45));
+                var cycleController = cycleView.NativeControllerHandle;
+                var cycleClosed = await _window.TryCloseForTestAsync(cyclePage, CloseDecision.Discard);
+                var cycleReleased = await cycleView.WaitForNativeReleaseAsync(TimeSpan.FromSeconds(8));
+                var cycleProof = cycleClosed && cycleReleased && cycleView.NativeReleaseProven
+                                 && cycleView.NativeControllerObserved
+                                 && !cycleView.NativeControllerAlive
+                                 && cycleController is not null
+                                 && cycleController != previousController;
+                cyclePassed &= cycleProof;
+                cycleEvidence.Add(
+                    $"{cycle}: controller=0x{cycleController?.ToString("X") ?? "0"}/{cycleView.NativeControllerClass}; old=0x{previousController?.ToString("X") ?? "0"}; differs={cycleController is not null && cycleController != previousController}; event={cycleView.AdapterDestroyedCount}; dispose={cycleView.AdapterDisposeSucceededCount}/{cycleView.AdapterDisposeRequestedCount}; gone={cycleView.NativeControllerGoneObserved}; closed={cycleClosed}; proof={cycleProof}");
+                previousController = cycleController;
+                await PumpAsync(100);
+            }
+
+            Check("webview-10-close-reopen-native", cyclePassed, string.Join(" | ", cycleEvidence));
 
             var listPage = _window.FindPage(PageKey.VisitList);
             if (listPage is not null)
@@ -750,13 +795,123 @@ internal sealed class SelfTestRunner
                 diagnostics.PageCreated - diagnostics.PageReleased == 1,
                 $"PageCreated={diagnostics.PageCreated}, PageReleased={diagnostics.PageReleased}, 仅首页保持打开。");
             Check("webadapter-lifecycle-counts",
-                diagnostics.WebAdapterCreated >= 2 && diagnostics.WebAdapterDestroyed >= 2,
-                $"WebAdapterCreated={diagnostics.WebAdapterCreated}, WebAdapterDestroyed={diagnostics.WebAdapterDestroyed}。");
+                diagnostics.WebAdapterCreated >= 2
+                && diagnostics.WebAdapterDisposeRequested >= 2
+                && diagnostics.WebAdapterDisposeSucceeded >= 2,
+                $"WebAdapterCreated={diagnostics.WebAdapterCreated}, realDestroyEvents={diagnostics.WebAdapterDestroyed}, DisposeRequested={diagnostics.WebAdapterDisposeRequested}, DisposeSucceeded={diagnostics.WebAdapterDisposeSucceeded}。销毁是否成立由各 WebView 的原生控制器 HWND 观察项分别判定，不用事件计数替代。");
 
+            // P0-01: exercise the real Window.Close()/Closing path for cancel, re-entry,
+            // multi-dirty ordering, and save failure. None of these may close the window.
+            var cancelPage = OpenShutdownPage("CANCEL", saveSucceeds: true);
+            var promptsBeforeCancel = _window.ShutdownPromptCount;
+            var cancelTask = _window.CloseWindowForTestAsync();
+            await WaitForCloseDialogAsync();
+            _window.CompleteCloseDialogForTest(CloseDecision.Cancel);
+            var cancelClosed = await cancelTask;
+            Check("window-close-cancel-preserves",
+                !cancelClosed
+                && !_window.ShutdownApproved
+                && cancelPage.ViewModel.IsDirty
+                && !cancelPage.IsReleased
+                && ReferenceEquals(_window.FindPage(cancelPage.Key), cancelPage)
+                && _window.ShutdownPromptCount == promptsBeforeCancel + 1,
+                $"closed={cancelClosed}; approved={_window.ShutdownApproved}; dirty={cancelPage.ViewModel.IsDirty}; pagePresent={ReferenceEquals(_window.FindPage(cancelPage.Key), cancelPage)}; prompts={_window.ShutdownPromptCount - promptsBeforeCancel}。");
+
+            var promptsBeforeReentry = _window.ShutdownPromptCount;
+            var reentryTask = _window.CloseWindowForTestAsync();
+            await WaitForCloseDialogAsync();
+            _window.Close(); // second X/Alt+F4 while confirmation is open
+            await PumpAsync(120);
+            _window.CompleteCloseDialogForTest(CloseDecision.Cancel);
+            var reentryClosed = await reentryTask;
+            Check("window-close-reentry-single-confirm",
+                !reentryClosed
+                && !_window.ShutdownApproved
+                && _window.ShutdownPromptCount == promptsBeforeReentry + 1
+                && ReferenceEquals(_window.FindPage(cancelPage.Key), cancelPage)
+                && cancelPage.ViewModel.IsDirty,
+                $"closed={reentryClosed}; prompts={_window.ShutdownPromptCount - promptsBeforeReentry}; pagePresent={ReferenceEquals(_window.FindPage(cancelPage.Key), cancelPage)}; dirty={cancelPage.ViewModel.IsDirty}。");
+
+            await _window.TryCloseForTestAsync(cancelPage, CloseDecision.Discard);
+            await PumpAsync(100);
+
+            var firstDirty = OpenShutdownPage("MULTI-A", saveSucceeds: true);
+            var secondDirty = OpenShutdownPage("MULTI-B", saveSucceeds: true);
+            var promptsBeforeMulti = _window.ShutdownPromptCount;
+            var multiTask = _window.CloseWindowForTestAsync();
+            await WaitForCloseDialogAsync();
+            _window.CompleteCloseDialogForTest(CloseDecision.Discard);
+            await WaitForCloseDialogAsync();
+            _window.CompleteCloseDialogForTest(CloseDecision.Cancel);
+            var multiClosed = await multiTask;
+            Check("window-close-multi-dirty-cancel-keeps-all",
+                !multiClosed
+                && !_window.ShutdownApproved
+                && firstDirty.ViewModel.IsDirty
+                && secondDirty.ViewModel.IsDirty
+                && !firstDirty.IsReleased
+                && !secondDirty.IsReleased
+                && ReferenceEquals(_window.FindPage(firstDirty.Key), firstDirty)
+                && ReferenceEquals(_window.FindPage(secondDirty.Key), secondDirty)
+                && _window.ShutdownPromptCount == promptsBeforeMulti + 2,
+                $"closed={multiClosed}; prompts={_window.ShutdownPromptCount - promptsBeforeMulti}; A dirty={firstDirty.ViewModel.IsDirty} present={ReferenceEquals(_window.FindPage(firstDirty.Key), firstDirty)}; B dirty={secondDirty.ViewModel.IsDirty} present={ReferenceEquals(_window.FindPage(secondDirty.Key), secondDirty)}。前面的放弃选择未应用。");
+
+            await _window.TryCloseForTestAsync(firstDirty, CloseDecision.Discard);
+            await _window.TryCloseForTestAsync(secondDirty, CloseDecision.Discard);
+            await PumpAsync(100);
+
+            var saveFailurePage = OpenShutdownPage("FAIL-SAVE", saveSucceeds: false);
+            var promptsBeforeFailure = _window.ShutdownPromptCount;
+            var failureTask = _window.CloseWindowForTestAsync();
+            await WaitForCloseDialogAsync();
+            _window.CompleteCloseDialogForTest(CloseDecision.Save);
+            var failureClosed = await failureTask;
+            Check("window-close-save-failure-keeps-window",
+                !failureClosed
+                && !_window.ShutdownApproved
+                && saveFailurePage.ViewModel.IsDirty
+                && !saveFailurePage.IsReleased
+                && ReferenceEquals(_window.FindPage(saveFailurePage.Key), saveFailurePage)
+                && _window.ShutdownPromptCount == promptsBeforeFailure + 1,
+                $"closed={failureClosed}; approved={_window.ShutdownApproved}; dirty={saveFailurePage.ViewModel.IsDirty}; pagePresent={ReferenceEquals(_window.FindPage(saveFailurePage.Key), saveFailurePage)}; prompts={_window.ShutdownPromptCount - promptsBeforeFailure}。");
+
+            await _window.TryCloseForTestAsync(saveFailurePage, CloseDecision.Discard);
+            await PumpAsync(100);
+
+            // P0-01 final success: one dirty page is saved and the WebView page is clean;
+            // Window.Close() must release all pages and close the window, not just the tab.
+            var finalDirty = OpenShutdownPage("FINAL-SAVE", saveSucceeds: true);
+            _window.OpenPage(PageKey.WebDemo);
+            await PumpAsync(300);
+            var finalWebPage = _window.FindPage(PageKey.WebDemo);
+            var finalWebView = finalWebPage?.View as WebDemoView;
+            if (finalWebView is null)
+                throw new InvalidOperationException("最终退出测试的 WebView 页面未创建。");
+            await finalWebView.WaitForReadyAsync(TimeSpan.FromSeconds(45));
+            var finalController = finalWebView.NativeControllerHandle;
+            var finalTask = _window.CloseWindowForTestAsync();
+            await WaitForCloseDialogAsync();
+            _window.CompleteCloseDialogForTest(CloseDecision.Save);
+            var finalClosed = await finalTask;
+            var windowGone = await WaitUntilAsync(() => !_window.IsVisible, TimeSpan.FromSeconds(8));
+            var finalWebReleased = await finalWebView.WaitForNativeReleaseAsync(TimeSpan.FromSeconds(8));
+            Check("window-close-save-success-releases-all",
+                finalClosed
+                && windowGone
+                && _window.ShutdownApproved
+                && _window.Tabs.Documents.Count == 0
+                && _window.PageHostChildCount == 0
+                && finalDirty.IsReleased
+                && finalWebPage is not null
+                && finalWebPage.IsReleased
+                && finalWebView.NativeReleaseProven
+                && finalController is not null
+                && !finalWebView.NativeControllerAlive,
+                $"closed={finalClosed}; windowGone={windowGone}; approved={_window.ShutdownApproved}; documents={_window.Tabs.Documents.Count}; pageHost={_window.PageHostChildCount}; dirtyReleased={finalDirty.IsReleased}; webReleased={finalWebPage?.IsReleased}; webController=0x{finalController?.ToString("X") ?? "0"}/{finalWebView.NativeControllerClass}; webAlive={finalWebView.NativeControllerAlive}; webProof={finalWebReleased}。");
+            passed = _checks.All(check => check.Passed) && _checks.Count >= 15;
             _notes.Add($"Web 初始会话：{initialState.SessionId}");
             _notes.Add($"Web 最终会话：{sessionBefore}");
             _notes.Add($"NativeWebView 适配器：{webView.AdapterDescription}");
-            passed = _checks.All(check => check.Passed) && _checks.Count >= 15;
         }
         catch (Exception ex)
         {
@@ -770,10 +925,11 @@ internal sealed class SelfTestRunner
 
         var result = new
         {
-            schemaVersion = 1,
+            schemaVersion = 2,
+            runId = _runId,
             status = passed ? "passed" : "failed",
-            startedAt = startedAt.ToString("O"),
-            finishedAt = DateTimeOffset.Now.ToString("O"),
+            startedAtUtc = startedAt.ToString("O"),
+            finishedAtUtc = DateTimeOffset.UtcNow.ToString("O"),
             durationMs = stopwatch.ElapsedMilliseconds,
             environment = new
             {
@@ -802,31 +958,59 @@ internal sealed class SelfTestRunner
                 pageReleased = _window.Diagnostics.PageReleased,
                 webAdapterCreated = _window.Diagnostics.WebAdapterCreated,
                 webAdapterDestroyed = _window.Diagnostics.WebAdapterDestroyed,
+                webAdapterDisposeRequested = _window.Diagnostics.WebAdapterDisposeRequested,
+                webAdapterDisposeSucceeded = _window.Diagnostics.WebAdapterDisposeSucceeded,
                 events = _window.Diagnostics.Events,
             },
             checks = _checks,
             notes = _notes,
         };
 
+        var writeSucceeded = true;
+        string? writeError = null;
         try
         {
-            var directory = Path.GetDirectoryName(_outputPath);
-            if (!string.IsNullOrWhiteSpace(directory))
-                Directory.CreateDirectory(directory);
-
             var json = JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true });
-            await File.WriteAllTextAsync(_outputPath, json, new UTF8Encoding(false));
+            await WriteAtomicAsync(_outputPath, json);
             var logPath = Path.ChangeExtension(_outputPath, ".log");
-            await File.WriteAllTextAsync(logPath, BuildLog(result), new UTF8Encoding(false));
+            await WriteAtomicAsync(logPath, BuildLog(result));
             Console.WriteLine(json);
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"无法写入自测结果：{ex}");
+            writeSucceeded = false;
+            writeError = ex.GetBaseException().ToString();
+            Console.Error.WriteLine($"无法写入自测结果：{writeError}");
+            try
+            {
+                await WriteAtomicAsync(
+                    Path.ChangeExtension(_outputPath, ".write-error.log"),
+                    $"runId={_runId}\nUTC={DateTimeOffset.UtcNow:O}\noutput={_outputPath}\n{writeError}\n");
+            }
+            catch
+            {
+                // The primary result path is the required evidence; do not mask the original
+                // failure with a secondary write error.
+            }
         }
 
         await Task.Delay(150);
-        desktop?.Shutdown(passed ? 0 : 1);
+        var exitCode = passed && writeSucceeded ? 0 : 1;
+        desktop?.Shutdown(exitCode);
+    }
+
+    private static async Task WriteAtomicAsync(string path, string content)
+    {
+        var directory = Path.GetDirectoryName(path);
+        if (string.IsNullOrWhiteSpace(directory))
+            throw new InvalidOperationException($"Output path has no directory: {path}");
+
+        Directory.CreateDirectory(directory);
+        var temporaryPath = Path.Combine(
+            directory,
+            $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
+        await File.WriteAllTextAsync(temporaryPath, content, new UTF8Encoding(false));
+        File.Move(temporaryPath, path, overwrite: true);
     }
 
     private void Check(string name, bool condition, string detail)
@@ -867,6 +1051,72 @@ internal sealed class SelfTestRunner
         return point.X >= -1
                && point.Y >= -1
                && point.X + header.Bounds.Width <= grid.Bounds.Width + 1;
+    }
+
+    private PageDocument OpenShutdownPage(string id, bool saveSucceeds)
+    {
+        var viewModel = new ShutdownTestViewModel($"退出测试 {id}", saveSucceeds);
+        var page = new PageDocument(
+            PageKey.ForVisit(id),
+            viewModel.Title,
+            new Border(),
+            viewModel,
+            _window.Diagnostics);
+        _window.OpenPageForShutdownTest(page);
+        return page;
+    }
+
+    private async Task WaitForCloseDialogAsync()
+    {
+        for (var i = 0; i < 300; i++)
+        {
+            if (_window.CloseDialogVisible)
+                return;
+            await Task.Delay(20);
+        }
+
+        throw new InvalidOperationException("等待关闭确认浮层超时。");
+    }
+
+    private sealed class ShutdownTestViewModel(string title, bool saveSucceeds) : IWorkspacePageViewModel
+    {
+        private bool _isDirty = true;
+
+        public string Title => title;
+
+        public bool IsDirty => _isDirty;
+
+        public int SaveCalls { get; private set; }
+
+        public int DiscardCalls { get; private set; }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public event EventHandler? CloseRequested;
+
+        public void RequestClose() => CloseRequested?.Invoke(this, EventArgs.Empty);
+
+        public Task<bool> SaveAsync()
+        {
+            SaveCalls++;
+            if (!saveSucceeds)
+                return Task.FromResult(false);
+
+            _isDirty = false;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsDirty)));
+            return Task.FromResult(true);
+        }
+
+        public void DiscardChanges()
+        {
+            DiscardCalls++;
+            _isDirty = false;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsDirty)));
+        }
+
+        public void Release()
+        {
+        }
     }
 
     private async Task PumpAsync(int milliseconds) => await Task.Delay(milliseconds);

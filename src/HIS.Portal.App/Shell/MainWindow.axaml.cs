@@ -22,6 +22,8 @@ namespace HIS.Portal.Shell;
 public partial class MainWindow : Window
 {
     private readonly string? _selfTestOutput;
+    private readonly string? _selfTestRunId;
+    private readonly string _webViewProfilePath;
     private readonly IVisitRepository _repository = new DemoVisitRepository();
     private readonly RuntimeDiagnostics _diagnostics = new();
     private readonly TabManager _tabs = new();
@@ -32,24 +34,37 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _toastTimer;
     private readonly HashSet<PageKey> _closingPages = [];
     private TaskCompletionSource<CloseDecision>? _closeDialogCompletion;
+    private TaskCompletionSource<bool>? _shutdownTestCompletion;
     private bool _syncingTabs;
     private bool _navCollapsed;
     private bool _selfTestStarted;
     private bool _tabDragSafetyVerified;
+    private bool _shutdownApproved;
+    private bool _shutdownInProgress;
+    private int _shutdownPromptCount;
 
     public MainWindow()
         : this(null)
     {
     }
 
-    public MainWindow(string? selfTestOutput)
+    public MainWindow(string? selfTestOutput, string? webViewProfilePath = null, string? selfTestRunId = null)
     {
         _selfTestOutput = selfTestOutput;
+        _selfTestRunId = selfTestRunId;
+        _webViewProfilePath = HIS.Portal.Infrastructure.Platform.WebViewProfile.Resolve(
+            webViewProfilePath,
+            selfTestOutput,
+            selfTestRunId);
         InitializeComponent();
 
         _viewModel = new MainWindowViewModel(_repository);
         DataContext = _viewModel;
-        _registry = new PageRegistry(new DemoModuleFactory(_repository, OpenPage, _diagnostics));
+        _registry = new PageRegistry(new DemoModuleFactory(
+            _repository,
+            OpenPage,
+            _diagnostics,
+            _webViewProfilePath));
         _viewModel.SetNavigator(OpenPage);
 
         _tabs.ClosePrompt = PromptCloseAsync;
@@ -79,6 +94,7 @@ public partial class MainWindow : Window
 
         Loaded += OnWindowLoaded;
         Opened += OnWindowOpened;
+        Closing += OnWindowClosing;
         Closed += OnWindowClosed;
         AddHandler(DragDrop.DragOverEvent, OnWindowDragOver);
 
@@ -101,6 +117,43 @@ public partial class MainWindow : Window
     internal double NavWidth => NavHost.Width;
 
     internal int PageHostChildCount => PageHost.Children.Count;
+
+    internal bool CloseDialogVisible => CloseDialogOverlay.IsVisible;
+
+    internal int ShutdownPromptCount => _shutdownPromptCount;
+
+    internal bool ShutdownInProgress => _shutdownInProgress;
+
+    internal bool ShutdownApproved => _shutdownApproved;
+
+    internal string WebViewProfilePath => _webViewProfilePath;
+
+    internal void OpenPageForShutdownTest(PageDocument page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        page.ViewModel.CloseRequested += OnPageCloseRequested;
+        page.ViewModel.PropertyChanged += OnPageViewModelPropertyChanged;
+        _tabs.Open(page);
+        _viewModel.RecordRecent(page);
+        UpdateShell();
+    }
+
+    /// <summary>
+    /// Test hook that performs the real Window.Close() path. Closing cancels synchronously and
+    /// runs the same confirmation flow as the title-bar X / Alt+F4.
+    /// </summary>
+    internal Task<bool> CloseWindowForTestAsync()
+    {
+        if (_shutdownTestCompletion is not null)
+            return _shutdownTestCompletion.Task;
+
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _shutdownTestCompletion = completion;
+        Close();
+        return completion.Task;
+    }
+
+    internal void CompleteCloseDialogForTest(CloseDecision decision) => CompleteCloseDialog(decision);
 
     internal void SetNavigationCollapsedForTest(bool collapsed) => SetNavigationCollapsed(collapsed);
 
@@ -154,7 +207,7 @@ public partial class MainWindow : Window
             return;
 
         _selfTestStarted = true;
-        var runner = new SelfTestRunner(this, _selfTestOutput);
+        var runner = new SelfTestRunner(this, _selfTestOutput, _selfTestRunId);
         await runner.RunAsync();
     }
 
@@ -200,6 +253,102 @@ public partial class MainWindow : Window
     {
         _clockTimer.Stop();
         _toastTimer.Stop();
+    }
+
+    private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (_shutdownApproved)
+            return;
+
+        // Closing is synchronous; cancel this attempt and run the same confirmation flow that
+        // tab close uses. A second X/Alt+F4 while the dialog is open must not re-enter. If a
+        // tab-close prompt is already awaiting a decision, do not replace its completion source.
+        e.Cancel = true;
+        if (_shutdownInProgress || _closeDialogCompletion is not null)
+            return;
+
+        _shutdownInProgress = true;
+        Dispatcher.UIThread.Post(async () => await RunShutdownAsync());
+    }
+
+    private async Task RunShutdownAsync()
+    {
+        var confirmed = false;
+        try
+        {
+            confirmed = await ConfirmAndReleaseAllPagesAsync();
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.RecordNote($"Window shutdown failed: {ex.GetBaseException()}");
+            ShowToast($"退出失败：{ex.GetBaseException().Message}");
+        }
+        finally
+        {
+            _shutdownInProgress = false;
+        }
+
+        if (confirmed)
+        {
+            _shutdownApproved = true;
+            var completion = _shutdownTestCompletion;
+            _shutdownTestCompletion = null;
+            completion?.TrySetResult(true);
+            Close();
+            return;
+        }
+
+        var failed = _shutdownTestCompletion;
+        _shutdownTestCompletion = null;
+        failed?.TrySetResult(false);
+    }
+
+    /// <summary>
+    /// Collects every dirty-page decision before applying any discard or close. If a later page
+    /// is cancelled (or a save fails), earlier discard decisions are not applied, so drafts are
+    /// not silently lost. Only after all decisions and saves succeed are all pages released.
+    /// </summary>
+    private async Task<bool> ConfirmAndReleaseAllPagesAsync()
+    {
+        var pages = _tabs.Documents.OfType<PageDocument>().ToArray();
+        var decisions = new Dictionary<PageDocument, CloseDecision>();
+
+        foreach (var page in pages)
+        {
+            if (!page.IsClosable || !page.ViewModel.IsDirty)
+                continue;
+
+            var decision = await PromptCloseAsync(page, forExit: true);
+            decisions[page] = decision;
+            if (decision == CloseDecision.Cancel)
+            {
+                _diagnostics.RecordNote($"Window shutdown cancelled at {page.Key.Value}");
+                return false;
+            }
+        }
+
+        foreach (var (page, decision) in decisions)
+        {
+            if (decision != CloseDecision.Save)
+                continue;
+
+            if (!await page.ViewModel.SaveAsync())
+            {
+                _diagnostics.RecordNote($"Window shutdown save failed at {page.Key.Value}");
+                ShowToast($"保存失败，窗口保持打开：{page.Title}");
+                return false;
+            }
+        }
+
+        foreach (var (page, decision) in decisions)
+        {
+            if (decision == CloseDecision.Discard)
+                page.ViewModel.DiscardChanges();
+        }
+
+        _tabs.ReleaseAll();
+        _diagnostics.RecordNote("Window shutdown confirmed; all pages released");
+        return true;
     }
 
     private void OnTabsPageOpened(object? sender, WorkspacePageEventArgs e)
@@ -288,7 +437,7 @@ public partial class MainWindow : Window
 
     private async Task ClosePageAsync(PageDocument page)
     {
-        if (!page.IsClosable || !_closingPages.Add(page.Key))
+        if (_shutdownInProgress || !page.IsClosable || !_closingPages.Add(page.Key))
             return;
 
         try
@@ -317,17 +466,24 @@ public partial class MainWindow : Window
         UpdateShell();
     }
 
-    private Task<CloseDecision> PromptCloseAsync(IWorkspacePage workspacePage)
+    private Task<CloseDecision> PromptCloseAsync(IWorkspacePage workspacePage) =>
+        PromptCloseAsync(workspacePage, forExit: false);
+
+    private Task<CloseDecision> PromptCloseAsync(IWorkspacePage workspacePage, bool forExit)
     {
         if (workspacePage is not PageDocument page)
             return Task.FromResult(CloseDecision.Cancel);
 
-        CloseDialogTitle.Text = "保存更改后关闭？";
+        _shutdownPromptCount += forExit ? 1 : 0;
+        CloseDialogTitle.Text = forExit ? "保存更改后退出？" : "保存更改后关闭？";
         CloseDialogDetail.Text = page.Title;
         CloseDialogMessage.Text = page.Key.Kind == PageKind.VisitDetail
             ? "当前接诊详情包含未保存的草稿。保存会写入内存仓储；放弃会恢复到上次保存状态并关闭标签。"
             : "当前页面包含未保存的更改。请选择如何处理后再关闭标签。";
-        CloseDialogHint.Text = "选择“取消”将保留当前标签、草稿和 WebView 状态。";
+        CloseDialogHint.Text = forExit
+            ? "选择“取消”将保留窗口、所有标签、草稿和 WebView 状态；在后续标签上取消不会应用前面标签的放弃选择。"
+            : "选择“取消”将保留当前标签、草稿和 WebView 状态。";
+        DialogSaveButton.Content = forExit ? "保存并退出" : "保存并关闭";
         CloseDialogOverlay.IsVisible = true;
         DialogSaveButton.Focus();
 

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using HIS.Portal.Diagnostics;
 using HIS.Portal.Infrastructure.Platform;
@@ -21,15 +22,23 @@ public partial class WebDemoView : UserControl, IDisposable
 {
     private readonly RuntimeDiagnostics? _diagnostics;
     private readonly IWebViewPlatformAdapter _platform;
+    private readonly string? _userDataFolder;
     private readonly TaskCompletionSource<bool> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly DispatcherTimer _initializationTimeout;
     private bool _sourceLoaded;
     private bool _adapterSeen;
     private bool _disposed;
     private bool _nativeAdapterDisposed;
+    private bool _disposeSucceeded;
+    private bool _nativeControllerGone;
     private bool _diagnosticsOpen;
     private int _adapterCreated;
-    private int _adapterDestroyed;
+    private int _adapterDestroyedEvents;
+    private int _disposeRequestedCount;
+    private int _disposeSucceededCount;
+    private IntPtr _adapterHandle;
+    private IntPtr _nativeControllerHandle;
+    private string _nativeControllerClass = string.Empty;
     private string _adapterDescription = "NativeWebView";
 
     public WebDemoView()
@@ -37,16 +46,21 @@ public partial class WebDemoView : UserControl, IDisposable
     {
     }
 
-    public WebDemoView(RuntimeDiagnostics? diagnostics, IWebViewPlatformAdapter? platform = null)
+    public WebDemoView(
+        RuntimeDiagnostics? diagnostics,
+        IWebViewPlatformAdapter? platform = null,
+        string? userDataFolder = null)
     {
         _diagnostics = diagnostics;
         _platform = platform ?? WebViewPlatform.Current;
+        _userDataFolder = userDataFolder;
         InitializeComponent();
 
         _initializationTimeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(12) };
         _initializationTimeout.Tick += OnInitializationTimeout;
 
         Loaded += OnLoaded;
+        WebView.EnvironmentRequested += OnEnvironmentRequested;
         WebView.AdapterCreated += OnAdapterCreated;
         WebView.AdapterDestroyed += OnAdapterDestroyed;
         WebView.NavigationCompleted += OnNavigationCompleted;
@@ -60,9 +74,35 @@ public partial class WebDemoView : UserControl, IDisposable
 
     public int AdapterCreatedCount => _adapterCreated;
 
-    public int AdapterDestroyedCount => _adapterDestroyed;
+    /// <summary>Real AdapterDestroyed event count. Explicit Dispose calls are not counted here.</summary>
+    public int AdapterDestroyedCount => _adapterDestroyedEvents;
+
+    public int AdapterDisposeRequestedCount => _disposeRequestedCount;
+
+    public int AdapterDisposeSucceededCount => _disposeSucceededCount;
 
     public int NavigationStartedCount { get; private set; }
+
+    public bool NativeControllerObserved => _nativeControllerHandle != IntPtr.Zero;
+
+    public long? NativeControllerHandle =>
+        _nativeControllerHandle == IntPtr.Zero ? null : _nativeControllerHandle.ToInt64();
+
+    public string NativeControllerClass => _nativeControllerClass;
+
+    public bool NativeControllerAlive =>
+        _nativeControllerHandle != IntPtr.Zero && _platform.IsWindowAlive(_nativeControllerHandle);
+
+    public bool NativeControllerGoneObserved =>
+        _nativeControllerGone
+        || (_nativeControllerHandle != IntPtr.Zero && !_platform.IsWindowAlive(_nativeControllerHandle));
+
+    public bool NativeReleaseProven =>
+        _disposeSucceeded
+        && (_adapterDestroyedEvents > 0 || NativeControllerGoneObserved);
+
+    public string NativeIdentitySummary =>
+        $"adapter=0x{_adapterHandle.ToInt64():X}; controller=0x{_nativeControllerHandle.ToInt64():X}; class={_nativeControllerClass}; alive={NativeControllerAlive}; destroyEvents={_adapterDestroyedEvents}; disposeRequested={_disposeRequestedCount}; disposeSucceeded={_disposeSucceededCount}; controllerGone={NativeControllerGoneObserved}";
 
     internal bool DiagnosticsOpen => _diagnosticsOpen;
 
@@ -75,12 +115,27 @@ public partial class WebDemoView : UserControl, IDisposable
     internal void SetDiagnosticsOpenForTest(bool open) => SetDiagnosticsOpen(open);
 
     public bool HasLiveAdapter =>
-        !_disposed && !_nativeAdapterDisposed && _adapterCreated > _adapterDestroyed
-        && _platform.HasNativeHandle(WebView);
+        !_disposed && !_nativeAdapterDisposed && _adapterCreated > 0
+        && NativeControllerAlive;
 
     public string AdapterDescription => _adapterDescription;
 
-    public long? NativeHandle => _platform.NativeHandle(WebView);
+    public long? NativeHandle => _adapterHandle == IntPtr.Zero ? null : _adapterHandle.ToInt64();
+
+    public async Task<bool> WaitForNativeReleaseAsync(TimeSpan timeout)
+    {
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        while (stopwatch.Elapsed < timeout)
+        {
+            if (_adapterDestroyedEvents > 0)
+                return true;
+            if (NativeControllerGoneObserved)
+                return true;
+            await Task.Delay(50);
+        }
+
+        return _adapterDestroyedEvents > 0 || NativeControllerGoneObserved;
+    }
 
     public async Task WaitForReadyAsync(TimeSpan timeout)
     {
@@ -152,6 +207,62 @@ public partial class WebDemoView : UserControl, IDisposable
         WebView.Source = new Uri(Path.GetFullPath(htmlPath));
     }
 
+    private void OnEnvironmentRequested(object? sender, WebViewEnvironmentRequestedEventArgs e)
+    {
+        if (_userDataFolder is null || e is not WindowsWebView2EnvironmentRequestedEventArgs windows)
+            return;
+
+        try
+        {
+            Directory.CreateDirectory(_userDataFolder);
+            windows.UserDataFolder = _userDataFolder;
+            _diagnostics?.RecordNote($"WebView2 user data folder: {_userDataFolder}");
+        }
+        catch (Exception ex)
+        {
+            _diagnostics?.RecordNote($"WebView2 user data folder rejected: {_userDataFolder}: {ex.Message}");
+        }
+    }
+
+    private void CaptureNativeIdentity(WebViewAdapterEventArgs? args = null)
+    {
+        var adapter = args?.TryGetPlatformHandle();
+        if (adapter is not null)
+            _adapterHandle = adapter.Handle;
+
+        var host = WebView.TryGetPlatformHandle();
+        var adapterInfo = _platform.DescribeHandle(adapter);
+        var hostInfo = _platform.DescribeHandle(host);
+        var children = new List<NativeWindowInfo>();
+        if (host is not null)
+            children.AddRange(_platform.EnumerateDescendants(host));
+        if (adapter is not null)
+            children.AddRange(_platform.EnumerateDescendants(adapter));
+
+        var candidates = new List<NativeWindowInfo>();
+        if (adapterInfo is not null)
+            candidates.Add(adapterInfo);
+        if (hostInfo is not null)
+            candidates.Add(hostInfo);
+        candidates.AddRange(children);
+
+        var controller = candidates.FirstOrDefault(
+            candidate => NativeWindowProbe.IsWebView2ControllerClass(candidate.ClassName));
+        if (controller is not null)
+        {
+            _nativeControllerHandle = controller.Handle;
+            _nativeControllerClass = controller.ClassName;
+        }
+        else if (_nativeControllerHandle == IntPtr.Zero && adapterInfo is not null)
+        {
+            _nativeControllerHandle = adapterInfo.Handle;
+            _nativeControllerClass = adapterInfo.ClassName;
+        }
+
+        _diagnostics?.RecordNote(
+            $"Native identity {NativeIdentitySummary}; host=0x{hostInfo?.Handle.ToInt64() ?? 0:X}/{hostInfo?.ClassName ?? "null"}; adapter=0x{adapterInfo?.Handle.ToInt64() ?? 0:X}/{adapterInfo?.ClassName ?? "null"}; children=[{string.Join("; ", children.Select(c => $"0x{c.Handle.ToInt64():X}:{c.ClassName}"))}]");
+    }
+
     private void OnAdapterCreated(object? sender, WebViewAdapterEventArgs e)
     {
         if (_disposed)
@@ -160,6 +271,7 @@ public partial class WebDemoView : UserControl, IDisposable
         _adapterSeen = true;
         _adapterCreated++;
         _adapterDescription = _platform.Describe(WebView);
+        CaptureNativeIdentity(e);
         _diagnostics?.RecordWebAdapterCreated(_adapterDescription);
 
         Dispatcher.UIThread.Post(() =>
@@ -174,15 +286,17 @@ public partial class WebDemoView : UserControl, IDisposable
 
     private void OnAdapterDestroyed(object? sender, WebViewAdapterEventArgs e)
     {
-        if (_nativeAdapterDisposed)
+        _adapterDestroyedEvents++;
+        var eventHandle = e.TryGetPlatformHandle();
+        var eventInfo = _platform.DescribeHandle(eventHandle);
+        if (_nativeControllerHandle != IntPtr.Zero
+            && !_platform.IsWindowAlive(_nativeControllerHandle))
         {
-            _diagnostics?.RecordNote("Native AdapterDestroyed event observed after explicit page-close disposal");
-            return;
+            _nativeControllerGone = true;
         }
 
-        _nativeAdapterDisposed = true;
-        _adapterDestroyed++;
-        _diagnostics?.RecordWebAdapterDestroyed(_adapterDescription);
+        _diagnostics?.RecordWebAdapterDestroyed(
+            $"{_adapterDescription} eventHandle=0x{eventInfo?.Handle.ToInt64() ?? 0:X}/{eventInfo?.ClassName ?? "null"}; controllerAlive={NativeControllerAlive}; disposeRequested={_disposeRequestedCount}");
 
         if (_disposed)
             return;
@@ -228,6 +342,7 @@ public partial class WebDemoView : UserControl, IDisposable
     private void OnNavigationCompleted(object? sender, WebViewNavigationCompletedEventArgs e)
     {
         _initializationTimeout.Stop();
+        CaptureNativeIdentity();
         _ready.TrySetResult(true);
 
         Dispatcher.UIThread.Post(() =>
@@ -303,19 +418,25 @@ public partial class WebDemoView : UserControl, IDisposable
         Loaded -= OnLoaded;
 
         WebView.AdapterCreated -= OnAdapterCreated;
+        _disposeRequestedCount++;
+        _diagnostics?.RecordWebAdapterDisposeRequested(_adapterDescription);
+        CaptureNativeIdentity();
         _diagnostics?.RecordNote(
-            $"WebDemoView.Dispose parent={WebView.Parent?.GetType().Name ?? "null"} topLevel={TopLevel.GetTopLevel(WebView) is not null}");
+            $"WebDemoView.Dispose requested parent={WebView.Parent?.GetType().Name ?? "null"} topLevel={TopLevel.GetTopLevel(WebView) is not null}; {NativeIdentitySummary}");
 
         // Detach the native control host before disposing the adapter. Disposing while the
         // WebView was still parented left the WebView2 browser process alive and a reopened
         // tab could time out waiting for a fresh adapter.
         var adapterHandle = _platform.TakeAdapterHandle(WebView);
         _platform.DetachFromParent(WebView);
-        DisposeNativeAdapter(adapterHandle);
+        if (DisposeNativeAdapter(adapterHandle))
+            _disposeSucceededCount++;
+        _nativeControllerGone = _nativeControllerHandle != IntPtr.Zero
+                                 && !_platform.IsWindowAlive(_nativeControllerHandle);
 
         // AdapterDestroyed intentionally stays subscribed: the native adapter can be torn
-        // down asynchronously after the page leaves the visual tree, and the prototype must
-        // still record the real WebAdapterDestroyed evidence after disposal.
+        // down asynchronously after the page leaves the visual tree. Only the real event is
+        // counted; explicit Dispose is tracked separately.
         WebView.NavigationCompleted -= OnNavigationCompleted;
         WebView.NavigationStarted -= OnNavigationStarted;
         WebView.NewWindowRequested -= OnNewWindowRequested;
@@ -324,10 +445,10 @@ public partial class WebDemoView : UserControl, IDisposable
         _ready.TrySetCanceled();
     }
 
-    private void DisposeNativeAdapter(IDisposable? adapterHandle)
+    private bool DisposeNativeAdapter(IDisposable? adapterHandle)
     {
         if (_nativeAdapterDisposed || _adapterCreated == 0)
-            return;
+            return false;
 
         _nativeAdapterDisposed = true;
         try
@@ -335,17 +456,20 @@ public partial class WebDemoView : UserControl, IDisposable
             if (adapterHandle is not null)
             {
                 adapterHandle.Dispose();
-                _adapterDestroyed++;
-                _diagnostics?.RecordWebAdapterDestroyed(_adapterDescription + " (explicit document release)");
+                _disposeSucceeded = true;
+                _diagnostics?.RecordWebAdapterDisposeSucceeded(_adapterDescription);
+                _diagnostics?.RecordNote(
+                    $"NativeWebView Dispose returned; controllerAlive={NativeControllerAlive}; {NativeIdentitySummary}");
+                return true;
             }
-            else
-            {
-                _diagnostics?.RecordNote("NativeWebView adapter handle was not disposable");
-            }
+
+            _diagnostics?.RecordNote("NativeWebView adapter handle was not disposable");
+            return false;
         }
         catch (Exception ex)
         {
             _diagnostics?.RecordNote($"NativeWebView adapter disposal failed: {ex.Message}");
+            return false;
         }
     }
 }

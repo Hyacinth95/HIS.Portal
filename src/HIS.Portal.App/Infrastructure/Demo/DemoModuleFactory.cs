@@ -18,7 +18,8 @@ public sealed class DemoModuleFactory : IModuleFactory
     public DemoModuleFactory(
         IVisitRepository repository,
         Action<PageKey> navigate,
-        RuntimeDiagnostics diagnostics)
+        RuntimeDiagnostics diagnostics,
+        string? webViewUserDataFolder = null)
     {
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(navigate);
@@ -28,7 +29,7 @@ public sealed class DemoModuleFactory : IModuleFactory
         [
             new HomeModule(repository, navigate, diagnostics),
             new OutpatientModule(repository, navigate, diagnostics),
-            new WebDemoModule(diagnostics),
+            new WebDemoModule(diagnostics, webViewUserDataFolder),
         ];
     }
 

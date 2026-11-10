@@ -142,6 +142,24 @@ public class TabManagerTests
         Assert.Equal(0, home.ReleaseCount);
     }
 
+    [Fact]
+    public void ReleaseAll_ReleasesNonClosableHomeAndOtherPages()
+    {
+        var tabs = new TabManager();
+        var home = new FakePage(PageKey.Home, "首页", isClosable: false);
+        var detail = new FakePage(new PageKey(PageKind.VisitDetail, "V001"), "详情");
+        tabs.Open(home);
+        tabs.Open(detail);
+
+        var released = tabs.ReleaseAll();
+
+        Assert.Equal(2, released.Count);
+        Assert.Empty(tabs.Documents);
+        Assert.Null(tabs.Active);
+        Assert.Equal(1, home.ReleaseCount);
+        Assert.Equal(1, detail.ReleaseCount);
+    }
+
     private sealed class FakePage : IWorkspacePage
     {
         public FakePage(PageKey key, string title, bool isClosable = true)

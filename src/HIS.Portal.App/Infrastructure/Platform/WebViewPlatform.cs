@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Avalonia.Controls;
+using Avalonia.Platform;
 
 namespace HIS.Portal.Infrastructure.Platform;
 
@@ -23,6 +24,12 @@ public interface IWebViewPlatformAdapter
     IDisposable? TakeAdapterHandle(NativeWebView view);
 
     void DetachFromParent(NativeWebView view);
+
+    NativeWindowInfo? DescribeHandle(IPlatformHandle? handle);
+
+    IReadOnlyList<NativeWindowInfo> EnumerateDescendants(IPlatformHandle? parent);
+
+    bool IsWindowAlive(IntPtr handle);
 }
 
 /// <summary>
@@ -60,6 +67,14 @@ public sealed class WindowsWebViewPlatform : IWebViewPlatformAdapter
         if (view.Parent is Panel parentPanel)
             parentPanel.Children.Remove(view);
     }
+
+    public NativeWindowInfo? DescribeHandle(IPlatformHandle? handle) =>
+        handle is null ? null : NativeWindowProbe.Describe(handle.Handle);
+
+    public IReadOnlyList<NativeWindowInfo> EnumerateDescendants(IPlatformHandle? parent) =>
+        parent is null ? [] : NativeWindowProbe.EnumerateDescendants(parent.Handle);
+
+    public bool IsWindowAlive(IntPtr handle) => NativeWindowProbe.IsAlive(handle);
 }
 
 public static class WebViewPlatform
