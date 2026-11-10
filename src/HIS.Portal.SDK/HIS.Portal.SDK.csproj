@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    S0 skeleton. The plugin-facing SDK is intentionally tiny: only the page identity and
-    edit-state contracts that the S0 host shell and the S1/S2 shared baseline need. The full
-    SDK (manifest, sessions, capabilities, events, notifications, storage) remains S1 work.
+    Plugin-facing SDK (S1 / P2-020). Pure BCL: no Avalonia, Host, Runtime, Updater or State
+    reference is allowed here. The manifest model and validator live in this assembly so a
+    package can be validated with contracts only.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -14,8 +14,8 @@
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <IsPackable>false</IsPackable>
-    <Version>0.1.0-s0</Version>
-    <Description>HIS.Portal plugin-facing contracts (S0 baseline, not frozen)</Description>
+    <Version>0.1.0-s1</Version>
+    <Description>HIS.Portal plugin-facing contracts and manifest validation (S1, not frozen)</Description>
   </PropertyGroup>
 
 </Project>

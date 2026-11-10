@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    S2 state unit/integration tests (P2-040..P2-044). This project is registered by the
+    integrator, but it must remain runnable without a global -p:StateTestHooks=true. It references
+    the isolated tests/HIS.Portal.State.TestBuild project (real State sources, test symbol only),
+    never the production State assembly with test hooks.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>HIS.Portal.Tests.State</RootNamespace>
+    <AssemblyName>HIS.Portal.Tests.State</AssemblyName>
+    <NoWarn>$(NoWarn);CS0067;CA1416</NoWarn>
+    <DefineConstants>$(DefineConstants);STATE_TEST_HOOKS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="xunit.runner.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HIS.Portal.SDK\HIS.Portal.SDK.csproj" />
+    <ProjectReference Include="..\..\src\HIS.Portal.SDK.Packaging\HIS.Portal.SDK.Packaging.csproj" />
+    <ProjectReference Include="..\HIS.Portal.State.TestBuild\HIS.Portal.State.TestBuild.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Build the crash driver but do not reference it as a library. -->
+    <ProjectReference Include="..\HIS.Portal.TestDriver\HIS.Portal.TestDriver.csproj"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

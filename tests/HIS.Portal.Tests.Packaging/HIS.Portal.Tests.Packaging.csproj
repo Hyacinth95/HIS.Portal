@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    S1 packaging tests (P2-020..P2-033). They exercise the SDK contracts, the manifest validator,
+    the Avalonia page-factory contract, the signature vector matrix and the safe extraction/import
+    behaviour. Not registered in HIS.Portal.slnx: the integrator owns the solution entry points.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <NoWarn>$(NoWarn);CS0067;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HIS.Portal.SDK\HIS.Portal.SDK.csproj" />
+    <ProjectReference Include="..\..\src\HIS.Portal.SDK.Packaging\HIS.Portal.SDK.Packaging.csproj" />
+    <ProjectReference Include="..\..\src\HIS.Portal.UI.Avalonia\HIS.Portal.UI.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\HIS.Portal.Packaging\HIS.Portal.Packaging.csproj" />
+    <ProjectReference Include="..\..\tools\HIS.Portal.PackageTool\HIS.Portal.PackageTool.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="xunit.runner.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Isolated S2 test build of the real State sources. It compiles the same source tree with the
+    STATE_TEST_HOOKS symbol so the default solution test path can run the six crash handshakes and
+    the P2-041 protocol-order observer. It is not the production State assembly and is not added
+    to HIS.Portal.slnx; test projects reach it through ProjectReference.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RootNamespace>HIS.Portal.State</RootNamespace>
+    <AssemblyName>HIS.Portal.State.TestBuild</AssemblyName>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <IsPackable>false</IsPackable>
+    <DefineConstants>$(DefineConstants);STATE_TEST_HOOKS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\HIS.Portal.State\**\*.cs"
+             Exclude="..\..\src\HIS.Portal.State\obj\**;..\..\src\HIS.Portal.State\bin\**"
+             Link="State\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HIS.Portal.TestDriver" />
+    <InternalsVisibleTo Include="HIS.Portal.Tests.State" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HIS.Portal.SDK.Packaging\HIS.Portal.SDK.Packaging.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- S0 skeleton. Authoritative snapshot/journal/lock/recovery is S2 (P2-040..044). -->
+  <!-- S2 (P2-040..P2-044): authoritative snapshot/journal/fence/lock/recovery primitives. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -10,9 +10,19 @@
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <IsPackable>false</IsPackable>
-    <Version>0.1.0-s0</Version>
-    <Description>HIS.Portal authoritative state (S0 skeleton)</Description>
+    <Version>0.2.0-s2</Version>
+    <Description>HIS.Portal authoritative state primitives (S2; format not frozen, D-CONF-01 pending)</Description>
   </PropertyGroup>
+
+  <!--
+    Production State never compiles the test observer. Tests compile the same sources through
+    tests/HIS.Portal.State.TestBuild with STATE_TEST_HOOKS; the old -p:StateTestHooks=true switch
+    is deliberately not honored by this production project.
+  -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="HIS.Portal.TestDriver" />
+    <InternalsVisibleTo Include="HIS.Portal.Tests.State" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\HIS.Portal.SDK.Packaging\HIS.Portal.SDK.Packaging.csproj" />

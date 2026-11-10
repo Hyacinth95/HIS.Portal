@@ -1,10 +1,11 @@
 namespace HIS.Portal.State;
 
 /// <summary>
-/// S0 layer marker. Authoritative snapshot/journal/lock/recovery types and behaviour are S2
-/// (P2-040..P2-044). No store write is implemented or implied by S0.
+/// S2 layer marker. The authoritative snapshot/journal/fence/lock/recovery primitives are
+/// implemented in this assembly (P2-040..P2-044). The storage format is not frozen while
+/// D-CONF-01 is unconfirmed and production approval remains RG-4.
 /// </summary>
 internal static class StateLayer
 {
-    internal const string Stage = "S0";
+    internal const string Stage = "S2";
 }

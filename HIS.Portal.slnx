@@ -38,9 +38,21 @@
     <Project Path="tests/HIS.Portal.Tests.Unit/HIS.Portal.Tests.Unit.csproj">
       <Platform Project="x64" />
     </Project>
+    <Project Path="tests/HIS.Portal.Tests.Packaging/HIS.Portal.Tests.Packaging.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tests/HIS.Portal.Tests.State/HIS.Portal.Tests.State.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tests/HIS.Portal.TestDriver/HIS.Portal.TestDriver.csproj">
+      <Platform Project="x64" />
+    </Project>
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/HIS.Portal.Gates/HIS.Portal.Gates.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tools/HIS.Portal.PackageTool/HIS.Portal.PackageTool.csproj">
       <Platform Project="x64" />
     </Project>
   </Folder>
