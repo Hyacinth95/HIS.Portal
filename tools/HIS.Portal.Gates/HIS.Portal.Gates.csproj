@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>HIS.Portal.Gates</RootNamespace>
+    <AssemblyName>HIS.Portal.Gates</AssemblyName>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <IsPackable>false</IsPackable>
+    <Version>0.1.0-s0</Version>
+    <Description>HIS.Portal S0 architecture gates G1-G5 and DG-1</Description>
+  </PropertyGroup>
+
+</Project>

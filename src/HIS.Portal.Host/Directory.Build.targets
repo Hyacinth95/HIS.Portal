@@ -1,0 +1,25 @@
+<Project>
+
+  <!--
+    S0-only build enforcement. This file lives with the Host project, so M1 and the vendored
+    library are untouched. The Host project has one build-only ProjectReference to Gates, which
+    puts the verifier in the Host restore graph without adding it to runtime output/deps.
+    A normal Host build runs G1-G4; a normal Host publish additionally runs G5.
+  -->
+  <PropertyGroup>
+    <S0RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))</S0RepoRoot>
+  </PropertyGroup>
+
+  <Target Name="S0VerifyArchitecture"
+          AfterTargets="Build"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="pwsh -NoProfile -ExecutionPolicy Bypass -File &quot;$(S0RepoRoot)\tools\gates\verify-host.ps1&quot; -Root &quot;$(S0RepoRoot)&quot; -Configuration &quot;$(Configuration)&quot; -Artifacts &quot;$(ArtifactsPath).&quot; -HostOutput &quot;$(TargetDir).&quot; -RuntimeIdentifier &quot;$(RuntimeIdentifier)&quot;" />
+  </Target>
+
+  <Target Name="S0VerifyPublish"
+          AfterTargets="Publish"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(PublishDir)' != ''">
+    <Exec Command="pwsh -NoProfile -ExecutionPolicy Bypass -File &quot;$(S0RepoRoot)\tools\gates\verify-host-publish.ps1&quot; -Root &quot;$(S0RepoRoot)&quot; -Configuration &quot;$(Configuration)&quot; -Artifacts &quot;$(ArtifactsPath).&quot; -PublishDir &quot;$(PublishDir).&quot; -RuntimeIdentifier &quot;$(RuntimeIdentifier)&quot;" />
+  </Target>
+
+</Project>

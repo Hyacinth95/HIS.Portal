@@ -6,9 +6,41 @@
     <Project Path="src/HIS.Portal.App/HIS.Portal.App.csproj">
       <Platform Project="x64" />
     </Project>
+    <Project Path="src/HIS.Portal.SDK/HIS.Portal.SDK.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/HIS.Portal.SDK.Packaging/HIS.Portal.SDK.Packaging.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/HIS.Portal.UI.Avalonia/HIS.Portal.UI.Avalonia.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/HIS.Portal.State/HIS.Portal.State.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/HIS.Portal.Packaging/HIS.Portal.Packaging.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/HIS.Portal.Updater/HIS.Portal.Updater.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/HIS.Portal.Runtime/HIS.Portal.Runtime.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/HIS.Portal.Host/HIS.Portal.Host.csproj">
+      <Platform Project="x64" />
+    </Project>
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/HIS.Portal.Tests/HIS.Portal.Tests.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tests/HIS.Portal.Tests.Unit/HIS.Portal.Tests.Unit.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/HIS.Portal.Gates/HIS.Portal.Gates.csproj">
       <Platform Project="x64" />
     </Project>
   </Folder>

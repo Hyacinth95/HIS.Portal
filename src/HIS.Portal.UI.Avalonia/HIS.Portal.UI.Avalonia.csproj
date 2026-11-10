@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- S0 skeleton. The Avalonia page-factory contract is added in S1 (P2-021). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>HIS.Portal.UI.Avalonia</RootNamespace>
+    <AssemblyName>HIS.Portal.UI.Avalonia</AssemblyName>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <IsPackable>false</IsPackable>
+    <Version>0.1.0-s0</Version>
+    <Description>HIS.Portal Avalonia display contracts (S0 skeleton)</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HIS.Portal.SDK\HIS.Portal.SDK.csproj" />
+  </ItemGroup>
+
+</Project>

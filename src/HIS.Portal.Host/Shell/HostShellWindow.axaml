@@ -1,0 +1,999 @@
+<Window
+    x:Class="HIS.Portal.Host.Shell.HostShellWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:fui="using:AvaloniaFluentUI.Controls"
+    xmlns:nav="using:HIS.Portal.Host.Navigation"
+    Title="HIS.Portal · 平台工作台"
+    Width="1440"
+    Height="900"
+    MinWidth="960"
+    MinHeight="520"
+    WindowStartupLocation="CenterScreen"
+    Background="{DynamicResource PortalBackgroundBrush}"
+    FontFamily="{DynamicResource DefaultFontFamily}"
+    FontSize="13"
+    SizeChanged="OnWindowSizeChanged">
+
+  <Grid RowDefinitions="58,*,28">
+
+    <!--  Top application header: brand, real platform search, demo-marked shortcuts/notifications/identity  -->
+    <Border Grid.Row="0" Background="White" BorderBrush="#E5E9EF" BorderThickness="0,0,0,1">
+      <Grid Margin="14,0" ColumnDefinitions="Auto,*,Auto">
+
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Border Width="36" Height="36" Background="{DynamicResource PortalAccentBrush}" CornerRadius="9">
+            <TextBlock
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                FontSize="18"
+                FontWeight="SemiBold"
+                Foreground="White"
+                Text="H" />
+          </Border>
+          <StackPanel x:Name="BrandText" VerticalAlignment="Center" Spacing="1">
+            <TextBlock FontSize="15" FontWeight="SemiBold" Text="HIS.Portal" />
+            <TextBlock
+                x:Name="BrandSubtitle"
+                FontSize="11"
+                Foreground="#667085"
+                LetterSpacing="0.5"
+                Text="统一门户 · 工作台" />
+          </StackPanel>
+        </StackPanel>
+
+        <Grid Grid.Column="1" MinWidth="260" MaxWidth="560" Margin="18,0" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+          <TextBox
+              x:Name="GlobalSearchBox"
+              Classes="SearchBox"
+              AutomationProperties.AutomationId="GlobalSearchBox"
+              AutomationProperties.Name="搜索页面或功能演示"
+              KeyDown="OnSearchBoxKeyDown"
+              PointerPressed="OnSearchBoxPointerPressed"
+              TextChanged="OnSearchTextChanged"
+              PlaceholderText="搜索页面、诊断或功能演示…" />
+          <PathIcon
+              Width="15"
+              Height="15"
+              Margin="12,0,0,0"
+              HorizontalAlignment="Left"
+              VerticalAlignment="Center"
+              Data="{StaticResource IconSearch}"
+              Foreground="#667085"
+              IsHitTestVisible="False" />
+          <Border
+              Margin="0,0,8,0"
+              Padding="5,2"
+              HorizontalAlignment="Right"
+              VerticalAlignment="Center"
+              Background="#EEF2F6"
+              CornerRadius="4"
+              IsHitTestVisible="False">
+            <TextBlock FontSize="10" Foreground="#667085" Text="Ctrl K" />
+          </Border>
+        </Grid>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <StackPanel x:Name="ClockPanel" Margin="0,0,8,0" VerticalAlignment="Center" Spacing="1">
+            <TextBlock x:Name="HeaderDateText" HorizontalAlignment="Right" FontSize="10" Foreground="#667085" />
+            <TextBlock x:Name="HeaderClockText" HorizontalAlignment="Right" FontSize="11" Foreground="#475467" />
+          </StackPanel>
+
+          <Border Width="1" Height="24" Margin="4,0" Background="#E7ECF3" />
+
+          <Button
+              x:Name="QuickEntryButton"
+              Classes="TopAction"
+              AutomationProperties.AutomationId="QuickEntryButton"
+              AutomationProperties.Name="快捷入口（待开发 · 合成演示）"
+              Click="OnQuickEntryClick"
+              ToolTip.Tip="快捷入口 · 待开发 · 合成演示">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <PathIcon
+                  Width="16"
+                  Height="16"
+                  VerticalAlignment="Center"
+                  Data="{StaticResource IconSparkle}"
+                  Foreground="#B54708" />
+              <StackPanel x:Name="QuickEntryText" VerticalAlignment="Center" Spacing="0">
+                <TextBlock FontSize="11" FontWeight="SemiBold" Text="快捷入口" />
+                <TextBlock Classes="DemoText" Text="示例 · 待开发" />
+              </StackPanel>
+            </StackPanel>
+          </Button>
+
+          <Button
+              x:Name="NotificationButton"
+              Classes="TopAction"
+              AutomationProperties.AutomationId="NotificationButton"
+              AutomationProperties.Name="通知示例（待开发 · 合成演示）"
+              Click="OnNotificationClick"
+              ToolTip.Tip="通知中心示例 · 待开发 · 合成演示">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <PathIcon
+                  Width="16"
+                  Height="16"
+                  VerticalAlignment="Center"
+                  Data="{StaticResource IconBell}"
+                  Foreground="#475467" />
+              <StackPanel x:Name="NotificationText" VerticalAlignment="Center" Spacing="0">
+                <TextBlock FontSize="11" FontWeight="SemiBold" Text="通知" />
+                <TextBlock Classes="DemoText" Text="示例 · 待开发" />
+              </StackPanel>
+            </StackPanel>
+          </Button>
+
+          <Border Width="1" Height="24" Margin="4,0" Background="#E7ECF3" />
+
+          <Button
+              x:Name="IdentityButton"
+              Classes="TopAction"
+              AutomationProperties.AutomationId="IdentityButton"
+              AutomationProperties.Name="身份示例（待开发 · 合成演示）"
+              Click="OnIdentityClick"
+              ToolTip.Tip="身份与权限示例 · 待开发 · 合成演示">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Width="30" Height="30" Background="#EAF4FD" CornerRadius="15" VerticalAlignment="Center">
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    FontWeight="SemiBold"
+                    Foreground="#0F6CBD"
+                    Text="研" />
+              </Border>
+              <StackPanel x:Name="IdentityText" VerticalAlignment="Center" Spacing="0">
+                <TextBlock FontSize="11" FontWeight="SemiBold" Text="平台访客" />
+                <TextBlock Classes="DemoText" Text="身份示例 · 待开发" />
+              </StackPanel>
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!--  Main shell: collapsible grouped navigation, breadcrumb, tabs and content  -->
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
+
+      <Border
+          x:Name="NavHost"
+          Grid.Column="0"
+          Width="232"
+          Background="#F8FAFC"
+          BorderBrush="#E5E9EF"
+          BorderThickness="0,0,1,0">
+        <Grid RowDefinitions="48,*,Auto">
+          <Grid Grid.Row="0" Margin="10,0,8,0" ColumnDefinitions="Auto,*,Auto">
+            <Button
+                x:Name="NavToggleButton"
+                Width="32"
+                Height="32"
+                VerticalAlignment="Center"
+                Classes="IconButton"
+                AutomationProperties.AutomationId="NavToggleButton"
+                AutomationProperties.Name="收起或展开导航"
+                Click="OnToggleNavigation"
+                ToolTip.Tip="收起 / 展开导航">
+              <PathIcon Width="15" Height="15" Data="{StaticResource IconList}" Foreground="#475467" />
+            </Button>
+            <TextBlock
+                Grid.Column="1"
+                Margin="8,0,0,0"
+                VerticalAlignment="Center"
+                Classes="NavLabel"
+                FontSize="12"
+                FontWeight="SemiBold"
+                Foreground="#475467"
+                Text="工作台导航" />
+          </Grid>
+
+          <ScrollViewer
+              Grid.Row="1"
+              HorizontalScrollBarVisibility="Disabled"
+              VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="8,2,8,10" Spacing="1">
+
+              <Button
+                  x:Name="RealGroupHeader"
+                  Classes="NavGroupHeader"
+                  AutomationProperties.Name="折叠或展开页面导航分组"
+                  Click="OnToggleRealGroup"
+                  ToolTip.Tip="页面导航 · 独立折叠">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon
+                      x:Name="RealGroupChevron"
+                      Width="9"
+                      Height="9"
+                      VerticalAlignment="Center"
+                      Data="{StaticResource IconChevronDown}"
+                      Foreground="#667085" />
+                  <TextBlock
+                      Grid.Column="1"
+                      Margin="6,0,0,0"
+                      VerticalAlignment="Center"
+                      Classes="NavLabel"
+                      FontSize="11"
+                      FontWeight="SemiBold"
+                      Foreground="#667085"
+                      LetterSpacing="0.8"
+                      Text="页面导航" />
+                  <Border Grid.Column="2" Classes="NavAux" Background="#ECFDF3" CornerRadius="5" Padding="5,1">
+                    <TextBlock FontSize="9" Foreground="#067647" Text="真实" />
+                  </Border>
+                </Grid>
+              </Button>
+
+              <StackPanel x:Name="RealNavItems">
+                <Button
+                    x:Name="NavWorkspace"
+                    Classes="NavItem"
+                    AutomationProperties.AutomationId="NavWorkspace"
+                    AutomationProperties.Name="平台工作区"
+                    Click="OnOpenWorkspaceClick"
+                    ToolTip.Tip="平台工作区（真实页面）">
+                  <Grid ColumnDefinitions="22,*">
+                    <PathIcon
+                        Width="15"
+                        Height="15"
+                        VerticalAlignment="Center"
+                        Data="{StaticResource IconHome}"
+                        Foreground="{Binding $parent[Button].Foreground}" />
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Classes="NavLabel"
+                        Text="平台工作区" />
+                  </Grid>
+                </Button>
+                <Button
+                    x:Name="NavDiagnostics"
+                    Classes="NavItem"
+                    AutomationProperties.AutomationId="NavDiagnostics"
+                    AutomationProperties.Name="运行诊断"
+                    Click="OnOpenDiagnosticsClick"
+                    ToolTip.Tip="运行诊断">
+                  <Grid ColumnDefinitions="22,*">
+                    <PathIcon
+                        Width="15"
+                        Height="15"
+                        VerticalAlignment="Center"
+                        Data="{StaticResource IconPulse}"
+                        Foreground="{Binding $parent[Button].Foreground}" />
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Classes="NavLabel"
+                        Text="运行诊断" />
+                  </Grid>
+                </Button>
+              </StackPanel>
+
+              <Border Classes="SectionRule" />
+
+              <Button
+                  x:Name="DemoGroupHeader"
+                  Classes="NavGroupHeader"
+                  AutomationProperties.Name="折叠或展开能力示例分组（待开发 · 合成演示）"
+                  Click="OnToggleDemoGroup"
+                  ToolTip.Tip="能力示例 · 独立折叠 · 待开发 · 合成演示">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon
+                      x:Name="DemoGroupChevron"
+                      Width="9"
+                      Height="9"
+                      VerticalAlignment="Center"
+                      Data="{StaticResource IconChevronDown}"
+                      Foreground="#B54708" />
+                  <TextBlock
+                      Grid.Column="1"
+                      Margin="6,0,0,0"
+                      VerticalAlignment="Center"
+                      Classes="NavLabel"
+                      FontSize="11"
+                      FontWeight="SemiBold"
+                      Foreground="#B54708"
+                      LetterSpacing="0.8"
+                      Text="能力示例" />
+                  <Border Grid.Column="2" Classes="NavAux NavTag">
+                    <TextBlock Classes="DemoText" Text="合成" />
+                  </Border>
+                </Grid>
+              </Button>
+
+              <StackPanel x:Name="DemoNavItems">
+                <Button
+                    x:Name="NavIdentity"
+                    Classes="NavItem"
+                    AutomationProperties.AutomationId="NavIdentity"
+                    AutomationProperties.Name="身份与权限（待开发 · 合成演示）"
+                    Click="OnNavIdentityClick"
+                    ToolTip.Tip="身份与权限 · 待开发 · 合成演示">
+                  <Grid ColumnDefinitions="22,*,Auto">
+                    <PathIcon
+                        Width="15"
+                        Height="15"
+                        VerticalAlignment="Center"
+                        Data="{StaticResource IconPerson}"
+                        Foreground="{Binding $parent[Button].Foreground}" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="NavLabel" Text="身份与权限" />
+                    <Border Grid.Column="2" Classes="NavAux NavTag">
+                      <TextBlock Classes="DemoText" Text="演示" />
+                    </Border>
+                  </Grid>
+                </Button>
+                <Button
+                    x:Name="NavNotifications"
+                    Classes="NavItem"
+                    AutomationProperties.AutomationId="NavNotifications"
+                    AutomationProperties.Name="通知中心（待开发 · 合成演示）"
+                    Click="OnNavNotificationsClick"
+                    ToolTip.Tip="通知中心 · 待开发 · 合成演示">
+                  <Grid ColumnDefinitions="22,*,Auto">
+                    <PathIcon
+                        Width="15"
+                        Height="15"
+                        VerticalAlignment="Center"
+                        Data="{StaticResource IconBell}"
+                        Foreground="{Binding $parent[Button].Foreground}" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="NavLabel" Text="通知中心" />
+                    <Border Grid.Column="2" Classes="NavAux NavTag">
+                      <TextBlock Classes="DemoText" Text="演示" />
+                    </Border>
+                  </Grid>
+                </Button>
+                <Button
+                    x:Name="NavPlugins"
+                    Classes="NavItem"
+                    AutomationProperties.AutomationId="NavPlugins"
+                    AutomationProperties.Name="插件目录（待开发 · 合成演示）"
+                    Click="OnNavPluginsClick"
+                    ToolTip.Tip="插件目录 · 待开发 · 合成演示">
+                  <Grid ColumnDefinitions="22,*,Auto">
+                    <PathIcon
+                        Width="15"
+                        Height="15"
+                        VerticalAlignment="Center"
+                        Data="{StaticResource IconApps}"
+                        Foreground="{Binding $parent[Button].Foreground}" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="NavLabel" Text="插件目录" />
+                    <Border Grid.Column="2" Classes="NavAux NavTag">
+                      <TextBlock Classes="DemoText" Text="演示" />
+                    </Border>
+                  </Grid>
+                </Button>
+              </StackPanel>
+
+              <Border Classes="SectionRule" />
+
+              <Button
+                  x:Name="WorkbenchGroupHeader"
+                  Classes="NavGroupHeader"
+                  AutomationProperties.Name="折叠或展开工作台示例分组（待开发 · 合成演示）"
+                  Click="OnToggleWorkbenchGroup"
+                  ToolTip.Tip="工作台示例 · 独立折叠 · 待开发 · 合成演示">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <PathIcon
+                      x:Name="WorkbenchGroupChevron"
+                      Width="9"
+                      Height="9"
+                      VerticalAlignment="Center"
+                      Data="{StaticResource IconChevronDown}"
+                      Foreground="#B54708" />
+                  <TextBlock
+                      Grid.Column="1"
+                      Margin="6,0,0,0"
+                      VerticalAlignment="Center"
+                      Classes="NavLabel"
+                      FontSize="11"
+                      FontWeight="SemiBold"
+                      Foreground="#B54708"
+                      LetterSpacing="0.8"
+                      Text="工作台示例" />
+                  <Border Grid.Column="2" Classes="NavAux NavTag">
+                    <TextBlock Classes="DemoText" Text="合成" />
+                  </Border>
+                </Grid>
+              </Button>
+
+              <StackPanel x:Name="WorkbenchNavItems">
+                <Button
+                    x:Name="NavFavorites"
+                    Classes="NavItem"
+                    AutomationProperties.AutomationId="NavFavorites"
+                    AutomationProperties.Name="收藏与最近（待开发 · 合成演示）"
+                    Click="OnNavFavoritesClick"
+                    ToolTip.Tip="收藏与最近 · 待开发 · 合成演示">
+                  <Grid ColumnDefinitions="22,*,Auto">
+                    <PathIcon
+                        Width="15"
+                        Height="15"
+                        VerticalAlignment="Center"
+                        Data="{StaticResource IconStar}"
+                        Foreground="{Binding $parent[Button].Foreground}" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="NavLabel" Text="收藏与最近" />
+                    <Border Grid.Column="2" Classes="NavAux NavTag">
+                      <TextBlock Classes="DemoText" Text="演示" />
+                    </Border>
+                  </Grid>
+                </Button>
+                <Button
+                    x:Name="NavBusinessSearch"
+                    Classes="NavItem"
+                    AutomationProperties.AutomationId="NavBusinessSearch"
+                    AutomationProperties.Name="业务搜索（待开发 · 合成演示）"
+                    Click="OnNavBusinessSearchClick"
+                    ToolTip.Tip="业务搜索 · 待开发 · 合成演示">
+                  <Grid ColumnDefinitions="22,*,Auto">
+                    <PathIcon
+                        Width="15"
+                        Height="15"
+                        VerticalAlignment="Center"
+                        Data="{StaticResource IconCompass}"
+                        Foreground="{Binding $parent[Button].Foreground}" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="NavLabel" Text="业务搜索" />
+                    <Border Grid.Column="2" Classes="NavAux NavTag">
+                      <TextBlock Classes="DemoText" Text="演示" />
+                    </Border>
+                  </Grid>
+                </Button>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+
+          <StackPanel x:Name="NavBottom" Grid.Row="2" Margin="10,8,10,10" Classes="NavBottom" Spacing="7">
+            <Border Padding="10,8" Background="White" BorderBrush="#E3E8EF" BorderThickness="1" CornerRadius="7">
+              <Grid ColumnDefinitions="Auto,*">
+                <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="#12B76A" />
+                <StackPanel Grid.Column="1" Margin="7,0,0,0" Spacing="1">
+                  <TextBlock FontSize="11" FontWeight="SemiBold" Text="工作台就绪" />
+                  <TextBlock FontSize="10" Foreground="#667085" Text="页面导航可用" />
+                </StackPanel>
+              </Grid>
+            </Border>
+            <TextBlock
+                HorizontalAlignment="Center"
+                FontSize="10"
+                Foreground="#98A2B3"
+                Text="HIS.Portal · 统一门户" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Grid Grid.Column="1" RowDefinitions="36,43,*">
+
+        <!--  Breadcrumb: user location, never host routes or technical identifiers  -->
+        <Border Grid.Row="0" Padding="16,0" Background="#FBFCFE" BorderBrush="#E5E9EF" BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="7">
+              <TextBlock FontSize="11" Foreground="#667085" Text="HIS.Portal" />
+              <TextBlock FontSize="11" Foreground="#C0C7D2" Text="/" />
+              <TextBlock FontSize="11" Foreground="#667085" Text="{Binding BreadcrumbSection}" />
+              <TextBlock FontSize="11" Foreground="#C0C7D2" Text="/" />
+              <TextBlock
+                  FontSize="11"
+                  FontWeight="SemiBold"
+                  Foreground="#344054"
+                  Text="{Binding BreadcrumbDetail}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="5">
+              <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="#12B76A" />
+              <TextBlock FontSize="10" Foreground="#475467" Text="页面可用" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!--  Tabs: long titles ellipsize, close affordance remains, horizontal scrolling is built into TabView  -->
+        <Border Grid.Row="1" Background="White" BorderBrush="#E5E9EF" BorderThickness="0,0,0,1">
+          <Grid>
+            <fui:TabView
+                x:Name="BusinessTabs"
+                Margin="9,0"
+                VerticalAlignment="Center"
+                CanReorderTabs="False"
+                CloseButtonOverlayMode="Always"
+                IsAddTabButtonVisible="False"
+                TabWidthMode="SizeToContent">
+              <fui:TabView.TabItemTemplate>
+                <DataTemplate>
+                  <fui:TabViewItem
+                      AutomationProperties.Name="{Binding Title}"
+                      IsClosable="{Binding CanClose}"
+                      Tag="{Binding}"
+                      ToolTip.Tip="{Binding Title}">
+                    <fui:TabViewItem.Header>
+                      <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="7">
+                        <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="#0F6CBD" />
+                        <TextBlock
+                            MaxWidth="218"
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            FontWeight="SemiBold"
+                            Foreground="#344054"
+                            Text="{Binding Title}"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTip.Tip="{Binding Title}" />
+                        <Ellipse
+                            Width="6"
+                            Height="6"
+                            VerticalAlignment="Center"
+                            Fill="#D97706"
+                            IsVisible="{Binding HasUnsavedChanges}" />
+                      </StackPanel>
+                    </fui:TabViewItem.Header>
+                  </fui:TabViewItem>
+                </DataTemplate>
+              </fui:TabView.TabItemTemplate>
+            </fui:TabView>
+            <StackPanel
+                x:Name="TabsHint"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                IsHitTestVisible="False"
+                Orientation="Horizontal"
+                Spacing="6">
+              <PathIcon Width="12" Height="12" Data="{StaticResource IconKeyboard}" Foreground="#98A2B3" />
+              <TextBlock FontSize="11" Foreground="#98A2B3" Text="尚未打开页面 · Ctrl+K 搜索" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <Grid Grid.Row="2" Margin="14,12,14,14" ClipToBounds="True">
+          <Border Background="White" BorderBrush="#E3E8EF" BorderThickness="1" CornerRadius="9" ClipToBounds="True">
+            <nav:HostPageHost x:Name="PageHost" />
+          </Border>
+
+          <!--  Product welcome: real platform entries + a clearly separated synthetic capability tour  -->
+          <Border x:Name="EmptyState" Background="#FBFCFE" BorderBrush="#E3E8EF" BorderThickness="1" CornerRadius="9">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="22,20,22,22" Spacing="15">
+
+                <Border Background="#0F6CBD" CornerRadius="11" Padding="22,18">
+                  <StackPanel Spacing="7">
+                    <TextBlock
+                        FontSize="10"
+                        FontWeight="SemiBold"
+                        Foreground="#CDE7FF"
+                        LetterSpacing="1.3"
+                        Text="HIS.PORTAL / 工作台" />
+                    <TextBlock
+                        FontSize="25"
+                        FontWeight="SemiBold"
+                        Foreground="White"
+                        Text="开始使用统一门户" />
+                    <TextBlock
+                        MaxWidth="760"
+                        FontSize="12"
+                        Foreground="#E5F2FF"
+                        Text="工作区、标签和诊断已经可用。业务功能将在插件接入后出现在同一个工作台。"
+                        TextWrapping="Wrap" />
+                    <StackPanel Margin="0,4,0,0" Orientation="Horizontal" Spacing="7">
+                      <Border Padding="8,3" Background="#2B80C6" CornerRadius="8">
+                        <TextBlock FontSize="10" Foreground="White" Text="2 个平台页面" />
+                      </Border>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2">
+                    <TextBlock Classes="CardTitle" Text="开始使用" />
+                    <TextBlock Classes="Caption" Text="从真实可用的平台页面开始；打开的页面会保留在标签中。" />
+                  </StackPanel>
+                  <Border Grid.Column="1" Background="#ECFDF3" CornerRadius="7" Padding="8,3" VerticalAlignment="Center">
+                    <TextBlock FontSize="10" Foreground="#067647" Text="工作区 / 诊断" />
+                  </Border>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,*,*">
+                  <Button
+                      Grid.Column="0"
+                      Margin="0,0,6,0"
+                      Classes="WorkbenchCard"
+                      AutomationProperties.AutomationId="WelcomeWorkspaceButton"
+                      AutomationProperties.Name="打开平台工作区"
+                      Click="OnOpenWorkspaceClick"
+                      ToolTip.Tip="打开平台工作区">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                      <Grid ColumnDefinitions="Auto,*">
+                        <Border Width="32" Height="32" Background="#EAF4FD" CornerRadius="8">
+                          <PathIcon Width="15" Height="15" Data="{StaticResource IconHome}" Foreground="#0F6CBD" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="1">
+                          <TextBlock Classes="CardTitle" Text="平台工作区" />
+                          <TextBlock Classes="Caption" Text="当前可用" />
+                        </StackPanel>
+                      </Grid>
+                      <TextBlock
+                          Grid.Row="1"
+                          Margin="0,10,0,8"
+                          FontSize="11"
+                          Foreground="#5B6675"
+                          Text="查看当前可用的平台功能和下一步入口。"
+                          TextWrapping="Wrap" />
+                      <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="4">
+                        <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#0F6CBD" Text="打开工作区" />
+                        <PathIcon Width="11" Height="11" Data="{StaticResource IconArrowRight}" Foreground="#0F6CBD" />
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+
+                  <Button
+                      Grid.Column="1"
+                      Margin="6,0"
+                      Classes="WorkbenchCard"
+                      AutomationProperties.AutomationId="WelcomeDiagnosticsButton"
+                      AutomationProperties.Name="打开运行诊断"
+                      Click="OnOpenDiagnosticsClick"
+                      ToolTip.Tip="打开运行诊断">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                      <Grid ColumnDefinitions="Auto,*">
+                        <Border Width="32" Height="32" Background="#EAF4FD" CornerRadius="8">
+                          <PathIcon Width="15" Height="15" Data="{StaticResource IconPulse}" Foreground="#0F6CBD" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="1">
+                          <TextBlock Classes="CardTitle" Text="运行诊断" />
+                          <TextBlock Classes="Caption" Text="当前可用" />
+                        </StackPanel>
+                      </Grid>
+                      <TextBlock
+                          Grid.Row="1"
+                          Margin="0,10,0,8"
+                          FontSize="11"
+                          Foreground="#5B6675"
+                          Text="查看平台运行状态和最近事件。"
+                          TextWrapping="Wrap" />
+                      <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="4">
+                        <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#0F6CBD" Text="打开诊断" />
+                        <PathIcon Width="11" Height="11" Data="{StaticResource IconArrowRight}" Foreground="#0F6CBD" />
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+
+                  <Border
+                      Grid.Column="2"
+                      Margin="6,0,0,0"
+                      Padding="18"
+                      MinHeight="126"
+                      Background="#FFFDF8"
+                      BorderBrush="#F1E1C2"
+                      BorderThickness="1"
+                      CornerRadius="10">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Width="32" Height="32" Background="#FFF4E5" CornerRadius="8">
+                          <PathIcon Width="15" Height="15" Data="{StaticResource IconApps}" Foreground="#B54708" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="1">
+                          <TextBlock Classes="CardTitle" Text="业务插件" />
+                          <TextBlock Classes="Caption" Text="暂无业务插件" />
+                        </StackPanel>
+                        <Border Grid.Column="2" Classes="Pill" Background="#FFF4E5">
+                          <TextBlock FontSize="10" Foreground="#B54708" Text="未开放" />
+                        </Border>
+                      </Grid>
+                      <TextBlock Grid.Row="1" Margin="0,10,0,8" FontSize="11" Foreground="#667085" Text="业务功能接入后会显示在这里。" TextWrapping="Wrap" />
+                    </Grid>
+                  </Border>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2">
+                    <TextBlock Classes="CardTitle" Text="待开发功能预览" />
+                    <TextBlock Classes="Caption" Text="以下为合成演示，仅用于了解未来功能。" />
+                  </StackPanel>
+                  <Border Grid.Column="1" Classes="DemoPill" VerticalAlignment="Center">
+                    <TextBlock Classes="DemoText" Text="待开发 · 合成演示" />
+                  </Border>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto">
+                  <Button
+                      Grid.Row="0"
+                      Grid.Column="0"
+                      Margin="0,0,6,6"
+                      Classes="DemoCard"
+                      AutomationProperties.Name="身份与权限（待开发 · 合成演示）"
+                      Click="OnNavIdentityClick">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Width="28" Height="28" Background="#FFF4E5" CornerRadius="7">
+                          <PathIcon Width="14" Height="14" Data="{StaticResource IconPerson}" Foreground="#B54708" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Classes="CardTitle" FontSize="13" Text="身份与权限" />
+                        <Border Grid.Column="2" Classes="DemoPill"><TextBlock Classes="DemoText" Text="演示" /></Border>
+                      </Grid>
+                      <TextBlock Grid.Row="1" Margin="0,8,0,7" FontSize="10" Foreground="#667085" Text="了解身份与权限的展示方式。" TextWrapping="Wrap" />
+                      <TextBlock Grid.Row="2" FontSize="10" Foreground="#B54708" Text="打开预览 →" />
+                    </Grid>
+                  </Button>
+
+                  <Button
+                      Grid.Row="0"
+                      Grid.Column="1"
+                      Margin="6,0,6,6"
+                      Classes="DemoCard"
+                      AutomationProperties.Name="通知中心（待开发 · 合成演示）"
+                      Click="OnNavNotificationsClick">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Width="28" Height="28" Background="#FFF4E5" CornerRadius="7">
+                          <PathIcon Width="14" Height="14" Data="{StaticResource IconBell}" Foreground="#B54708" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Classes="CardTitle" FontSize="13" Text="通知中心" />
+                        <Border Grid.Column="2" Classes="DemoPill"><TextBlock Classes="DemoText" Text="演示" /></Border>
+                      </Grid>
+                      <TextBlock Grid.Row="1" Margin="0,8,0,7" FontSize="10" Foreground="#667085" Text="查看通知列表的样式。" TextWrapping="Wrap" />
+                      <TextBlock Grid.Row="2" FontSize="10" Foreground="#B54708" Text="打开预览 →" />
+                    </Grid>
+                  </Button>
+
+                  <Button
+                      Grid.Row="0"
+                      Grid.Column="2"
+                      Margin="6,0,0,6"
+                      Classes="DemoCard"
+                      AutomationProperties.Name="插件目录（待开发 · 合成演示）"
+                      Click="OnNavPluginsClick">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Width="28" Height="28" Background="#FFF4E5" CornerRadius="7">
+                          <PathIcon Width="14" Height="14" Data="{StaticResource IconApps}" Foreground="#B54708" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Classes="CardTitle" FontSize="13" Text="插件目录" />
+                        <Border Grid.Column="2" Classes="DemoPill"><TextBlock Classes="DemoText" Text="演示" /></Border>
+                      </Grid>
+                      <TextBlock Grid.Row="1" Margin="0,8,0,7" FontSize="10" Foreground="#667085" Text="查看插件目录的样式。" TextWrapping="Wrap" />
+                      <TextBlock Grid.Row="2" FontSize="10" Foreground="#B54708" Text="打开预览 →" />
+                    </Grid>
+                  </Button>
+
+                  <Button
+                      Grid.Row="1"
+                      Grid.Column="0"
+                      Margin="0,6,6,0"
+                      Classes="DemoCard"
+                      AutomationProperties.Name="收藏与最近（待开发 · 合成演示）"
+                      Click="OnNavFavoritesClick">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Width="28" Height="28" Background="#FFF4E5" CornerRadius="7">
+                          <PathIcon Width="14" Height="14" Data="{StaticResource IconStar}" Foreground="#B54708" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Classes="CardTitle" FontSize="13" Text="收藏与最近" />
+                        <Border Grid.Column="2" Classes="DemoPill"><TextBlock Classes="DemoText" Text="演示" /></Border>
+                      </Grid>
+                      <TextBlock Grid.Row="1" Margin="0,8,0,7" FontSize="10" Foreground="#667085" Text="查看收藏与最近区域。" TextWrapping="Wrap" />
+                      <TextBlock Grid.Row="2" FontSize="10" Foreground="#B54708" Text="打开预览 →" />
+                    </Grid>
+                  </Button>
+
+                  <Button
+                      Grid.Row="1"
+                      Grid.Column="1"
+                      Margin="6,6,6,0"
+                      Classes="DemoCard"
+                      AutomationProperties.Name="业务搜索（待开发 · 合成演示）"
+                      Click="OnNavBusinessSearchClick">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Width="28" Height="28" Background="#FFF4E5" CornerRadius="7">
+                          <PathIcon Width="14" Height="14" Data="{StaticResource IconCompass}" Foreground="#B54708" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Classes="CardTitle" FontSize="13" Text="业务搜索" />
+                        <Border Grid.Column="2" Classes="DemoPill"><TextBlock Classes="DemoText" Text="演示" /></Border>
+                      </Grid>
+                      <TextBlock Grid.Row="1" Margin="0,8,0,7" FontSize="10" Foreground="#667085" Text="了解业务搜索的入口。" TextWrapping="Wrap" />
+                      <TextBlock Grid.Row="2" FontSize="10" Foreground="#B54708" Text="打开预览 →" />
+                    </Grid>
+                  </Button>
+
+                  <Border
+                      Grid.Row="1"
+                      Grid.Column="2"
+                      Margin="6,6,0,0"
+                      Padding="14"
+                      MinHeight="112"
+                      Background="#F8FAFC"
+                      BorderBrush="#E7ECF3"
+                      BorderThickness="1"
+                      CornerRadius="9">
+                    <StackPanel Spacing="7" VerticalAlignment="Center">
+                      <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#475467" Text="演示说明" />
+                      <TextBlock FontSize="10" Foreground="#667085" Text="仅用于了解界面" />
+                      <TextBlock FontSize="10" Foreground="#667085" Text="不会改变真实状态" />
+                      <TextBlock FontSize="10" Foreground="#667085" Text="不会产生业务页面" />
+                    </StackPanel>
+                  </Border>
+                </Grid>
+
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </Grid>
+      </Grid>
+    </Grid>
+
+    <!--  Compact status bar: plain host facts only; detailed paths/PID/mutex/events live in diagnostics  -->
+    <Border Grid.Row="2" Padding="12,0,16,0" Background="White" BorderBrush="#E5E9EF" BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="7">
+          <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="#12B76A" />
+          <TextBlock FontSize="11" Foreground="#475467" Text="{Binding StatusText}" />
+        </StackPanel>
+        <TextBlock
+            Grid.Column="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            FontSize="11"
+            Foreground="#667085"
+            Text="{Binding PageCountText}" />
+        <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="10">
+          <TextBlock FontSize="11" Foreground="#667085" Text="{Binding InstanceText}" />
+          <TextBlock FontSize="11" Foreground="#C0C7D2" Text="|" />
+          <TextBlock FontSize="11" Foreground="#667085" Text="{Binding PluginCountText}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!--  Real local search: platform results first, synthetic previews in a separate labeled group  -->
+    <Grid
+        x:Name="SearchOverlay"
+        Grid.RowSpan="3"
+        Background="#14000000"
+        IsVisible="False"
+        Panel.ZIndex="70">
+      <Border
+          x:Name="SearchPopup"
+          Width="620"
+          MaxHeight="420"
+          Margin="0,66,0,0"
+          HorizontalAlignment="Center"
+          VerticalAlignment="Top"
+          Classes="SearchPopup">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <Grid Margin="14,10,14,8" ColumnDefinitions="*,Auto">
+            <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#667085" Text="搜索页面与演示" />
+            <TextBlock Grid.Column="1" FontSize="10" Foreground="#98A2B3" Text="↑↓ 选择 · Enter 打开 · Esc 关闭" />
+          </Grid>
+          <ScrollViewer Grid.Row="1" MaxHeight="300" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="SearchResultsPanel" Margin="6,0,6,6" />
+          </ScrollViewer>
+          <Border Grid.Row="2" Padding="12,7" Background="#F8FAFC" BorderBrush="#E7ECF3" BorderThickness="0,1,0,0">
+            <TextBlock FontSize="10" Foreground="#667085" Text="真实页面会在工作台标签中打开；演示只打开本地说明。" TextWrapping="Wrap" />
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!--  Demo preview: every header and body is labeled synthetic; no action writes real state  -->
+    <Grid
+        x:Name="DemoOverlay"
+        Grid.RowSpan="3"
+        Background="#66000000"
+        IsVisible="False"
+        Panel.ZIndex="80">
+      <Border
+          x:Name="DemoDialog"
+          Width="760"
+          MaxWidth="920"
+          MaxHeight="470"
+          HorizontalAlignment="Center"
+          VerticalAlignment="Center"
+          Classes="DemoDialog">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <Border Padding="20,15" Background="#FFFBEB" BorderBrush="#F6E3BF" BorderThickness="0,0,0,1" CornerRadius="12,12,0,0">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Border Classes="DemoPill">
+                    <TextBlock Classes="DemoText" Text="待开发 · 合成演示" />
+                  </Border>
+                  <TextBlock x:Name="DemoEyebrow" VerticalAlignment="Center" FontSize="10" Foreground="#B54708" />
+                </StackPanel>
+                <TextBlock x:Name="DemoTitle" FontSize="18" FontWeight="SemiBold" Text="合成预览" />
+              </StackPanel>
+              <Button
+                  x:Name="DemoCloseButton"
+                  Grid.Column="1"
+                  Width="32"
+                  Height="32"
+                  VerticalAlignment="Top"
+                  Classes="IconButton"
+                  AutomationProperties.AutomationId="DemoCloseButton"
+                  AutomationProperties.Name="关闭合成演示预览"
+                  Click="OnDemoCloseClick"
+                  ToolTip.Tip="关闭预览（Esc）">
+                <PathIcon Width="14" Height="14" Data="{StaticResource IconClose}" Foreground="#475467" />
+              </Button>
+            </Grid>
+          </Border>
+
+          <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="DemoBody" Margin="22,18,22,16" Spacing="14" />
+          </ScrollViewer>
+
+          <Border Grid.Row="2" Padding="18,10" Background="#F8FAFC" BorderBrush="#E7ECF3" BorderThickness="0,1,0,0" CornerRadius="0,0,12,12">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock FontSize="10" Foreground="#667085" Text="合成演示 · 仅用于预览，不会改变真实状态" TextWrapping="Wrap" />
+              <Button
+                  x:Name="DemoFooterCloseButton"
+                  Grid.Column="1"
+                  Margin="14,0,0,0"
+                  Classes="SecondaryButton"
+                  Content="关闭预览"
+                  Click="OnDemoCloseClick" />
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!--  Dirty-page / exit confirmation: same window, no secondary business window  -->
+    <Grid
+        x:Name="CloseDialogOverlay"
+        Grid.RowSpan="3"
+        Background="#59000000"
+        IsVisible="False"
+        Panel.ZIndex="100">
+      <Border
+          Width="500"
+          Padding="24"
+          HorizontalAlignment="Center"
+          VerticalAlignment="Center"
+          Background="White"
+          BorderBrush="#E3E8EF"
+          BorderThickness="1"
+          BoxShadow="0 12 32 0 #32000000"
+          CornerRadius="10">
+        <StackPanel Spacing="13">
+          <Grid ColumnDefinitions="Auto,*">
+            <Border Width="38" Height="38" Background="#FFF4E5" CornerRadius="19">
+              <PathIcon Width="18" Height="18" Data="{StaticResource IconShield}" Foreground="#B54708" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="2">
+              <TextBlock x:Name="CloseDialogTitle" FontSize="16" FontWeight="SemiBold" Text="关闭前确认" />
+              <TextBlock x:Name="CloseDialogDetail" FontSize="11" Foreground="#667085" Text="" />
+            </StackPanel>
+          </Grid>
+          <TextBlock
+              x:Name="CloseDialogMessage"
+              FontSize="11"
+              Foreground="#475467"
+              Text="当前页面有未保存的更改。请选择保存、放弃或取消。"
+              TextWrapping="Wrap" />
+          <Border Padding="10" Background="#F8FAFC" CornerRadius="6">
+            <TextBlock
+                FontSize="11"
+                Foreground="#667085"
+                Text="选择“取消”将保留当前标签、草稿和页面状态。"
+                TextWrapping="Wrap" />
+          </Border>
+          <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+            <Button
+                x:Name="DialogCancelButton"
+                AutomationProperties.AutomationId="DialogCancelButton"
+                AutomationProperties.Name="取消关闭"
+                Classes="SecondaryButton"
+                Click="OnDialogCancelClick"
+                Content="取消" />
+            <Button
+                x:Name="DialogDiscardButton"
+                AutomationProperties.AutomationId="DialogDiscardButton"
+                AutomationProperties.Name="放弃更改并关闭"
+                Classes="DangerGhostButton"
+                Click="OnDialogDiscardClick"
+                Content="放弃更改" />
+            <Button
+                x:Name="DialogSaveButton"
+                AutomationProperties.AutomationId="DialogSaveButton"
+                AutomationProperties.Name="保存并关闭"
+                Classes="PrimaryButton"
+                Click="OnDialogSaveClick"
+                Content="保存并关闭" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+  </Grid>
+</Window>

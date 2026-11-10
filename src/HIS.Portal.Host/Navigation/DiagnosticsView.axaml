@@ -1,0 +1,190 @@
+<UserControl
+    x:Class="HIS.Portal.Host.Navigation.DiagnosticsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="White">
+
+  <Grid RowDefinitions="Auto,*">
+
+    <Border Padding="26,18" Background="#FBFCFE" BorderBrush="#E7ECF3" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="3">
+          <TextBlock Classes="Eyebrow" Text="HOST DIAGNOSTICS / 宿主诊断" />
+          <TextBlock Classes="H1" Text="宿主诊断" />
+          <TextBlock
+              FontSize="11"
+              Foreground="#667085"
+              Text="分组展示 S0 运行事实。完整路径、PID、Mutex 和事件流水只在此页出现。"
+              TextWrapping="Wrap" />
+        </StackPanel>
+        <Button
+            x:Name="RefreshButton"
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            Classes="SecondaryButton"
+            AutomationProperties.AutomationId="DiagnosticsRefreshButton"
+            AutomationProperties.Name="刷新宿主诊断"
+            Click="OnRefreshClick"
+            Content="刷新" />
+      </Grid>
+    </Border>
+
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="26,18,26,24" Spacing="14">
+
+        <Border Background="#0F6CBD" CornerRadius="10" Padding="18,15">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="4">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Border Padding="7,2" Background="#2B80C6" CornerRadius="6">
+                  <TextBlock x:Name="InstanceStatusText" FontSize="10" Foreground="White" Text="主实例" />
+                </Border>
+                <Border Padding="7,2" Background="#2B80C6" CornerRadius="6">
+                  <TextBlock x:Name="PluginStatusText" FontSize="10" Foreground="White" Text="0 个插件" />
+                </Border>
+                <Border Padding="7,2" Background="#2B80C6" CornerRadius="6">
+                  <TextBlock x:Name="TabStatusText" FontSize="10" Foreground="White" Text="0 个标签" />
+                </Border>
+              </StackPanel>
+              <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="White" Text="空宿主运行中" />
+              <TextBlock FontSize="10" Foreground="#D8ECFF" Text="插件加载、包验证、状态写入和更新流程尚未实现；本页不伪造这些能力。" TextWrapping="Wrap" />
+            </StackPanel>
+            <Border Grid.Column="1" Width="92" Height="70" Background="#1D77BB" CornerRadius="8" VerticalAlignment="Center">
+              <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="0">
+                <TextBlock FontSize="24" FontWeight="SemiBold" Foreground="White" Text="S0" />
+                <TextBlock FontSize="9" Foreground="#CDE7FF" Text="空宿主" />
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+
+        <StackPanel Spacing="5">
+          <TextBlock Classes="CardTitle" Text="实例与进程" />
+          <TextBlock Classes="Caption" Text="身份、进程与操作系统事实；用于核对单实例和诊断来源。" />
+        </StackPanel>
+        <Border Classes="Card" Padding="16,14">
+          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto">
+            <StackPanel Margin="0,0,18,12" Spacing="2">
+              <TextBlock Classes="FieldLabel" Text="实例 ID" />
+              <SelectableTextBlock x:Name="InstanceIdValue" Classes="DiagnosticValue" Text="—" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,0,12" Spacing="2">
+              <TextBlock Classes="FieldLabel" Text="进程 ID" />
+              <SelectableTextBlock x:Name="ProcessIdValue" Classes="DiagnosticValue" Text="—" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Margin="0,0,18,12" Spacing="2">
+              <TextBlock Classes="FieldLabel" Text="启动时间（UTC）" />
+              <SelectableTextBlock x:Name="StartedAtValue" Classes="DiagnosticValue" Text="—" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,12" Spacing="2">
+              <TextBlock Classes="FieldLabel" Text="运行时 / 系统" />
+              <SelectableTextBlock x:Name="RuntimeValue" Classes="DiagnosticValue" Text="—" />
+              <SelectableTextBlock x:Name="OsValue" Classes="DiagnosticValue" Text="—" />
+            </StackPanel>
+            <StackPanel Grid.Row="2" Margin="0,0,18,0" Spacing="2">
+              <TextBlock Classes="FieldLabel" Text="单实例 Mutex" />
+              <SelectableTextBlock x:Name="MutexValue" Classes="DiagnosticValue" Text="—" />
+            </StackPanel>
+            <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
+              <TextBlock Classes="FieldLabel" Text="被遗弃 Mutex 恢复" />
+              <SelectableTextBlock x:Name="MutexRecoveredValue" Classes="DiagnosticValue" Text="—" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <StackPanel Spacing="5">
+          <TextBlock Classes="CardTitle" Text="存储与隔离" />
+          <TextBlock Classes="Caption" Text="路径用于核对单实例作用域与诊断写入位置；S0 不写 store。" />
+        </StackPanel>
+        <Border Classes="Card" Padding="16,14">
+          <StackPanel Spacing="11">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="FieldLabel" Text="Store 根路径" />
+              <SelectableTextBlock x:Name="StoreRootValue" Classes="DiagnosticValue" Text="—" />
+            </StackPanel>
+            <StackPanel Spacing="2">
+              <TextBlock Classes="FieldLabel" Text="诊断目录" />
+              <SelectableTextBlock x:Name="DiagnosticsDirectoryValue" Classes="DiagnosticValue" Text="—" />
+            </StackPanel>
+            <StackPanel Spacing="2">
+              <TextBlock Classes="FieldLabel" Text="Store 写入" />
+              <SelectableTextBlock x:Name="StoreWriteValue" Classes="DiagnosticValue" Text="—" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <StackPanel Spacing="5">
+          <TextBlock Classes="CardTitle" Text="插件加载" />
+          <TextBlock Classes="Caption" Text="空宿主的真实状态；不提供安装、更新或启用入口。" />
+        </StackPanel>
+        <Border Classes="Card" Padding="16,14">
+          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+            <StackPanel Margin="0,0,18,9" Spacing="2">
+              <TextBlock Classes="FieldLabel" Text="加载器" />
+              <SelectableTextBlock x:Name="PluginLoaderValue" Classes="DiagnosticValue" Text="—" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,0,9" Spacing="2">
+              <TextBlock Classes="FieldLabel" Text="真实插件数" />
+              <TextBlock FontSize="12" FontWeight="SemiBold" Text="0" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Margin="0,0,18,0" Spacing="2">
+              <TextBlock Classes="FieldLabel" Text="--no-plugins" />
+              <SelectableTextBlock x:Name="NoPluginsValue" Classes="DiagnosticValue" Text="—" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+              <TextBlock Classes="FieldLabel" Text="--safe-mode" />
+              <SelectableTextBlock x:Name="SafeModeValue" Classes="DiagnosticValue" Text="—" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <StackPanel Spacing="5">
+          <TextBlock Classes="CardTitle" Text="活动计数" />
+          <TextBlock Classes="Caption" Text="由宿主生命周期记录，不包含业务事件。" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,*,*,*">
+          <Border Grid.Column="0" Margin="0,0,6,0" Classes="SoftPanel" Padding="12,10">
+            <StackPanel Spacing="2">
+              <TextBlock x:Name="OpenedCountValue" FontSize="20" FontWeight="SemiBold" Text="0" />
+              <TextBlock Classes="Caption" Text="打开平台页" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="1" Margin="6,0" Classes="SoftPanel" Padding="12,10">
+            <StackPanel Spacing="2">
+              <TextBlock x:Name="ClosedCountValue" FontSize="20" FontWeight="SemiBold" Text="0" />
+              <TextBlock Classes="Caption" Text="关闭平台页" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Margin="6,0" Classes="SoftPanel" Padding="12,10">
+            <StackPanel Spacing="2">
+              <TextBlock x:Name="ReleasedCountValue" FontSize="20" FontWeight="SemiBold" Text="0" />
+              <TextBlock Classes="Caption" Text="释放平台页" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="3" Margin="6,0,0,0" Classes="SoftPanel" Padding="12,10">
+            <StackPanel Spacing="2">
+              <TextBlock x:Name="ActivationCountValue" FontSize="20" FontWeight="SemiBold" Text="0" />
+              <TextBlock Classes="Caption" Text="第二实例激活" />
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <Border Padding="12,9" Background="#F8FAFC" BorderBrush="#E7ECF3" BorderThickness="1" CornerRadius="7">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock FontSize="10" Foreground="#667085" Text="最近事件 · 只读内存流水，最多显示最近 40 条" />
+            <TextBlock x:Name="EventCountText" Grid.Column="1" FontSize="10" Foreground="#667085" Text="0 条" />
+          </Grid>
+        </Border>
+
+        <Border Classes="Card" Padding="12,8">
+          <StackPanel x:Name="EventListPanel" Spacing="2" />
+        </Border>
+
+        <TextBlock
+            HorizontalAlignment="Center"
+            Classes="Subtle"
+            Text="诊断数据仅来自当前宿主进程；不读取插件存储，不访问生产系统。" />
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

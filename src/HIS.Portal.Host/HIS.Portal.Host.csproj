@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>HIS.Portal.Host</RootNamespace>
+    <AssemblyName>HIS.Portal.Host</AssemblyName>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <NoWarn>$(NoWarn);CA1416;AVLN3001</NoWarn>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <PublishAot>false</PublishAot>
+    <PublishTrimmed>false</PublishTrimmed>
+    <PublishSingleFile>false</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <Version>0.1.0-s0</Version>
+    <AssemblyTitle>HIS.Portal Host S0</AssemblyTitle>
+    <Product>HIS.Portal</Product>
+    <Description>HIS.Portal empty plugin host (S0; no plugin loading)</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HIS.Portal.SDK\HIS.Portal.SDK.csproj" />
+    <ProjectReference Include="..\HIS.Portal.UI.Avalonia\HIS.Portal.UI.Avalonia.csproj" />
+    <ProjectReference Include="..\HIS.Portal.Runtime\HIS.Portal.Runtime.csproj" />
+    <ProjectReference Include="..\HIS.Portal.Updater\HIS.Portal.Updater.csproj" />
+    <ProjectReference Include="..\..\third_party\AvaloniaFluentUI\src\AvaloniaFluentUI\AvaloniaFluentUI.csproj" />
+    <!--
+      S0 build-only dependency: it puts Gates in the Host restore graph so a standalone
+      `dotnet restore src/HIS.Portal.Host` prepares the verifier. It is not a runtime reference:
+      no assembly reference, no copy to output/publish, no deps entry. G1 enforces this exact
+      path and these exact metadata values, and continues to reject any production reference.
+    -->
+    <ProjectReference Include="..\..\tools\HIS.Portal.Gates\HIS.Portal.Gates.csproj"
+                      ReferenceOutputAssembly="false"
+                      Private="false"
+                      PrivateAssets="all"
+                      ExcludeAssets="all" />
+  </ItemGroup>
+
+</Project>

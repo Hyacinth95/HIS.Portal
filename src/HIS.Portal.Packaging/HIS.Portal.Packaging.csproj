@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    S0 skeleton. Author-signature/trust/revocation/time/safe extraction is S1 (P2-030..033).
+    NuGet.Packaging and System.Security.Cryptography.Pkcs are deliberately not referenced
+    until their first real use, so S0 does not imply verified package behaviour.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>HIS.Portal.Packaging</RootNamespace>
+    <AssemblyName>HIS.Portal.Packaging</AssemblyName>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <IsPackable>false</IsPackable>
+    <Version>0.1.0-s0</Version>
+    <Description>HIS.Portal package verification and import (S0 skeleton)</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HIS.Portal.SDK\HIS.Portal.SDK.csproj" />
+    <ProjectReference Include="..\HIS.Portal.SDK.Packaging\HIS.Portal.SDK.Packaging.csproj" />
+  </ItemGroup>
+
+</Project>
