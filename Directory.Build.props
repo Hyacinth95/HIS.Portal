@@ -8,7 +8,6 @@
     <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
     <UseArtifactsOutput>true</UseArtifactsOutput>
     <NuGetAudit>false</NuGetAudit>
-    <RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources>
   </PropertyGroup>
 
 </Project>

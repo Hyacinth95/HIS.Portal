@@ -9,3 +9,7 @@ TestResults/
 /.tmp/
 *.user
 *.suo
+/.packages/
+/.packages-offline/
+/.nuget-empty-feed/
+/NuGet.offline.config
