@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Neutral S3 fixture v1 (implementation design section 3.1: tests/fixtures/HIS.Portal.Fixtures.Neutral.V1).
+    It references only SDK/UI.Avalonia/Avalonia and its own private dependency; it never references the
+    host, the runtime, the updater or any business assembly. The assembly is packed and signed by the
+    test PKI; it is loaded from the committed version directory, never referenced by the host build.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>HIS.Portal.Fixtures.Neutral.V1</AssemblyName>
+    <RootNamespace>HIS.Portal.Fixtures.Neutral.V1</RootNamespace>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\HIS.Portal.SDK\HIS.Portal.SDK.csproj" />
+    <ProjectReference Include="..\..\..\src\HIS.Portal.UI.Avalonia\HIS.Portal.UI.Avalonia.csproj" />
+    <ProjectReference Include="Private\Neutral.Private.Helper.V1.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The private dependency is its own project; its sources must not be compiled into the fixture. -->
+    <Compile Remove="Private/**/*.cs" />
+  </ItemGroup>
+
+</Project>
+

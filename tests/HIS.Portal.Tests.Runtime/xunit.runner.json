@@ -1,0 +1,6 @@
+{
+  "parallelizeTestCollections": false,
+  "parallelizeAssembly": false,
+  "diagnosticMessages": false,
+  "longRunningTestSeconds": 300
+}

@@ -44,6 +44,9 @@
     <Project Path="tests/HIS.Portal.Tests.State/HIS.Portal.Tests.State.csproj">
       <Platform Project="x64" />
     </Project>
+    <Project Path="tests/HIS.Portal.Tests.Runtime/HIS.Portal.Tests.Runtime.csproj">
+      <Platform Project="x64" />
+    </Project>
     <Project Path="tests/HIS.Portal.TestDriver/HIS.Portal.TestDriver.csproj">
       <Platform Project="x64" />
     </Project>

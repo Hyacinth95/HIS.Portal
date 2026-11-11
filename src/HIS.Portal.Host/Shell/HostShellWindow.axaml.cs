@@ -14,11 +14,12 @@ using HIS.Portal.Host.Bootstrap;
 using HIS.Portal.Host.Diagnostics;
 using HIS.Portal.Host.Infrastructure;
 using HIS.Portal.Host.Navigation;
+using HIS.Portal.Host.Plugins;
 using HIS.Portal.SDK.Routing;
 
 namespace HIS.Portal.Host.Shell;
 
-public partial class HostShellWindow : Window
+public partial class HostShellWindow : Window, IPluginViewHost
 {
     private readonly HostBootstrapper _host;
     private readonly HostDiagnostics _diagnostics;
@@ -74,6 +75,7 @@ public partial class HostShellWindow : Window
         _tabs.PageReleasing += OnPageReleasing;
         _tabs.PageClosed += OnPageClosed;
         _tabs.ActiveChanged += OnActiveChanged;
+        _tabs.PageFailure += OnPageFailure;
 
         BusinessTabs.TabItemsSource = _tabs.Documents;
         BusinessTabs.SelectionChanged += OnTabSelectionChanged;
@@ -148,6 +150,33 @@ public partial class HostShellWindow : Window
     public string BreadcrumbText => $"{_viewModel.BreadcrumbSection} / {_viewModel.BreadcrumbDetail}";
 
     public Control? GetMountedView(PageKey key) => PageHost.GetView(key);
+
+    /// <summary>Registers the plugin view before the tab manager raises PageOpened.</summary>
+    public void PreparePluginView(IHostPage page, Control view)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(view);
+        if (_views.ContainsKey(page))
+            throw new InvalidOperationException($"A view for '{page.Key}' is already registered.");
+        _views[page] = view;
+    }
+
+    /// <summary>Removes and disposes a plugin view that was registered but never mounted.</summary>
+    public void AbandonPluginView(IHostPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        if (!_views.Remove(page, out var view))
+            return;
+
+        try
+        {
+            (view as IDisposable)?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record("view", $"Abandoning plugin view failed: {ex.GetBaseException().Message}");
+        }
+    }
 
     public HostDiagnostics Diagnostics => _diagnostics;
 
@@ -284,6 +313,7 @@ public partial class HostShellWindow : Window
         _tabs.PageReleasing -= OnPageReleasing;
         _tabs.PageClosed -= OnPageClosed;
         _tabs.ActiveChanged -= OnActiveChanged;
+        _tabs.PageFailure -= OnPageFailure;
         BusinessTabs.SelectionChanged -= OnTabSelectionChanged;
         BusinessTabs.TabCloseRequested -= OnTabCloseRequested;
         BusinessTabs.TabDragStarting -= OnTabDragStarting;
@@ -356,7 +386,7 @@ public partial class HostShellWindow : Window
         if (!_views.TryGetValue(e.Page, out var view))
         {
             _diagnostics.RecordPageOpenFailure(e.Page.Key.ToString(), "No view was registered for the page.");
-            return;
+            throw new InvalidOperationException($"No view was registered for page '{e.Page.Key}'.");
         }
 
         PageHost.Add(e.Page, view);
@@ -366,16 +396,46 @@ public partial class HostShellWindow : Window
 
     private void OnPageReleasing(object? sender, HostPageEventArgs e)
     {
-        PageHost.Remove(e.Page);
-        _views.Remove(e.Page);
-        UpdateShell();
+        try
+        {
+            PageHost.Remove(e.Page);
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record("page", $"Removing mounted view failed: {ex.GetBaseException().Message}");
+        }
+        finally
+        {
+            _views.Remove(e.Page);
+        }
+
+        TryUpdateShell();
     }
 
     private void OnPageClosed(object? sender, HostPageEventArgs e)
     {
         _diagnostics.RecordPageClosed(e.Page.Key.ToString());
         _diagnostics.RecordPageReleased(e.Page.Key.ToString());
-        UpdateShell();
+        TryUpdateShell();
+    }
+
+    private void OnPageFailure(object? sender, HostPageFailureEventArgs e)
+    {
+        _diagnostics.Record(
+            "page",
+            $"Page cleanup failure ({e.Phase}) for '{e.Page.Key}': {e.Exception.Message}");
+    }
+
+    private void TryUpdateShell()
+    {
+        try
+        {
+            UpdateShell();
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record("page", $"Shell update after page cleanup failed: {ex.GetBaseException().Message}");
+        }
     }
 
     private void OnActiveChanged(object? sender, EventArgs e)
@@ -446,6 +506,19 @@ public partial class HostShellWindow : Window
         }
 
         _shutdownApproved = true;
+
+        if (_host.PluginRuntime is { } pluginRuntime)
+        {
+            try
+            {
+                await pluginRuntime.StopAllAsync().ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                _diagnostics.Record("exit", $"Plugin stop/unload failed: {ex.GetBaseException().Message}");
+            }
+        }
+
         Close();
     }
 

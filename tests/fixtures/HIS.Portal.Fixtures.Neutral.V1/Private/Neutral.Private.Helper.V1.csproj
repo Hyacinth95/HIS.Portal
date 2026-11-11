@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A private plugin dependency with the same assembly name in both fixture versions. The two copies
+    have different content and identical assembly identity, so the only way a host can tell them
+    apart is the per-version collectible load context. It is a test fixture, not part of the host.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Neutral.Private.Helper</AssemblyName>
+    <RootNamespace>Neutral.Private.Helper</RootNamespace>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+</Project>

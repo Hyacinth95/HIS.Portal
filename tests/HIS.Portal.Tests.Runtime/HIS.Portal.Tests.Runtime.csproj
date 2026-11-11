@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    S3 runtime/host integration tests (P2-050..P2-053). Registered by the integrator in HIS.Portal.slnx.
+    They reference the real Host shell, Runtime, Updater, State, Packaging and the test packaging tool;
+    the neutral fixtures are built and packed separately and are never referenced by this assembly.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>HIS.Portal.Tests.Runtime</RootNamespace>
+    <AssemblyName>HIS.Portal.Tests.Runtime</AssemblyName>
+    <NoWarn>$(NoWarn);CS0067;CA1416;AVLN3001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Avalonia" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="xunit.runner.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HIS.Portal.SDK\HIS.Portal.SDK.csproj" />
+    <ProjectReference Include="..\..\src\HIS.Portal.SDK.Packaging\HIS.Portal.SDK.Packaging.csproj" />
+    <ProjectReference Include="..\..\src\HIS.Portal.UI.Avalonia\HIS.Portal.UI.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\HIS.Portal.State\HIS.Portal.State.csproj" />
+    <ProjectReference Include="..\..\src\HIS.Portal.Packaging\HIS.Portal.Packaging.csproj" />
+    <ProjectReference Include="..\..\src\HIS.Portal.Updater\HIS.Portal.Updater.csproj" />
+    <ProjectReference Include="..\..\src\HIS.Portal.Runtime\HIS.Portal.Runtime.csproj" />
+    <ProjectReference Include="..\..\src\HIS.Portal.Host\HIS.Portal.Host.csproj" />
+    <ProjectReference Include="..\..\tools\HIS.Portal.PackageTool\HIS.Portal.PackageTool.csproj" />
+  </ItemGroup>
+
+</Project>

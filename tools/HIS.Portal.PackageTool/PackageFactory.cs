@@ -128,10 +128,39 @@ public static class PackageFactory
         string version = "1.0.0")
     {
         Directory.CreateDirectory(workDirectory);
-        var manifestPath = Path.Combine(workDirectory, $"manifest-{Guid.NewGuid():N}.json");
         var assemblyPath = Path.Combine(workDirectory, $"payload-{Guid.NewGuid():N}.bin");
-        File.WriteAllText(manifestPath, manifestJson);
         File.WriteAllBytes(assemblyPath, assemblyBytes);
+        try
+        {
+            return CreatePackageFromFiles(
+                workDirectory,
+                manifestJson,
+                [(assemblyPath, assemblyEntry)],
+                id,
+                version);
+        }
+        finally
+        {
+            TryDelete(assemblyPath);
+        }
+    }
+
+    /// <summary>
+    /// Creates a real nupkg from explicit source files. S3 fixtures use it for multi-DLL payloads
+    /// (entry assembly + a private same-name dependency). Only the test packaging tool is extended;
+    /// the production verifier is unchanged.
+    /// </summary>
+    public static byte[] CreatePackageFromFiles(
+        string workDirectory,
+        string manifestJson,
+        IReadOnlyList<(string SourcePath, string TargetPath)> files,
+        string id = DefaultPluginId,
+        string version = "1.0.0")
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        Directory.CreateDirectory(workDirectory);
+        var manifestPath = Path.Combine(workDirectory, $"manifest-{Guid.NewGuid():N}.json");
+        File.WriteAllText(manifestPath, manifestJson);
 
         try
         {
@@ -142,8 +171,13 @@ public static class PackageFactory
                 Description = "HIS.Portal S1 neutral test package (not for production)",
             };
             builder.Authors.Add("S1 Isolation Lab");
-            builder.Files.Add(new PhysicalPackageFile { SourcePath = assemblyPath, TargetPath = assemblyEntry });
             builder.Files.Add(new PhysicalPackageFile { SourcePath = manifestPath, TargetPath = "manifest.json" });
+            foreach (var (sourcePath, targetPath) in files)
+            {
+                if (!File.Exists(sourcePath))
+                    throw new FileNotFoundException($"package payload '{sourcePath}' does not exist", sourcePath);
+                builder.Files.Add(new PhysicalPackageFile { SourcePath = sourcePath, TargetPath = targetPath });
+            }
 
             using var stream = new MemoryStream();
             builder.Save(stream);
@@ -152,7 +186,6 @@ public static class PackageFactory
         finally
         {
             TryDelete(manifestPath);
-            TryDelete(assemblyPath);
         }
     }
 

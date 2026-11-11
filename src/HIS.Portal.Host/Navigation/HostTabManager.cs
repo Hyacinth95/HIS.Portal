@@ -3,10 +3,25 @@ using HIS.Portal.SDK.Routing;
 
 namespace HIS.Portal.Host.Navigation;
 
+public sealed class HostPageFailureEventArgs(IHostPage page, string phase, Exception exception) : EventArgs
+{
+    public IHostPage Page { get; } = page;
+
+    public string Phase { get; } = phase;
+
+    public Exception Exception { get; } = exception.GetBaseException();
+}
+
 /// <summary>
 /// Owns the open-page list. Behaviour mirrors the accepted M1 manager but is generalized to
 /// <see cref="IHostPage"/>: same-key open activates the existing page, closing is guarded by
 /// CanClose and unsaved-change decisions, and release is idempotent.
+///
+/// Opening is a small transaction: the page is published and mounted, then activated. If mount or
+/// first activation fails, <see cref="OpenAsync"/> atomically withdraws the page without asking the
+/// user's normal close permission, restores the previous active page, removes the view and releases
+/// the page exactly once. Cleanup errors are reported through <see cref="PageFailure"/> but never
+/// leave the document list/view registry inconsistent.
 /// </summary>
 public sealed class HostTabManager
 {
@@ -65,6 +80,9 @@ public sealed class HostTabManager
 
     public event EventHandler<HostPageEventArgs>? PageClosed;
 
+    /// <summary>Cleanup/view/release failures; the host structure is already made consistent.</summary>
+    public event EventHandler<HostPageFailureEventArgs>? PageFailure;
+
     public IHostPage? Find(PageKey key) =>
         _documents.FirstOrDefault(page => page.Key == key);
 
@@ -91,10 +109,20 @@ public sealed class HostTabManager
             if (_closing.Contains(page.Key))
                 return HostPageOpenResult.Busy;
 
+            var previousActive = _active;
             _documents.Add(page);
-            PageOpened?.Invoke(this, new HostPageEventArgs(page));
-            await SetActiveCoreAsync(page, ct).ConfigureAwait(true);
-            return HostPageOpenResult.Opened;
+            try
+            {
+                PageOpened?.Invoke(this, new HostPageEventArgs(page));
+                await SetActiveCoreAsync(page, ct).ConfigureAwait(true);
+                return HostPageOpenResult.Opened;
+            }
+            catch (Exception ex)
+            {
+                RaiseFailure(page, "open", ex);
+                await RollbackOpenCoreAsync(page, previousActive).ConfigureAwait(true);
+                throw;
+            }
         }
         finally
         {
@@ -138,9 +166,35 @@ public sealed class HostTabManager
     }
 
     /// <summary>
+    /// Explicitly withdraws a page that failed during open, without consulting CanClose or the user's
+    /// normal close prompt. Used by the open transaction and by callers that need to retry cleanup.
+    /// </summary>
+    public async Task<bool> RollbackOpenAsync(IHostPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(true);
+        try
+        {
+            if (!_documents.Contains(page))
+                return false;
+
+            var index = _documents.IndexOf(page);
+            var fallback = _active is not null && !ReferenceEquals(_active, page) && _documents.Contains(_active)
+                ? _active
+                : FindNextForActivationExcluding(page, index);
+            await RollbackOpenCoreAsync(page, fallback).ConfigureAwait(true);
+            return true;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
     /// Closes a page. A page with unsaved changes asks <see cref="ClosePrompt"/> unless a
     /// deterministic decision is supplied. Cancellation and save failure leave the page open
-    /// and keep its state.
+    /// and keep its state. A page release failure is recorded but the host still removes the page.
     /// </summary>
     public async Task<bool> TryCloseAsync(
         IHostPage page,
@@ -200,22 +254,38 @@ public sealed class HostTabManager
                 var originalIndex = _documents.IndexOf(page);
 
                 if (wasActive)
-                    await page.OnDeactivatedAsync(ct).ConfigureAwait(true);
+                {
+                    try
+                    {
+                        await page.OnDeactivatedAsync(ct).ConfigureAwait(true);
+                    }
+                    catch (Exception ex)
+                    {
+                        RaiseFailure(page, "deactivate", ex);
+                    }
+                }
 
-                PageReleasing?.Invoke(this, new HostPageEventArgs(page));
+                RaiseReleasing(page);
                 _documents.Remove(page);
-                await page.ReleaseAsync(ct).ConfigureAwait(true);
-                PageClosed?.Invoke(this, new HostPageEventArgs(page));
+                try
+                {
+                    await page.ReleaseAsync(ct).ConfigureAwait(true);
+                }
+                catch (Exception ex)
+                {
+                    RaiseFailure(page, "release", ex);
+                }
+
+                RaiseClosed(page);
 
                 if (wasActive)
                 {
                     var next = FindNextForActivation(originalIndex);
-                    await SetActiveCoreAsync(next, ct, deactivatePrevious: false).ConfigureAwait(true);
+                    await ActivateAfterRemovalAsync(next).ConfigureAwait(true);
                 }
                 else if (_active is null && _documents.Count > 0)
                 {
-                    var next = FindNextForActivation(0);
-                    await SetActiveCoreAsync(next, ct, deactivatePrevious: false).ConfigureAwait(true);
+                    await ActivateAfterRemovalAsync(FindNextForActivation(0)).ConfigureAwait(true);
                 }
 
                 return true;
@@ -234,6 +304,7 @@ public sealed class HostTabManager
     /// <summary>
     /// Releases every remaining document for a confirmed exit. The caller must already have
     /// collected and applied all dirty-page decisions. Non-closable shell pages are released too.
+    /// A single release/event failure is recorded and does not stop the remaining pages.
     /// </summary>
     public async Task<IReadOnlyList<IHostPage>> ReleaseAllAsync(CancellationToken ct = default)
     {
@@ -242,24 +313,112 @@ public sealed class HostTabManager
         {
             var pages = _documents.ToArray();
             if (_active is not null)
-                await _active.OnDeactivatedAsync(ct).ConfigureAwait(true);
+            {
+                try
+                {
+                    await _active.OnDeactivatedAsync(ct).ConfigureAwait(true);
+                }
+                catch (Exception ex)
+                {
+                    RaiseFailure(_active, "deactivate-exit", ex);
+                }
+            }
 
             foreach (var page in pages)
             {
-                PageReleasing?.Invoke(this, new HostPageEventArgs(page));
+                RaiseReleasing(page);
                 _documents.Remove(page);
-                await page.ReleaseAsync(ct).ConfigureAwait(true);
-                PageClosed?.Invoke(this, new HostPageEventArgs(page));
+                try
+                {
+                    await page.ReleaseAsync(ct).ConfigureAwait(true);
+                }
+                catch (Exception ex)
+                {
+                    RaiseFailure(page, "release-exit", ex);
+                }
+
+                RaiseClosed(page);
             }
 
             _active = null;
-            ActiveChanged?.Invoke(this, EventArgs.Empty);
+            RaiseActiveChanged();
             return pages;
         }
         finally
         {
             _gate.Release();
         }
+    }
+
+    private async ValueTask RollbackOpenCoreAsync(IHostPage page, IHostPage? fallbackActive)
+    {
+        var wasActive = ReferenceEquals(_active, page);
+        var index = _documents.IndexOf(page);
+        RaiseReleasing(page);
+        _documents.Remove(page);
+        try
+        {
+            await page.ReleaseAsync(CancellationToken.None).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            RaiseFailure(page, "release-rollback", ex);
+        }
+
+        RaiseClosed(page);
+
+        if (wasActive)
+        {
+            var fallback = fallbackActive is not null && _documents.Contains(fallbackActive)
+                ? fallbackActive
+                : FindNextForActivation(Math.Min(index, Math.Max(0, _documents.Count - 1)));
+            _active = null;
+            await ActivateAfterRemovalAsync(fallback).ConfigureAwait(true);
+        }
+        else if (_active is null && _documents.Count > 0)
+        {
+            await ActivateAfterRemovalAsync(FindNextForActivation(0)).ConfigureAwait(true);
+        }
+    }
+
+    private async ValueTask ActivateAfterRemovalAsync(IHostPage? page)
+    {
+        if (page is null || !_documents.Contains(page))
+        {
+            _active = null;
+            RaiseActiveChanged();
+            return;
+        }
+
+        try
+        {
+            await SetActiveCoreAsync(page, CancellationToken.None, deactivatePrevious: false).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            RaiseFailure(page, "activate-rollback", ex);
+            _active = page;
+            RaiseActiveChanged();
+        }
+    }
+
+    private IHostPage? FindNextForActivationExcluding(IHostPage page, int index)
+    {
+        for (var candidateIndex = index; candidateIndex < _documents.Count; candidateIndex++)
+        {
+            var candidate = _documents[candidateIndex];
+            if (!ReferenceEquals(candidate, page) && !_closing.Contains(candidate.Key))
+                return candidate;
+        }
+
+        for (var candidateIndex = index - 1; candidateIndex >= 0; candidateIndex--)
+        {
+            var candidate = _documents[candidateIndex];
+            if (!ReferenceEquals(candidate, page) && !_closing.Contains(candidate.Key))
+                return candidate;
+        }
+
+        return null;
     }
 
     private IHostPage? FindNextForActivation(int removedIndex)
@@ -300,7 +459,7 @@ public sealed class HostTabManager
         if (page is not null)
             await page.OnActivatedAsync(ct).ConfigureAwait(true);
 
-        ActiveChanged?.Invoke(this, EventArgs.Empty);
+        RaiseActiveChanged();
     }
 
     private async Task RemoveClosingAsync(PageKey key)
@@ -315,4 +474,44 @@ public sealed class HostTabManager
             _gate.Release();
         }
     }
+
+    private void RaiseReleasing(IHostPage page)
+    {
+        try
+        {
+            PageReleasing?.Invoke(this, new HostPageEventArgs(page));
+        }
+        catch (Exception ex)
+        {
+            RaiseFailure(page, "page-releasing-event", ex);
+        }
+    }
+
+    private void RaiseClosed(IHostPage page)
+    {
+        try
+        {
+            PageClosed?.Invoke(this, new HostPageEventArgs(page));
+        }
+        catch (Exception ex)
+        {
+            RaiseFailure(page, "page-closed-event", ex);
+        }
+    }
+
+    private void RaiseActiveChanged()
+    {
+        try
+        {
+            ActiveChanged?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception ex)
+        {
+            if (_active is not null)
+                RaiseFailure(_active, "active-changed-event", ex);
+        }
+    }
+
+    private void RaiseFailure(IHostPage page, string phase, Exception exception) =>
+        PageFailure?.Invoke(this, new HostPageFailureEventArgs(page, phase, exception));
 }
