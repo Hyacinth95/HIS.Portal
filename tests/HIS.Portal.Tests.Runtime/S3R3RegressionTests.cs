@@ -30,7 +30,7 @@ public sealed class S3R3RegressionTests
             UnloadGcAttempts = 80,
             TransitionTimeout = TimeSpan.FromMilliseconds(300),
         };
-        var runtime = new PluginRuntime(committed.CreateProvider(), options: options);
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider(), options: options);
         try
         {
             Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
@@ -79,7 +79,7 @@ public sealed class S3R3RegressionTests
     {
         var lab = await S3Lab.GetAsync();
         var committed = await lab.SeedAsync("r3-repeat-pending", lab.V1Package);
-        var runtime = new PluginRuntime(committed.CreateProvider());
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider());
         try
         {
             Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
@@ -118,7 +118,7 @@ public sealed class S3R3RegressionTests
     {
         var lab = await S3Lab.GetAsync();
         var committed = await lab.SeedAsync("r3-collected-pending", lab.V1Package);
-        var runtime = new PluginRuntime(committed.CreateProvider());
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider());
         try
         {
             Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
@@ -147,7 +147,7 @@ public sealed class S3R3RegressionTests
     {
         var lab = await S3Lab.GetAsync();
         var committed = await lab.SeedAsync("r3-pending-versions", lab.V1Package);
-        var runtime = new PluginRuntime(committed.CreateProvider());
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider());
         try
         {
             Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);

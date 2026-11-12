@@ -24,7 +24,7 @@ public sealed class P2_053_UnloadDiagnosticsTests
         using var journal = lab.UseJournal(committed.JournalDirectory);
 
         var diagnostics = new PluginRuntimeDiagnostics();
-        var runtime = new PluginRuntime(committed.CreateProvider(), diagnostics);
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider(), diagnostics);
         Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
 
         var instance = diagnostics.Instances.Single();
@@ -65,7 +65,7 @@ public sealed class P2_053_UnloadDiagnosticsTests
         using var journal = lab.UseJournal(committed.JournalDirectory);
 
         var diagnostics = new PluginRuntimeDiagnostics();
-        var runtime = new PluginRuntime(committed.CreateProvider(), diagnostics);
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider(), diagnostics);
         Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
         Assert.True(runtime.TryGetLoadedPlugin(Neutral, out var loaded));
 
@@ -94,7 +94,7 @@ public sealed class P2_053_UnloadDiagnosticsTests
         using var journal = lab.UseJournal(committed.JournalDirectory);
 
         var diagnostics = new PluginRuntimeDiagnostics();
-        await using var runtime = new PluginRuntime(committed.CreateProvider(), diagnostics);
+        await using var runtime = S3Lab.NewRuntime(committed.CreateProvider(), diagnostics);
         Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
         var hold = await runtime.AcquirePageHoldAsync(Neutral);
 
@@ -116,7 +116,7 @@ public sealed class P2_053_UnloadDiagnosticsTests
         using var journal = lab.UseJournal(committed.JournalDirectory);
 
         var diagnostics = new PluginRuntimeDiagnostics();
-        await using var runtime = new PluginRuntime(committed.CreateProvider(), diagnostics);
+        await using var runtime = S3Lab.NewRuntime(committed.CreateProvider(), diagnostics);
         Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
 
         var assemblyZip = ZipFile.OpenRead(committed.PackagePath);

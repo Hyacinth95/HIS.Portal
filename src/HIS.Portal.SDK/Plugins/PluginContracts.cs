@@ -1,3 +1,4 @@
+using HIS.Portal.SDK.Capabilities;
 using HIS.Portal.SDK.Routing;
 using HIS.Portal.SDK.Sessions;
 
@@ -45,6 +46,16 @@ public interface IPluginContext
     string Version { get; }
 
     ISessionContext Session { get; }
+
+    /// <summary>
+    /// Capability proxy bound to this exact instance and session. The runtime rejects a stale or
+    /// disposed handle instead of authorizing with an old identity; the plugin cannot reach the
+    /// authorization service itself.
+    /// </summary>
+    ICapabilityPort Capabilities { get; }
+
+    /// <summary>Navigation goes through the host gate; a plugin cannot mount a page directly.</summary>
+    INavigationPort Navigation { get; }
 }
 
 /// <summary>Restricted trial context: no formal permissions, no routing, no storage writes.</summary>

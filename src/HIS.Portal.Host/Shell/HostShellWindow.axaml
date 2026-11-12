@@ -809,6 +809,45 @@
               </StackPanel>
             </ScrollViewer>
           </Border>
+
+          <!--  S4 session freeze/seal mask: opaque, hit-testable, focus-trapping; no page content is reachable  -->
+          <Border
+              x:Name="SessionMask"
+              Background="#F4F7FB"
+              BorderBrush="#E3E8EF"
+              BorderThickness="1"
+              CornerRadius="9"
+              Focusable="True"
+              IsVisible="False"
+              IsTabStop="True"
+              ZIndex="40"
+              AutomationProperties.AutomationId="SessionMask"
+              AutomationProperties.Name="会话已冻结，页面受保护">
+            <StackPanel
+                MaxWidth="520"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Spacing="10">
+              <Border Width="46" Height="46" HorizontalAlignment="Center" Background="#FFF4E5" CornerRadius="23">
+                <PathIcon Width="22" Height="22" Data="{StaticResource IconShield}" Foreground="#B54708" />
+              </Border>
+              <TextBlock
+                  x:Name="SessionMaskTitle"
+                  HorizontalAlignment="Center"
+                  FontSize="17"
+                  FontWeight="SemiBold"
+                  Foreground="#1D2939"
+                  Text="会话已锁定" />
+              <TextBlock
+                  x:Name="SessionMaskDetail"
+                  HorizontalAlignment="Center"
+                  FontSize="11"
+                  Foreground="#475467"
+                  Text="受保护内容已隐藏。请重新登录后继续；未保存的草稿会保留。"
+                  TextAlignment="Center"
+                  TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
         </Grid>
       </Grid>
     </Grid>

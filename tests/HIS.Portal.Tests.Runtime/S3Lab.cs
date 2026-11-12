@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using HIS.Portal.PackageTool;
 using HIS.Portal.Packaging;
 using HIS.Portal.Packaging.Trust;
+using HIS.Portal.Runtime.Diagnostics;
+using HIS.Portal.Runtime.Lifecycle;
 using HIS.Portal.SDK.Packaging;
 using HIS.Portal.SDK.Routing;
 using HIS.Portal.State;
@@ -313,10 +315,23 @@ public sealed class S3Lab
     }
 
     /// <summary>Builds an additional signed neutral package for a second plugin id (isolation tests).</summary>
-    public async Task<byte[]> BuildPackageForPluginAsync(string pluginId, string version)
+    public async Task<byte[]> BuildPackageForPluginAsync(
+        string pluginId,
+        string version,
+        IReadOnlyList<string>? capabilities = null,
+        bool acceptsExternalOpen = false)
     {
         var fixtures = await NeutralFixtureBuilder.EnsureAsync().ConfigureAwait(false);
-        return await BuildPackageAsync(fixtures.V1Entry, fixtures.V1Private, V1Assembly, V1Type, pluginId, version, Pki).ConfigureAwait(false);
+        return await BuildPackageAsync(
+            fixtures.V1Entry,
+            fixtures.V1Private,
+            V1Assembly,
+            V1Type,
+            pluginId,
+            version,
+            Pki,
+            capabilities: capabilities,
+            acceptsExternalOpen: acceptsExternalOpen).ConfigureAwait(false);
     }
 
     public PackageVerifier CreateVerifier(
@@ -332,6 +347,44 @@ public sealed class S3Lab
             policy ?? Policy,
             host: HostCompatibility.S1TestHost);
     }
+
+    /// <summary>
+    /// Creates the neutral S4 session used by the S3 regression harness. S3 pages are only admitted
+    /// while an authenticated, unlocked session exists; the S3 tests are layered on that S4 rule
+    /// instead of disabling it.
+    /// </summary>
+    public static HIS.Portal.Runtime.Sessions.RuntimeSessionManager CreateTestSessionManager()
+    {
+        var sessions = new HIS.Portal.Runtime.Sessions.RuntimeSessionManager();
+        sessions.Begin(new HIS.Portal.Runtime.Sessions.SessionPrincipal
+        {
+            SubjectId = "subject-neutral-regression",
+            OrganizationId = "org-neutral",
+            DepartmentId = "dept-neutral",
+            DisplayName = "中性测试用户",
+            JobTitles = ["neutral.tester"],
+            ApprovedScopes = new HashSet<string>(StringComparer.Ordinal)
+            {
+                "sample.neutral.open",
+                "sample.other.open",
+                "notifications.publish",
+                "events.publish",
+            },
+            PolicyVersion = "neutral-policy-v1",
+        });
+        return sessions;
+    }
+
+    /// <summary>Runtime factory that seeds the neutral regression session.</summary>
+    public static PluginRuntime NewRuntime(
+        IVerifiedLoadMaterialProvider provider,
+        PluginRuntimeDiagnostics? diagnostics = null,
+        PluginRuntimeOptions? options = null,
+        bool autoStopOnLastPageRelease = true)
+        => new(provider, diagnostics, options, CreateTestSessionManager())
+        {
+            AutoStopOnLastPageRelease = autoStopOnLastPageRelease,
+        };
 
     private static async Task<S3Lab> CreateAsync()
     {
@@ -368,7 +421,9 @@ public sealed class S3Lab
         string pluginId,
         string version,
         TestPki pki,
-        System.Security.Cryptography.X509Certificates.X509Certificate2? signer = null)
+        System.Security.Cryptography.X509Certificates.X509Certificate2? signer = null,
+        IReadOnlyList<string>? capabilities = null,
+        bool acceptsExternalOpen = false)
     {
         var entryRelative = $"lib/net10.0/{assemblyName}.dll";
         var manifest = PackageFactory.ManifestJson(
@@ -376,9 +431,10 @@ public sealed class S3Lab
             version: version,
             assembly: entryRelative,
             type: entryType,
-            capabilities: [],
+            capabilities: capabilities ?? [],
             routes: [("main", "中性插件测试", "singleton", null)],
-            displayName: "中性插件测试");
+            displayName: "中性插件测试",
+            acceptsExternalOpen: acceptsExternalOpen);
         var work = Path.Combine(pki.Directory, "pack-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(work);
         var package = PackageFactory.CreatePackageFromFiles(

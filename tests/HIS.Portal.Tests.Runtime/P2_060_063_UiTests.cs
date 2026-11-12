@@ -1,0 +1,259 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using HIS.Portal.Host.Routing;
+using HIS.Portal.SDK.Routing;
+using Xunit;
+
+namespace HIS.Portal.Tests.Runtime;
+
+/// <summary>
+/// Avalonia allows one application lifetime per process, so the S4 UI evidence shares one real
+/// window across its cases. The full non-UI regression runs in a separate invocation; this class is
+/// executed with an explicit filter.
+/// </summary>
+public sealed class S4UiFixture : IAsyncLifetime
+{
+    public S4UiSession Session { get; private set; } = null!;
+
+    public async Task InitializeAsync()
+    {
+        Session = await S4UiSession.StartAsync("s4-ui-shared");
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (Session is not null)
+            await Session.DisposeAsync();
+    }
+
+    /// <summary>Returns the shared window to a clean, authenticated, mask-free state.</summary>
+    public async Task ResetAsync()
+    {
+        await Session.RunOnUiAsync(async () =>
+        {
+            await Session.Bootstrapper.Tabs.ReleaseAllAsync();
+            foreach (var page in Session.Bootstrapper.Tabs.SealedPages())
+                await Session.Bootstrapper.Tabs.ReleaseForAbandonAsync(page);
+            foreach (var pluginId in new[] { S3Lab.PluginId, S3Lab.OtherPluginId })
+            {
+                Session.Composition.Leases.OpenGate(pluginId, "fixture-reset");
+                Session.Composition.Leases.OpenGate(pluginId, "r3-ui-permission");
+            }
+
+            if (!Session.Composition.Sessions.IsInteractive)
+            {
+                Session.Composition.Sessions.SignOut("fixture-reset");
+                Session.Composition.Sessions.Begin(S4Harness.NeutralPrincipal());
+            }
+        });
+        await Task.Delay(150);
+    }
+}
+
+/// <summary>
+/// P2-060/P2-063 real Windows/Avalonia evidence: the route gate is the only open path, the session
+/// mask really covers protected content (Avalonia hit-testing), blocks shell keyboard shortcuts and
+/// tab activation, and sealing hides another identity's tabs while retaining the mounted view.
+/// </summary>
+public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
+{
+    private static readonly PageKey Main = PageKey.Create(S3Lab.PluginId, "main");
+    private readonly S4UiFixture _fixture;
+
+    public P2_060_063_UiTests(S4UiFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
+    private S4UiSession Ui => _fixture.Session;
+
+    [Fact]
+    public async Task S4_UI_OpenThroughGate_DuplicateActivates_RejectedNavigationMountsNothing()
+    {
+        await _fixture.ResetAsync();
+
+        var opened = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(NavigationEntryKind.Menu, Main));
+        Assert.True(opened.Succeeded, opened.ReasonCode + ": " + opened.Detail);
+        Assert.Equal(1, Ui.Window.TabCount);
+        Assert.Equal(1, Ui.Window.PageHostViewCount);
+
+        var duplicate = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(NavigationEntryKind.Search, Main));
+        Assert.Equal(NavigationResult.Activated, duplicate.Result);
+        Assert.Equal(1, Ui.Window.TabCount);
+        Assert.Equal(1, Ui.Window.PageHostViewCount);
+
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Composition.Sessions.Expire();
+            return Task.CompletedTask;
+        });
+        await Task.Delay(300);
+
+        var tabs = Ui.Window.TabCount;
+        var views = Ui.Window.PageHostViewCount;
+        var rejected = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(
+            NavigationEntryKind.DeepLink,
+            PageKey.Create(S3Lab.PluginId, "main", "other")));
+        Assert.False(rejected.Succeeded);
+        Assert.Equal(tabs, Ui.Window.TabCount);
+        Assert.Equal(views, Ui.Window.PageHostViewCount);
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+    }
+
+    [Fact]
+    public async Task S4_UI_SessionMask_CoversContentAndBlocksKeyboardAndTabActivation()
+    {
+        await _fixture.ResetAsync();
+        var opened = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(NavigationEntryKind.Menu, Main));
+        Assert.True(opened.Succeeded, opened.ReasonCode);
+
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Composition.Sessions.Expire();
+            return Task.CompletedTask;
+        });
+        await Task.Delay(300);
+
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+        Assert.Equal(1, Ui.Window.TabCount);
+        Assert.Equal(1, Ui.Window.PageHostViewCount);
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.IsShellInteractionEnabled)));
+
+        var hit = await Ui.RunOnUiAsync(() =>
+        {
+            var view = Ui.Window.GetMountedView(Main);
+            Assert.NotNull(view);
+            var center = view!.TranslatePoint(new Point(view.Bounds.Width / 2, view.Bounds.Height / 2), Ui.Window);
+            Assert.NotNull(center);
+            var target = Ui.Window.InputHitTest(center!.Value) as Visual;
+            Assert.NotNull(target);
+            var covered = target!.GetSelfAndVisualAncestors().Any(visual =>
+                string.Equals(visual.Name, "SessionMask", StringComparison.Ordinal));
+            return Task.FromResult(covered);
+        });
+        Assert.True(hit, "the protected page content was reachable through hit-testing");
+        Assert.NotNull(await Ui.CaptureAsync("p2-060-session-mask"));
+
+        var tabCountBefore = Ui.Window.TabCount;
+        var handled = await Ui.RunOnUiAsync(() =>
+        {
+            var args = new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent,
+                Key = Key.W,
+                KeyModifiers = KeyModifiers.Control,
+            };
+            Ui.Window.RaiseEvent(args);
+            return Task.FromResult(args.Handled);
+        });
+        Assert.True(handled);
+        Assert.Equal(tabCountBefore, Ui.Window.TabCount);
+
+        var activation = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(NavigationEntryKind.TabSelection, Main));
+        Assert.False(activation.Succeeded);
+        Assert.Equal(tabCountBefore, Ui.Window.TabCount);
+    }
+
+    [Fact]
+    public async Task S4_UI_SealingForAnotherIdentity_HidesTabsAndRetainsTheMountedView_ThenRestores()
+    {
+        await _fixture.ResetAsync();
+        var opened = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(NavigationEntryKind.Menu, Main));
+        Assert.True(opened.Succeeded, opened.ReasonCode);
+        Assert.Equal(1, Ui.Window.TabCount);
+
+        var original = Ui.Composition.Sessions.Current.Principal!;
+        var other = S4Harness.NeutralPrincipal() with
+        {
+            SubjectId = "subject-neutral-002",
+            DisplayName = "另一个身份",
+        };
+
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Composition.Sessions.Expire();
+            return Task.CompletedTask;
+        });
+        await Task.Delay(250);
+
+        await Ui.RunOnUiAsync(() =>
+        {
+            Assert.True(Ui.Composition.Sessions.Seal());
+            Ui.Composition.Sessions.Begin(other);
+            return Task.CompletedTask;
+        });
+        await Task.Delay(400);
+
+        Assert.Equal(0, Ui.Window.TabCount);
+        Assert.Equal(1, Ui.Window.PageHostViewCount);
+        Assert.Equal(0, await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.VisiblePageHostViewCount)));
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+        Assert.NotNull(await Ui.CaptureAsync("p2-060-sealed-other-identity"));
+
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Composition.Sessions.SignOut("switch-back");
+            Ui.Composition.Sessions.Begin(original);
+            return Task.CompletedTask;
+        });
+        await Task.Delay(400);
+
+        Assert.Equal(1, Ui.Window.TabCount);
+        Assert.Equal(1, Ui.Window.PageHostViewCount);
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.VisiblePageHostViewCount)) >= 1);
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+    }
+
+    /// <summary>
+    /// R3-02: API, mouse selection, keyboard cycle and close-fallback all take the same activation
+    /// entry. After a permission revocation each one is denied and leaves no active protected view;
+    /// reopening the gate restores legal activation.
+    /// </summary>
+    [Fact]
+    public async Task S4_R3_UI_AllActivationEntries_ReauthorizeAndLeaveNoProtectedView()
+    {
+        await _fixture.ResetAsync();
+        var opened = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(NavigationEntryKind.Menu, Main));
+        Assert.Equal(NavigationResult.Opened, opened.Result);
+        var platform = await Ui.RunOnUiAsync(() => Ui.Window.OpenWorkspaceAsync());
+        Assert.NotNull(platform);
+
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Composition.Leases.CloseGate(S3Lab.PluginId, "r3-ui-permission", "permission-revoked");
+            return Task.CompletedTask;
+        });
+
+        // API entry.
+        Assert.False(await Ui.RunOnUiAsync(() => Ui.Window.ActivatePageAsync(Main)));
+        Assert.NotEqual(Main, await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.ActivePageKey)));
+
+        // Mouse/tab-selection entry (same SelectionChanged handler).
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SelectTab(Main))));
+        await Task.Delay(200);
+        Assert.NotEqual(Main, await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.ActivePageKey)));
+
+        // Keyboard entry: make the platform page active, then cycle to the denied plugin page.
+        Assert.True(await Ui.RunOnUiAsync(() => Ui.Window.ActivatePageAsync(platform.Key)));
+        await Ui.RunOnUiAsync(() => { Ui.Window.CycleTabsForTest(); return Task.CompletedTask; });
+        await Task.Delay(250);
+        Assert.NotEqual(Main, await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.ActivePageKey)));
+
+        // Close-fallback entry: closing the active platform page falls back to the denied plugin page.
+        Assert.True(await Ui.RunOnUiAsync(() => Ui.Window.ActivatePageAsync(platform.Key)));
+        Assert.True(await Ui.RunOnUiAsync(() => Ui.Window.ClosePageAsync(platform)));
+        await Task.Delay(200);
+        Assert.Null(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.ActivePageKey)));
+
+        // Legal activation still works after the gate is reopened.
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Composition.Leases.OpenGate(S3Lab.PluginId, "r3-ui-permission");
+            return Task.CompletedTask;
+        });
+        Assert.True(await Ui.RunOnUiAsync(() => Ui.Window.ActivatePageAsync(Main)));
+        Assert.Equal(Main, await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.ActivePageKey)));
+    }
+}

@@ -54,6 +54,9 @@ public partial class HostShellWindow : Window, IPluginViewHost
     private int _lastSearchDemoCount;
     private int _shutdownPromptCount;
     private string? _activeDemoKey;
+    private Routing.HostNavigationService? _navigation;
+    private Runtime.Sessions.RuntimeSessionManager? _sessionManager;
+    private string? _sealedOwnerDigest;
 
     public HostShellWindow(HostBootstrapper host)
     {
@@ -71,6 +74,7 @@ public partial class HostShellWindow : Window, IPluginViewHost
 
         _tabs.ClosePrompt = PromptCloseAsync;
         _exitCoordinator.ClosePrompt = PromptCloseAsync;
+        _exitCoordinator.MandatoryAudit = AuditSealedDraftAbandonAsync;
         _tabs.PageOpened += OnPageOpened;
         _tabs.PageReleasing += OnPageReleasing;
         _tabs.PageClosed += OnPageClosed;
@@ -94,6 +98,253 @@ public partial class HostShellWindow : Window, IPluginViewHost
         _clockTimer.Tick += (_, _) => UpdateClock();
         UpdateClock();
         UpdateShell();
+        WireSessionComposition();
+    }
+
+    /// <summary>True while the opaque session mask covers the page host and shell interaction is blocked.</summary>
+    public bool SessionMaskVisible => SessionMask.IsVisible;
+
+    public bool SessionProtected => SessionMask.IsVisible;
+
+    /// <summary>True only when the shell chrome/tabs/content can receive input (no modal mask).</summary>
+    public bool IsShellInteractionEnabled => NavHost.IsEnabled && BusinessTabs.IsEnabled && PageHost.IsEnabled;
+
+    public Runtime.Sessions.RuntimeSessionManager? SessionManager => _sessionManager;
+
+    public string? SealedOwnerDigest => _sealedOwnerDigest;
+
+    /// <summary>The single navigation entry used by menu/search/tab/restore/deep-link/plugin requests.</summary>
+    public Task<Routing.HostNavigationOutcome> NavigateAsync(
+        Routing.NavigationEntryKind entry,
+        PageKey key,
+        IReadOnlyDictionary<string, string>? parameters = null,
+        CancellationToken cancellationToken = default)
+        => _navigation is null
+            ? Task.FromResult(new Routing.HostNavigationOutcome(
+                NavigationResult.Denied, "S4_NOT_COMPOSED", "no S4 navigation composition is attached", null))
+            : _navigation.OpenAsync(entry, key, parameters, cancellationToken);
+
+    private void WireSessionComposition()
+    {
+        if (_host.Security is not { } security || _host.PluginRuntime is not { } runtime)
+            return;
+
+        _sessionManager = security.Sessions;
+        _sessionManager.GatesClosing += OnSessionGatesClosing;
+        _sessionManager.Changed += OnSessionChanged;
+        _sessionManager.FreezeRequested += OnSessionFreezeRequested;
+        _sessionManager.Sealed += OnSessionSealed;
+        _sessionManager.Reauthenticated += OnSessionReauthenticated;
+
+        _navigation = new Routing.HostNavigationService(
+            _tabs,
+            this,
+            runtime,
+            _sessionManager,
+            security.Gate,
+            security.Leases,
+            security.Boundary,
+            security.Registry,
+            runtime.Diagnostics,
+            OpenPlatformPageAsync);
+        runtime.AttachNavigation(_navigation);
+        _tabs.FallbackActivator = page => _navigation.ActivateAsync(Routing.NavigationEntryKind.TabSelection, page.Key);
+        _diagnostics.Record("s4", "Host navigation service attached; all route entries use the same gate.");
+    }
+
+    private void OnSessionGatesClosing(object? sender, Runtime.Sessions.SessionGateEventArgs e)
+    {
+        // Gates/state already deny; this only blocks shell chrome before the mask is applied.
+        TryUpdateShell();
+    }
+
+    private long _lastSessionEpoch;
+
+    private bool IsStaleSessionEvent(long eventEpoch) => eventEpoch < Volatile.Read(ref _lastSessionEpoch);
+
+    private void OnSessionChanged(object? sender, SDK.Sessions.SessionChangedEventArgs e)
+    {
+        Dispatcher.UIThread.Post(async () =>
+        {
+            // Events are posted asynchronously; a newer session may already have replaced the one
+            // this event describes. Stale expiry/freeze events must not mask or seal the new session.
+            if (IsStaleSessionEvent(e.Epoch))
+                return;
+
+            if (e.CurrentState == SDK.Sessions.SessionState.Authenticated)
+            {
+                if (e.Epoch < Volatile.Read(ref _lastSessionEpoch))
+                    return;
+                Volatile.Write(ref _lastSessionEpoch, e.Epoch);
+                await RestoreSealedForCurrentIdentityAsync().ConfigureAwait(true);
+                HideSessionMask();
+                UpdateShell();
+                return;
+            }
+
+            if (e.CurrentState == SDK.Sessions.SessionState.None)
+            {
+                if (_sessionManager?.Current.IsInteractive == true)
+                    return;
+                ShowSessionMask("会话已断开", "受保护内容已隐藏。请登录后继续。");
+                return;
+            }
+
+            if (_sessionManager?.Current.IsInteractive == true)
+                return;
+
+            ShowSessionMask(
+                e.CurrentState == SDK.Sessions.SessionState.Locked ? "会话已锁定" : "会话已过期",
+                e.CurrentState == SDK.Sessions.SessionState.Locked
+                    ? "受保护内容已隐藏。解锁后会恢复当前页面；未保存的草稿会保留。"
+                    : "受保护内容已隐藏。请重新登录后继续；未保存的草稿会保留。");
+        });
+    }
+
+    private async Task RestoreSealedForCurrentIdentityAsync()
+    {
+        var principal = _sessionManager?.Current.Principal;
+        if (principal is null || string.IsNullOrWhiteSpace(principal.SubjectDigest))
+            return;
+
+        // Only the exact stable identity may restore; every page is re-authorized against the current
+        // authoritative route/session before it becomes visible again.
+        var candidates = _tabs.SealedPages(principal.SubjectDigest)
+            .Where(page => page is Plugins.PluginHostPageAdapter adapter && adapter.MatchesIdentity(principal))
+            .ToArray();
+        var allowed = new HashSet<IHostPage>();
+        foreach (var page in candidates)
+        {
+            if (_navigation is not null && await _navigation.ReauthorizeAsync(page.Key).ConfigureAwait(true))
+                allowed.Add(page);
+            else
+                _diagnostics.Record("s4", $"Sealed page '{page.Key}' stays sealed: current route authorization denied.");
+        }
+
+        if (allowed.Count > 0)
+        {
+            var restored = await _tabs.RestoreSealedPagesAsync(principal.SubjectDigest, allowed.Contains).ConfigureAwait(true);
+            _diagnostics.Record("s4", $"Restored {restored.Count} sealed page(s) for the re-authenticated identity.");
+        }
+
+        foreach (var page in _tabs.Documents.OfType<Plugins.PluginHostPageAdapter>())
+            page.OnSessionReauthenticated();
+
+        _sealedOwnerDigest = null;
+    }
+
+    private void OnSessionFreezeRequested(object? sender, Runtime.Sessions.SessionGateEventArgs e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (IsStaleSessionEvent(e.Next.Epoch) || _sessionManager?.Current.IsInteractive == true)
+                return;
+
+            foreach (var page in _tabs.Documents.OfType<Plugins.PluginHostPageAdapter>())
+                page.OnSessionInvalidated();
+            ShowSessionMask("会话已冻结", "受保护内容已隐藏。请重新登录；未保存的草稿已标记为保存失败，可显式重试。");
+        });
+    }
+
+    private async void OnSessionSealed(object? sender, Runtime.Sessions.SessionSealedEventArgs e)
+    {
+        try
+        {
+            _sealedOwnerDigest = e.SealedPrincipal.SubjectDigest;
+            var identityFingerprint = e.SealedPrincipal.IdentityFingerprint;
+            var sealedPages = await _tabs.SealPagesAsync(_sealedOwnerDigest).ConfigureAwait(true);
+            foreach (var page in sealedPages)
+            {
+                if (page is Plugins.PluginHostPageAdapter adapter)
+                {
+                    // Seal only the pages that really belong to the sealed identity.
+                    if (string.Equals(adapter.OwnerIdentityFingerprint, identityFingerprint, StringComparison.Ordinal))
+                        adapter.Seal();
+                }
+                else if (page is Navigation.ISealableHostPage sealable)
+                {
+                    sealable.Seal();
+                }
+            }
+
+            ShowSessionMask("已切换身份", "上一身份的标签和草稿已在当前进程中封存，当前身份不可见。使用原身份重新登录后可恢复。");
+            _diagnostics.Record("s4", $"Sealed {sealedPages.Count} page(s) for identity {_sealedOwnerDigest}.");
+            UpdateShell();
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record("s4", "Sealing failed: " + ex.GetBaseException().Message);
+        }
+    }
+
+    private void OnSessionReauthenticated(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(async () =>
+        {
+            try
+            {
+                await RestoreSealedForCurrentIdentityAsync().ConfigureAwait(true);
+                HideSessionMask();
+                UpdateShell();
+            }
+            catch (Exception ex)
+            {
+                _diagnostics.Record("s4", "Restoring sealed pages failed: " + ex.GetBaseException().Message);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Mandatory audit for abandoning a sealed/expired draft. A missing composition, failed write or
+    /// timeout returns false so the exit is cancelled and the draft is kept.
+    /// </summary>
+    private async ValueTask<bool> AuditSealedDraftAbandonAsync(IHostPage page, string reason)
+    {
+        if (_host.Security is not { } security)
+            return false;
+
+        try
+        {
+            var session = security.Sessions.Current;
+            var record = new Runtime.Security.AuditRecord
+            {
+                AuditId = "audit-" + Guid.NewGuid().ToString("N"),
+                TimestampUtc = DateTimeOffset.UtcNow,
+                CorrelationId = Runtime.Security.AuditHash.SafeCorrelation(Guid.NewGuid().ToString("N")),
+                SessionIdHash = Runtime.Sessions.SessionDigest.Of(session.SessionId),
+                UserIdHash = page.OwnerSubjectDigest ?? session.Principal?.SubjectDigest ?? "anonymous",
+                PluginId = page.Key.PluginId.Value,
+                PluginVersion = null,
+                Capability = "session.abandon",
+                Resource = Runtime.Security.AuditHash.OpaqueResource(page.Key.ToString()),
+                Decision = Runtime.Security.S4AuditDecisions.Allow,
+                ReasonCode = reason,
+                ActorType = Runtime.Security.S4AuditActorTypes.User,
+            };
+            var write = await security.Audit.AppendAsync(record, CancellationToken.None).ConfigureAwait(true);
+            return write.Written;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private void ShowSessionMask(string title, string detail)
+    {
+        SessionMaskTitle.Text = title;
+        SessionMaskDetail.Text = detail;
+        SessionMask.IsVisible = true;
+        SessionMask.Focus();
+        SetShellInteractionEnabled(false);
+        _diagnostics.Record("s4", "Session mask shown: " + title);
+    }
+
+    private void HideSessionMask()
+    {
+        SessionMask.IsVisible = false;
+        SetShellInteractionEnabled(!DemoOverlay.IsVisible && !CloseDialogOverlay.IsVisible);
+        _diagnostics.Record("s4", "Session mask hidden.");
     }
 
     public int TabCount => _tabs.Documents.Count;
@@ -188,8 +439,48 @@ public partial class HostShellWindow : Window, IPluginViewHost
 
     public async Task<bool> ActivatePageAsync(PageKey key)
     {
+        if (string.Equals(key.PluginId.Value, "host", StringComparison.Ordinal))
+        {
+            var platform = _tabs.Find(key);
+            return platform is not null && await _tabs.ActivateAsync(platform).ConfigureAwait(true);
+        }
+
+        if (_navigation is null)
+            return false;
+
+        var activated = await _navigation.ActivateAsync(Routing.NavigationEntryKind.TabSelection, key).ConfigureAwait(true);
+        if (!activated)
+            RestoreSelectionToActive();
+        return activated;
+    }
+
+    /// <summary>
+    /// Performs the same tab-selection path as a mouse click on the tab strip. Returns false when the
+    /// page does not exist; the resulting selection event still goes through the activation entry.
+    /// </summary>
+    public bool SelectTab(PageKey key)
+    {
         var page = _tabs.Find(key);
-        return page is not null && await _tabs.ActivateAsync(page).ConfigureAwait(true);
+        if (page is null)
+            return false;
+        BusinessTabs.SelectedItem = page;
+        return true;
+    }
+
+    /// <summary>Runs the same keyboard tab-cycle path used by Ctrl+Tab / Ctrl+Shift+Tab.</summary>
+    public void CycleTabsForTest(bool backwards = false) => CycleTabs(backwards);
+
+    private void RestoreSelectionToActive()
+    {
+        _syncingTabs = true;
+        try
+        {
+            BusinessTabs.SelectedItem = _tabs.Active;
+        }
+        finally
+        {
+            _syncingTabs = false;
+        }
     }
 
     public async Task<IHostPage?> OpenPlatformPageAsync(PageKey key)
@@ -318,6 +609,15 @@ public partial class HostShellWindow : Window, IPluginViewHost
         BusinessTabs.TabCloseRequested -= OnTabCloseRequested;
         BusinessTabs.TabDragStarting -= OnTabDragStarting;
         BusinessTabs.TabDroppedOutside -= OnTabDroppedOutside;
+
+        if (_sessionManager is not null)
+        {
+            _sessionManager.GatesClosing -= OnSessionGatesClosing;
+            _sessionManager.Changed -= OnSessionChanged;
+            _sessionManager.FreezeRequested -= OnSessionFreezeRequested;
+            _sessionManager.Sealed -= OnSessionSealed;
+            _sessionManager.Reauthenticated -= OnSessionReauthenticated;
+        }
     }
 
     private void FitWindowToWorkingArea()
@@ -367,6 +667,17 @@ public partial class HostShellWindow : Window, IPluginViewHost
         var culture = CultureInfo.GetCultureInfo("zh-CN");
         HeaderDateText.Text = now.ToString("M月d日 dddd", culture);
         HeaderClockText.Text = now.ToString("HH:mm:ss", culture);
+
+        // Idle expiry: the 15 s shell tick proactively evaluates the injected clock, so a session past
+        // its ExpiresAt freezes even without a navigation/capability call.
+        try
+        {
+            _sessionManager?.Evaluate();
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Record("s4", "Idle session expiry evaluation failed: " + ex.GetBaseException().Message);
+        }
     }
 
     private async void OnOpenWorkspaceClick(object? sender, RoutedEventArgs e)
@@ -446,16 +757,18 @@ public partial class HostShellWindow : Window, IPluginViewHost
 
     private async void OnTabSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (_syncingTabs || _shutdownInProgress || _shutdownApproved || BusinessTabs.SelectedItem is not IHostPage page)
+        if (_syncingTabs || _shutdownInProgress || _shutdownApproved || SessionMask.IsVisible || BusinessTabs.SelectedItem is not IHostPage page)
             return;
 
         try
         {
-            await _tabs.ActivateAsync(page).ConfigureAwait(true);
+            if (!await ActivatePageAsync(page.Key).ConfigureAwait(true))
+                RestoreSelectionToActive();
         }
         catch (Exception ex)
         {
             _diagnostics.Record("page", $"Activation failed: {ex.GetBaseException().Message}");
+            RestoreSelectionToActive();
         }
     }
 
@@ -585,6 +898,14 @@ public partial class HostShellWindow : Window, IPluginViewHost
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
+        if (SessionMask.IsVisible)
+        {
+            // The mask is a true modal boundary: no shell shortcut, tab switch, close or navigation
+            // may reach the protected content while the session is frozen/sealed.
+            e.Handled = true;
+            return;
+        }
+
         if (CloseDialogOverlay.IsVisible)
         {
             if (e.Key == Key.Escape)
@@ -705,11 +1026,13 @@ public partial class HostShellWindow : Window, IPluginViewHost
 
         try
         {
-            await _tabs.ActivateAsync(_tabs.Documents[index]).ConfigureAwait(true);
+            if (!await ActivatePageAsync(_tabs.Documents[index].Key).ConfigureAwait(true))
+                RestoreSelectionToActive();
         }
         catch (Exception ex)
         {
             _diagnostics.Record("page", $"Keyboard activation failed: {ex.GetBaseException().Message}");
+            RestoreSelectionToActive();
         }
     }
 
@@ -1337,7 +1660,7 @@ public partial class HostShellWindow : Window, IPluginViewHost
         EmptyState.IsVisible = _tabs.Documents.Count == 0;
         PageHost.IsVisible = _tabs.Documents.Count > 0;
         TabsHint.IsVisible = _tabs.Documents.Count == 0;
-        SetShellInteractionEnabled(!DemoOverlay.IsVisible && !CloseDialogOverlay.IsVisible);
+        SetShellInteractionEnabled(!DemoOverlay.IsVisible && !CloseDialogOverlay.IsVisible && !SessionMask.IsVisible);
 
         SetClass(NavWorkspace, "active", active?.Key == HostPageKeys.Workspace);
         SetClass(NavDiagnostics, "active", active?.Key == HostPageKeys.Diagnostics);
@@ -1353,7 +1676,7 @@ public partial class HostShellWindow : Window, IPluginViewHost
     /// </summary>
     private void SetShellInteractionEnabled(bool enabled)
     {
-        var allowed = enabled && !_shutdownInProgress && !_shutdownApproved;
+        var allowed = enabled && !_shutdownInProgress && !_shutdownApproved && !SessionMask.IsVisible;
         NavHost.IsEnabled = allowed;
         BusinessTabs.IsEnabled = allowed;
         PageHost.IsEnabled = allowed;

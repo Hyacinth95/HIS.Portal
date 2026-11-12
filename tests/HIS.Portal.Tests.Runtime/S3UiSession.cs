@@ -50,10 +50,7 @@ public sealed class S3UiSession : IAsyncDisposable
         Directory.CreateDirectory(options.DiagnosticsDirectory);
 
         var bootstrapper = new HostBootstrapper(options, isPrimaryInstance: true, abandonedMutexRecovered: false, "s3-ui-" + Guid.NewGuid().ToString("N"));
-        var runtime = new PluginRuntime(committed.CreateProvider(), new PluginRuntimeDiagnostics())
-        {
-            AutoStopOnLastPageRelease = false,
-        };
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider(), new PluginRuntimeDiagnostics(), autoStopOnLastPageRelease: false);
         bootstrapper.AttachPluginRuntime(runtime);
 
         var ready = new TaskCompletionSource<HostShellWindow>(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -55,13 +55,19 @@ public sealed class PluginTabHost
     private readonly IPluginViewHost _viewHost;
     private readonly PluginRuntime _runtime;
     private readonly PluginRuntimeDiagnostics _diagnostics;
+    private readonly Runtime.Sessions.RuntimeSessionManager? _sessions;
     private readonly SemaphoreSlim _openGate = new(1, 1);
 
-    public PluginTabHost(HostTabManager tabs, IPluginViewHost viewHost, PluginRuntime runtime)
+    public PluginTabHost(
+        HostTabManager tabs,
+        IPluginViewHost viewHost,
+        PluginRuntime runtime,
+        Runtime.Sessions.RuntimeSessionManager? sessions = null)
     {
         _tabs = tabs ?? throw new ArgumentNullException(nameof(tabs));
         _viewHost = viewHost ?? throw new ArgumentNullException(nameof(viewHost));
         _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
+        _sessions = sessions;
         _diagnostics = runtime.Diagnostics;
     }
 
@@ -116,7 +122,7 @@ public sealed class PluginTabHost
                 }
 
                 // From here the adapter owns the page, the hold and the event subscriptions.
-                adapter = new PluginHostPageAdapter(rawPage, hold.Version, _diagnostics, hold);
+                adapter = new PluginHostPageAdapter(rawPage, hold.Version, _diagnostics, hold, _sessions);
                 hold = null;
                 rawPage = null;
 

@@ -45,12 +45,18 @@ public sealed record SdkRange(string ApiVersion, string MinHostVersion, string M
 /// <summary>Target framework and runtime identifier declared by the plugin.</summary>
 public sealed record RuntimeTarget(string Framework, string Rid);
 
-/// <summary>A manifest route. <c>requestedPermission</c> is a request only; the site policy decides.</summary>
+/// <summary>
+/// A manifest route. <c>requestedPermission</c> is a request only; the site policy decides.
+/// <paramref name="AcceptsExternalOpen"/> is one half of the cross-plugin rule: another plugin may
+/// open this route only when this flag is true AND it holds
+/// <c>navigation.openExternal:&lt;thisPluginId&gt;</c>.
+/// </summary>
 public sealed record RouteManifest(
     string Id,
     string Title,
     RouteInstanceMode Instance,
-    string? RequestedPermission = null);
+    string? RequestedPermission = null,
+    bool AcceptsExternalOpen = false);
 
 /// <summary>Route instance mode. <c>singleton</c> is one tab per plugin/route; <c>keyed</c> is per instance key.</summary>
 public enum RouteInstanceMode

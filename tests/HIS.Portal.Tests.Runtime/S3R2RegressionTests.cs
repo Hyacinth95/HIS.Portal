@@ -25,7 +25,7 @@ public sealed class S3R2RegressionTests
         var committed = await lab.SeedAsync("r2-autostop-identity", lab.V1Package);
         using var journal = lab.UseJournal(committed.JournalDirectory);
         var options = new PluginRuntimeOptions { AutoStopStartDelay = TimeSpan.FromMilliseconds(500) };
-        var runtime = new PluginRuntime(committed.CreateProvider(), options: options);
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider(), options: options);
         try
         {
             Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
@@ -58,7 +58,7 @@ public sealed class S3R2RegressionTests
         var committed = await lab.SeedAsync("r2-dispose", lab.V1Package);
         using var journal = lab.UseJournal(committed.JournalDirectory);
 
-        var runtime = new PluginRuntime(committed.CreateProvider());
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider());
         Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
 
         await runtime.DisposeAsync();
@@ -91,7 +91,7 @@ public sealed class S3R2RegressionTests
             [S3Lab.OtherPluginId] = other.CreateProvider(),
         });
 
-        var runtime = new PluginRuntime(provider);
+        var runtime = S3Lab.NewRuntime(provider);
         Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
         Assert.True((await runtime.LoadAndStartAsync(Other)).Started);
 
@@ -110,7 +110,7 @@ public sealed class S3R2RegressionTests
         var committed = await lab.SeedAsync("r2-concurrent-dispose", lab.V1Package);
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var provider = new GatedProvider(committed.CreateProvider(), gate);
-        var runtime = new PluginRuntime(provider);
+        var runtime = S3Lab.NewRuntime(provider);
 
         var load = runtime.LoadAndStartAsync(Neutral).AsTask();
         await provider.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -133,7 +133,7 @@ public sealed class S3R2RegressionTests
         var lab = await S3Lab.GetAsync();
         var committed = await lab.SeedAsync("r2-stop-failure", lab.V1Package);
         using var journal = lab.UseJournal(committed.JournalDirectory);
-        var runtime = new PluginRuntime(committed.CreateProvider());
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider());
         try
         {
             Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
@@ -174,7 +174,7 @@ public sealed class S3R2RegressionTests
 
         var lab = await S3Lab.GetAsync();
         var committed = await lab.SeedAsync("r2-canstop-failure", lab.V1Package);
-        var runtime = new PluginRuntime(committed.CreateProvider());
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider());
         try
         {
             Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
@@ -207,7 +207,7 @@ public sealed class S3R2RegressionTests
             CanStopTimeout = TimeSpan.FromMilliseconds(200),
             TransitionTimeout = TimeSpan.FromSeconds(5),
         };
-        var runtime = new PluginRuntime(committed.CreateProvider(), options: options);
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider(), options: options);
         try
         {
             Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
@@ -246,7 +246,7 @@ public sealed class S3R2RegressionTests
             TransitionTimeout = TimeSpan.FromSeconds(5),
             UnloadGcAttempts = 10,
         };
-        var runtime = new PluginRuntime(committed.CreateProvider(), options: options);
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider(), options: options);
         try
         {
             Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
@@ -285,7 +285,7 @@ public sealed class S3R2RegressionTests
             StopTimeout = TimeSpan.FromSeconds(2),
             TransitionTimeout = TimeSpan.FromSeconds(5),
         };
-        var runtime = new PluginRuntime(committed.CreateProvider(), options: options);
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider(), options: options);
         try
         {
             var timedOut = await runtime.LoadAndStartAsync(Neutral);
@@ -333,7 +333,7 @@ public sealed class S3R2RegressionTests
             StopTimeout = TimeSpan.FromSeconds(1),
             TransitionTimeout = TimeSpan.FromSeconds(3),
         };
-        var runtime = new PluginRuntime(provider, options: options);
+        var runtime = S3Lab.NewRuntime(provider, options: options);
         try
         {
             var watch = Stopwatch.StartNew();
@@ -378,7 +378,7 @@ public sealed class S3R2RegressionTests
             InitializeTimeout = TimeSpan.FromMilliseconds(200),
             TransitionTimeout = TimeSpan.FromSeconds(3),
         };
-        var runtime = new PluginRuntime(provider, options: options);
+        var runtime = S3Lab.NewRuntime(provider, options: options);
         try
         {
             var watch = Stopwatch.StartNew();
@@ -405,7 +405,7 @@ public sealed class S3R2RegressionTests
         var lab = await S3Lab.GetAsync();
         var committed = await lab.SeedAsync("r2-factory-cancel", lab.V1Package);
         using var journal = lab.UseJournal(committed.JournalDirectory);
-        var runtime = new PluginRuntime(committed.CreateProvider());
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider());
         try
         {
             var result = await runtime.LoadAndStartAsync(Neutral);
@@ -448,7 +448,7 @@ public sealed class S3R2RegressionTests
             FactoryTimeout = TimeSpan.FromMilliseconds(200),
             TransitionTimeout = TimeSpan.FromSeconds(3),
         };
-        var runtime = new PluginRuntime(provider, options: options);
+        var runtime = S3Lab.NewRuntime(provider, options: options);
         try
         {
             var watch = Stopwatch.StartNew();
@@ -474,7 +474,7 @@ public sealed class S3R2RegressionTests
     {
         var lab = await S3Lab.GetAsync();
         var committed = await lab.SeedAsync("r2-unload-pending", lab.V1Package);
-        var runtime = new PluginRuntime(committed.CreateProvider());
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider());
         try
         {
             Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
@@ -515,7 +515,7 @@ public sealed class S3R2RegressionTests
     {
         var lab = await S3Lab.GetAsync();
         var committed = await lab.SeedAsync("r2-page-refs", lab.V1Package);
-        var runtime = new PluginRuntime(committed.CreateProvider()) { AutoStopOnLastPageRelease = false };
+        var runtime = S3Lab.NewRuntime(committed.CreateProvider(), autoStopOnLastPageRelease: false);
         try
         {
             Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);

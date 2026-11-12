@@ -23,7 +23,7 @@ public sealed class S3R1RegressionTests
     {
         var lab = await S3Lab.GetAsync();
         var committed = await lab.SeedAsync("r1-restart", lab.V1Package);
-        await using var runtime = new PluginRuntime(committed.CreateProvider());
+        await using var runtime = S3Lab.NewRuntime(committed.CreateProvider());
 
         Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
         var stop = await runtime.StopAsync(Neutral);
@@ -45,7 +45,7 @@ public sealed class S3R1RegressionTests
         Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_BLOCK_STOP", "1");
         try
         {
-            await using var runtime = new PluginRuntime(committed.CreateProvider());
+            await using var runtime = S3Lab.NewRuntime(committed.CreateProvider());
             Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
 
             var first = runtime.StopAsync(Neutral).AsTask();
@@ -74,7 +74,7 @@ public sealed class S3R1RegressionTests
         Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_DELAY_INIT_MS", "5000");
         try
         {
-            await using var runtime = new PluginRuntime(committed.CreateProvider());
+            await using var runtime = S3Lab.NewRuntime(committed.CreateProvider());
             using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
             var load = runtime.LoadAndStartAsync(Neutral, cts.Token).AsTask();
             try
@@ -125,7 +125,7 @@ public sealed class S3R1RegressionTests
                 TransitionTimeout = TimeSpan.FromMilliseconds(800),
                 CleanupTimeout = TimeSpan.FromSeconds(2),
             };
-            await using var runtime = new PluginRuntime(provider, options: options);
+            await using var runtime = S3Lab.NewRuntime(provider, options: options);
 
             var timedOut = await runtime.LoadAndStartAsync(Neutral).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
             Assert.False(timedOut.Started);
@@ -154,7 +154,7 @@ public sealed class S3R1RegressionTests
     {
         var lab = await S3Lab.GetAsync();
         var committed = await lab.SeedAsync("r1-hold-stale", lab.V1Package);
-        await using var runtime = new PluginRuntime(committed.CreateProvider());
+        await using var runtime = S3Lab.NewRuntime(committed.CreateProvider());
         Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
 
         await lab.CommitSecondVersionAsync(committed, lab.V2Package);
@@ -278,7 +278,7 @@ public sealed class S3R1RegressionTests
         var lab = await S3Lab.GetAsync();
         var committed = await lab.SeedAsync("r1-concurrent-load", lab.V1Package);
         using var journal = lab.UseJournal(committed.JournalDirectory);
-        await using var runtime = new PluginRuntime(committed.CreateProvider());
+        await using var runtime = S3Lab.NewRuntime(committed.CreateProvider());
 
         var results = await Task.WhenAll(Enumerable.Range(0, 4)
             .Select(_ => runtime.LoadAndStartAsync(Neutral).AsTask()))
@@ -300,7 +300,7 @@ public sealed class S3R1RegressionTests
         Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_BLOCK_STOP", "1");
         try
         {
-            await using var runtime = new PluginRuntime(committed.CreateProvider());
+            await using var runtime = S3Lab.NewRuntime(committed.CreateProvider());
             Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
             var hold = await runtime.AcquirePageHoldAsync(Neutral);
             await hold.DisposeAsync();
@@ -328,7 +328,7 @@ public sealed class S3R1RegressionTests
             [S3Lab.PluginId] = first.CreateProvider(),
             [S3Lab.OtherPluginId] = second.CreateProvider(),
         });
-        await using var runtime = new PluginRuntime(provider);
+        await using var runtime = S3Lab.NewRuntime(provider);
         Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
         Assert.True((await runtime.LoadAndStartAsync(new PluginId(S3Lab.OtherPluginId))).Started);
 

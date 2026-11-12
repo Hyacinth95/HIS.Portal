@@ -37,7 +37,8 @@ public static class PackageFactory
         IReadOnlyList<(string Id, string? Min, string? Max)>? dependencies = null,
         IReadOnlyDictionary<string, string>? extraRootFields = null,
         string? displayName = "Neutral Test Plugin",
-        int schemaVersion = 1)
+        int schemaVersion = 1,
+        bool acceptsExternalOpen = false)
     {
         var root = new JsonObject
         {
@@ -74,6 +75,11 @@ public static class PackageFactory
                     if (route.Permission is not null)
                     {
                         routeObject["requestedPermission"] = route.Permission;
+                    }
+
+                    if (acceptsExternalOpen)
+                    {
+                        routeObject["acceptsExternalOpen"] = true;
                     }
 
                     return (JsonNode)routeObject;

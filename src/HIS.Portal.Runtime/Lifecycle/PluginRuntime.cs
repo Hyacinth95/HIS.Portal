@@ -1,5 +1,9 @@
 using HIS.Portal.Runtime.Diagnostics;
 using HIS.Portal.Runtime.Loading;
+using HIS.Portal.Runtime.Routing;
+using HIS.Portal.Runtime.Security;
+using HIS.Portal.Runtime.Sessions;
+using HIS.Portal.SDK.Capabilities;
 using HIS.Portal.SDK.Packaging;
 using HIS.Portal.SDK.Plugins;
 using HIS.Portal.SDK.Routing;
@@ -51,7 +55,14 @@ public sealed class PluginPageHold : IAsyncDisposable
     private VerifiedLoadMaterial? _material;
     private int _disposed;
 
-    internal PluginPageHold(PluginRuntime runtime, PluginRuntime.Slot slot, int alcId, long generation)
+    internal PluginPageHold(
+        PluginRuntime runtime,
+        PluginRuntime.Slot slot,
+        int alcId,
+        long generation,
+        SessionBinding sessionBinding,
+        string subjectDigest,
+        string identityFingerprint)
     {
         _runtime = runtime;
         Slot = slot;
@@ -59,6 +70,15 @@ public sealed class PluginPageHold : IAsyncDisposable
         Version = slot.Material.Version;
         AlcId = alcId;
         Generation = generation;
+        SessionBinding = sessionBinding;
+        SubjectDigest = subjectDigest;
+        OwnerIdentityFingerprint = identityFingerprint;
+        InstanceBinding = new PluginInstanceBinding(
+            slot.Material.PluginId,
+            slot.Material.Version,
+            generation,
+            alcId,
+            slot.Material.PackageHash);
         _factory = slot.PageFactory
                    ?? throw new InvalidOperationException("the admitted instance has no page factory");
         _material = slot.Material;
@@ -71,6 +91,17 @@ public sealed class PluginPageHold : IAsyncDisposable
     public int AlcId { get; }
 
     internal long Generation { get; }
+
+    /// <summary>Session binding captured at admission; page operations revalidate it.</summary>
+    public SessionBinding SessionBinding { get; }
+
+    /// <summary>Opaque subject digest of the page owner; used for sealing, never a display name.</summary>
+    public string SubjectDigest { get; }
+
+    /// <summary>Full stable-identity fingerprint (subject/org/department/job titles).</summary>
+    public string OwnerIdentityFingerprint { get; }
+
+    public PluginInstanceBinding InstanceBinding { get; }
 
     /// <summary>Factory captured atomically with the hold; it belongs to the same instance.</summary>
     public IPluginPageFactory Factory => _factory
@@ -105,7 +136,7 @@ public sealed class PluginPageHold : IAsyncDisposable
 /// stop was refused/failed/not completed, an actually stopped instance and an unload-pending ALC are
 /// distinct states and follow different unload rules. This is the S3 in-process lifecycle, not S4/S5.
 /// </summary>
-public sealed class PluginRuntime : IAsyncDisposable
+public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
 {
     private const int Active = 0;
     private const int Disposing = 1;
@@ -115,6 +146,7 @@ public sealed class PluginRuntime : IAsyncDisposable
     private readonly IVerifiedLoadMaterialProvider _provider;
     private readonly PluginRuntimeDiagnostics _diagnostics;
     private readonly PluginRuntimeOptions _options;
+    private readonly RuntimeSessionManager _sessions;
     private readonly object _sync = new();
     private readonly object _disposeSync = new();
     private readonly Dictionary<string, Slot> _slots = new(StringComparer.Ordinal);
@@ -122,16 +154,21 @@ public sealed class PluginRuntime : IAsyncDisposable
     private Task? _disposeTask;
     private int _alcSequence;
     private int _disposeState;
+    private PluginSecurityService? _security;
+    private IPluginNavigationBroker _navigation = DeniedNavigationBroker.Instance;
+    private PluginInstanceRegistry? _registry;
 
     public PluginRuntime(
         IVerifiedLoadMaterialProvider provider,
         PluginRuntimeDiagnostics? diagnostics = null,
-        PluginRuntimeOptions? options = null)
+        PluginRuntimeOptions? options = null,
+        RuntimeSessionManager? sessions = null)
     {
         _provider = provider ?? throw new ArgumentNullException(nameof(provider));
         _diagnostics = diagnostics ?? new PluginRuntimeDiagnostics();
         _options = options ?? new PluginRuntimeOptions();
-        Session = new UnavailableSessionContext();
+        _sessions = sessions ?? RuntimeSessionManager.DisconnectedOnly;
+        Session = new RuntimeSessionView(_sessions);
     }
 
     /// <summary>
@@ -141,10 +178,128 @@ public sealed class PluginRuntime : IAsyncDisposable
     /// </summary>
     public bool AutoStopOnLastPageRelease { get; init; } = true;
 
+    /// <summary>
+    /// Shared S4 stop gate used by the automatic stop path. Returning false keeps the instance
+    /// running (the caller is busy or a page/resource still blocks the stop); the same lease/gate
+    /// service is used by explicit stop, activation, user switch and the updater.
+    /// </summary>
+    public Func<string, CancellationToken, ValueTask<bool>>? AutoStopGate { get; set; }
+
+    /// <summary>
+    /// When true (S4 composition), the automatic stop path must run through the shared coordinator.
+    /// No configured gate means fail closed: the instance keeps serving instead of performing an
+    /// uncoordinated direct unload. S3-only compositions keep <c>false</c> for accepted auto-stop.
+    /// </summary>
+    public bool AutoStopRequiresCoordinator { get; set; }
+
+    /// <summary>
+    /// Optional probe for the shared stop gate; the capability proxy re-checks it after a mandatory
+    /// audit await so a call started before a close cannot complete afterwards.
+    /// </summary>
+    public Func<string, bool>? GateClosedProbe { get; set; }
+
+    /// <summary>
+    /// When true (S4 composition), a public stop/unload must be entered through the shared
+    /// <see cref="PluginStopCoordinator"/>; a direct S3-style call is rejected instead of bypassing the
+    /// operation lease, page/work/resource checks and close reasons. S3-only compositions leave it
+    /// false, preserving their accepted behaviour.
+    /// </summary>
+    public bool RequireCoordinatedStop { get; set; }
+
+    private static readonly AsyncLocal<string?> CoordinatedStopPlugin = new();
+
+    /// <summary>Marks the current async flow as authorized by the shared stop coordinator.</summary>
+    public static IDisposable EnterCoordinatedStop(PluginId pluginId)
+    {
+        var previous = CoordinatedStopPlugin.Value;
+        CoordinatedStopPlugin.Value = pluginId.Value;
+        return new CoordinatedStopScope(previous);
+    }
+
+    private bool IsCoordinatedStop(PluginId pluginId) =>
+        !RequireCoordinatedStop
+        || string.Equals(CoordinatedStopPlugin.Value, pluginId.Value, StringComparison.Ordinal);
+
+    private sealed class CoordinatedStopScope(string? previous) : IDisposable
+    {
+        public void Dispose() => CoordinatedStopPlugin.Value = previous;
+    }
+
     public PluginRuntimeDiagnostics Diagnostics => _diagnostics;
 
-    /// <summary>S3 session stand-in: the full session/lease model is S4.</summary>
+    /// <summary>Read-only SDK view: coarse state and epoch only, never the principal.</summary>
     public ISessionContext Session { get; }
+
+    /// <summary>Host-owned session authority; the runtime never mutates it.</summary>
+    public RuntimeSessionManager SessionManager => _sessions;
+
+    /// <summary>
+    /// Attaches the S4 security service. Until then every capability/navigation call is denied by
+    /// default; the runtime never invents a permissive fallback.
+    /// </summary>
+    public void AttachSecurity(PluginSecurityService security)
+    {
+        ArgumentNullException.ThrowIfNull(security);
+        _security = security;
+    }
+
+    /// <summary>Attaches the host route-gate broker used by plugin-requested navigation.</summary>
+    public void AttachNavigation(IPluginNavigationBroker navigation)
+    {
+        ArgumentNullException.ThrowIfNull(navigation);
+        _navigation = navigation;
+    }
+
+    /// <summary>
+    /// Attaches the S4 instance registry. The runtime only registers Starting/Stopping/removal; an
+    /// instance becomes Ready exclusively through <see cref="PluginInstanceRegistry.MarkReady"/> with
+    /// a verified authoritative snapshot.
+    /// </summary>
+    public void AttachInstanceRegistry(PluginInstanceRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        _registry = registry;
+    }
+
+    /// <summary>The binding of the currently started instance, if any.</summary>
+    public bool TryGetInstanceBinding(PluginId pluginId, out PluginInstanceBinding binding)
+    {
+        lock (_sync)
+        {
+            if (_slots.TryGetValue(pluginId.Value, out var slot) && slot.State == PluginInstanceState.Started)
+            {
+                lock (slot.Gate)
+                {
+                    binding = new PluginInstanceBinding(slot.Material.PluginId, slot.Material.Version, slot.Generation, slot.AlcId, slot.Material.PackageHash);
+                    return true;
+                }
+            }
+        }
+
+        binding = default;
+        return false;
+    }
+
+    bool IPluginInstanceAuthority.IsCurrentInstance(PluginInstanceBinding binding)
+    {
+        if (binding.PluginId.IsEmpty)
+            return false;
+
+        lock (_sync)
+        {
+            if (!_slots.TryGetValue(binding.PluginId.Value, out var slot))
+                return false;
+
+            lock (slot.Gate)
+            {
+                return slot.State == PluginInstanceState.Started
+                       && slot.AlcId == binding.AlcId
+                       && slot.Generation == binding.Generation
+                       && slot.Plugin is not null
+                       && string.Equals(slot.Material.Version, binding.Version, StringComparison.Ordinal);
+            }
+        }
+    }
 
     public async ValueTask<PluginLoadResult> LoadAndStartAsync(PluginId pluginId, CancellationToken cancellationToken = default)
     {
@@ -253,7 +408,23 @@ public sealed class PluginRuntime : IAsyncDisposable
             if (!boundary.Current)
                 return await FailNotStartedSlotAsync(slot, LoadMaterialReasonCodes.StaleSnapshot, boundary.Detail).ConfigureAwait(false);
 
-            var context = new PluginContext(material.PluginId, material.Version, Session);
+            var instanceBinding = new PluginInstanceBinding(
+                material.PluginId,
+                material.Version,
+                generation,
+                alcId,
+                material.PackageHash);
+            var capabilityPort = _security is null
+                ? (ICapabilityPort)DeniedCapabilityPort.Instance
+                : new RuntimeCapabilityPort(_security, this, instanceBinding, material, gateClosed: GateClosedProbe);
+            var navigationPort = new RuntimeNavigationPort(_navigation, this, instanceBinding);
+            lock (slot.Gate)
+            {
+                slot.CapabilityPort = capabilityPort;
+                slot.NavigationPort = navigationPort;
+            }
+
+            var context = new PluginContext(material.PluginId, material.Version, Session, capabilityPort, navigationPort);
             var initialize = await RunBoundedCallAsync(
                 token => slot.Plugin!.Instance.InitializeAsync(context, token).AsTask(),
                 _options.InitializeTimeout,
@@ -357,6 +528,14 @@ public sealed class PluginRuntime : IAsyncDisposable
             }
 
             SetState(slot, PluginInstanceState.Started);
+
+            if (_registry is not null)
+            {
+                var startedBinding = new PluginInstanceBinding(material.PluginId, material.Version, generation, alcId, material.PackageHash);
+                _registry.AttachMaterial(material.PluginId, material);
+                _registry.RegisterStarting(startedBinding, material.Generation, material.Revision, Environment.ProcessId, DateTimeOffset.UtcNow);
+            }
+
             return PluginLoadResult.Success(material.Version);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -497,6 +676,36 @@ public sealed class PluginRuntime : IAsyncDisposable
             if (!string.Equals(slot.Material.RoutePublication, "Published", StringComparison.Ordinal))
                 throw new InvalidOperationException($"Plugin '{pluginId}' has no published route (routePublication={slot.Material.RoutePublication}).");
 
+            SessionBinding sessionBinding;
+            string subjectDigest;
+            string identityFingerprint;
+            if (_options.RequireInteractiveSessionForPages)
+            {
+                var session = _sessions.Evaluate();
+                if (session.State != RuntimeSessionState.Authenticated || session.Principal is null)
+                {
+                    var reason = session.State switch
+                    {
+                        RuntimeSessionState.Locked => SessionReasonCodes.Locked,
+                        RuntimeSessionState.Expired => SessionReasonCodes.Expired,
+                        RuntimeSessionState.Frozen => SessionReasonCodes.Frozen,
+                        _ => SessionReasonCodes.NotConnected,
+                    };
+                    throw new PluginSessionRequiredException($"Plugin '{pluginId}' cannot open a page: {reason}", reason);
+                }
+
+                sessionBinding = new SessionBinding(session.SessionId, session.Epoch, session.AuthorizationVersion, session.State);
+                subjectDigest = session.Principal.SubjectDigest;
+                identityFingerprint = session.Principal.IdentityFingerprint;
+            }
+            else
+            {
+                var session = _sessions.Current;
+                sessionBinding = new SessionBinding(session.SessionId, session.Epoch, session.AuthorizationVersion, session.State);
+                subjectDigest = session.Principal?.SubjectDigest ?? string.Empty;
+                identityFingerprint = session.Principal?.IdentityFingerprint ?? string.Empty;
+            }
+
             var current = await _provider.ValidateStillCurrentAsync(slot.Material, cancellationToken).ConfigureAwait(false);
             if (!current.Current)
                 throw new InvalidOperationException($"Plugin '{pluginId}' is no longer authoritative: {current.ReasonCode}: {current.Detail}");
@@ -515,7 +724,7 @@ public sealed class PluginRuntime : IAsyncDisposable
 
             _diagnostics.AdjustPageReferences(slot.Material.PluginId.Value, slot.Material.Version, alcId, +1);
             _diagnostics.Record(slot.Material.PluginId.Value, slot.Material.Version, "page-hold", $"alc={alcId}; pageReferences={slot.PageReferences}");
-            return new PluginPageHold(this, slot, alcId, generation);
+            return new PluginPageHold(this, slot, alcId, generation, sessionBinding, subjectDigest, identityFingerprint);
         }
         finally
         {
@@ -592,6 +801,9 @@ public sealed class PluginRuntime : IAsyncDisposable
     public async ValueTask<PluginStopResult> StopAsync(PluginId pluginId, CancellationToken cancellationToken = default)
     {
         EnsureActive();
+        if (!IsCoordinatedStop(pluginId))
+            return PluginStopResult.Reject("STOP_GATE_REQUIRED", "the S4 composition requires the shared stop coordinator");
+
         var slot = FindSlot(pluginId);
         if (slot is null)
             return PluginStopResult.Reject(PluginRuntimeReasonCodes.NotRunning, "no instance");
@@ -638,6 +850,9 @@ public sealed class PluginRuntime : IAsyncDisposable
     public async ValueTask<PluginUnloadResult> StopAndUnloadAsync(PluginId pluginId, CancellationToken cancellationToken = default)
     {
         EnsureActive();
+        if (!IsCoordinatedStop(pluginId))
+            return PluginUnloadResult.Refused("the S4 composition requires the shared stop coordinator");
+
         var slot = FindSlot(pluginId);
         if (slot is null)
             return ResolveKnownPending(pluginId.Value, version: null);
@@ -656,6 +871,26 @@ public sealed class PluginRuntime : IAsyncDisposable
         {
             slot.Transition.Release();
         }
+    }
+
+    /// <summary>
+    /// Coordinated stop for the auto-stop worker, which already owns <c>slot.Transition</c>. It never
+    /// waits for the transition again (that would deadlock) and still requires the coordinator's
+    /// authorization scope.
+    /// </summary>
+    internal async ValueTask<PluginUnloadResult> StopAndUnloadHeldAsync(
+        PluginId pluginId,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureActive();
+        if (!IsCoordinatedStop(pluginId))
+            return PluginUnloadResult.Refused("the S4 composition requires the shared stop coordinator");
+
+        var slot = FindSlot(pluginId);
+        if (slot is null)
+            return ResolveKnownPending(pluginId.Value, version: null);
+
+        return await StopAndUnloadSlotAsync(slot, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Unload only. A started-but-not-confirmed-stopped instance is refused.</summary>
@@ -1021,18 +1256,26 @@ public sealed class PluginRuntime : IAsyncDisposable
         var alcId = slot.AlcId;
         var alcName = slot.AlcName;
         var version = material.Version;
+        HIS.Portal.SDK.Capabilities.ICapabilityPort? capabilityPort;
         lock (slot.Gate)
         {
+            capabilityPort = slot.CapabilityPort;
+            slot.CapabilityPort = null;
+            slot.NavigationPort = null;
             slot.Plugin = null;
             slot.PageFactory = null;
             slot.State = PluginInstanceState.Unloaded;
         }
+
+        // Drop the capability material reference outside the slot gate so the ALC can unload.
+        (capabilityPort as IDisposable)?.Dispose();
 
         var observationTask = UnloadAndObserveAsync(plugin, alcName, alcId);
         plugin = null!;
         var (observation, alcReference, instanceReference) = await observationTask.ConfigureAwait(false);
 
         _diagnostics.RemoveInstance(material.PluginId.Value, version, alcId);
+        _registry?.Remove(material.PluginId, alcId);
         _diagnostics.RecordUnload(new PluginUnloadObservation(
             DateTimeOffset.UtcNow,
             material.PluginId.Value,
@@ -1335,6 +1578,38 @@ public sealed class PluginRuntime : IAsyncDisposable
                             _diagnostics.Record(slot.PluginId.Value, slot.Material.Version, "auto-stop-skipped", $"pageReferences={slot.PageReferences}; state={slot.State}");
                             return;
                         }
+                    }
+
+                    if (AutoStopRequiresCoordinator)
+                    {
+                        if (AutoStopGate is null)
+                        {
+                            _diagnostics.Record(slot.PluginId.Value, slot.Material.Version, "auto-stop-uncoordinated",
+                                "the S4 composition requires the shared stop coordinator; the instance keeps serving");
+                            return;
+                        }
+
+                        if (!await AutoStopGate(slot.PluginId.Value, CancellationToken.None).ConfigureAwait(false))
+                        {
+                            _diagnostics.Record(slot.PluginId.Value, slot.Material.Version, "auto-stop-gated",
+                                "the shared S4 stop gate refused the automatic stop; the instance keeps serving");
+                            return;
+                        }
+
+                        // The gate delegate performs the complete coordinated stop/unload while this
+                        // worker still owns slot.Transition; calling StopAndUnloadSlotAsync here would
+                        // re-enter the transition wait and deadlock.
+                        _diagnostics.Record(slot.PluginId.Value, slot.Material.Version, "auto-stop-coordinated",
+                            "the shared S4 stop coordinator completed the automatic stop");
+                        return;
+                    }
+
+                    if (AutoStopGate is not null
+                        && !await AutoStopGate(slot.PluginId.Value, CancellationToken.None).ConfigureAwait(false))
+                    {
+                        _diagnostics.Record(slot.PluginId.Value, slot.Material.Version, "auto-stop-gated",
+                            "the shared S4 stop gate refused the automatic stop; the instance keeps serving");
+                        return;
                     }
 
                     var result = await StopAndUnloadSlotAsync(slot, CancellationToken.None).ConfigureAwait(false);
@@ -1724,6 +1999,12 @@ public sealed class PluginRuntime : IAsyncDisposable
 
         public IPluginPageFactory? PageFactory { get; set; }
 
+        /// <summary>Capability proxy of the current instance; disposed when the instance is unloaded.</summary>
+        public HIS.Portal.SDK.Capabilities.ICapabilityPort? CapabilityPort { get; set; }
+
+        /// <summary>Navigation proxy of the current instance.</summary>
+        public HIS.Portal.SDK.Routing.INavigationPort? NavigationPort { get; set; }
+
         public PluginInstanceState State { get; set; } = PluginInstanceState.Discovered;
 
         public bool EverStarted { get; set; }
@@ -1801,21 +2082,33 @@ public sealed class PluginRuntime : IAsyncDisposable
         Cancelled,
     }
 
-    private sealed class PluginContext(PluginId pluginId, string version, ISessionContext session) : IPluginContext
+    private sealed class PluginContext(
+        PluginId pluginId,
+        string version,
+        ISessionContext session,
+        HIS.Portal.SDK.Capabilities.ICapabilityPort capabilities,
+        HIS.Portal.SDK.Routing.INavigationPort navigation) : IPluginContext
     {
         public PluginId PluginId { get; } = pluginId;
 
         public string Version { get; } = version;
 
         public ISessionContext Session { get; } = session;
-    }
 
-    private sealed class UnavailableSessionContext : ISessionContext
-    {
-        public SessionState State => SessionState.None;
+        public HIS.Portal.SDK.Capabilities.ICapabilityPort Capabilities { get; } = capabilities;
 
-        public long Epoch => 0;
+        public HIS.Portal.SDK.Routing.INavigationPort Navigation { get; } = navigation;
     }
+}
+
+/// <summary>
+/// Thrown when a page is requested while no authenticated, unlocked session exists. It derives from
+/// <see cref="InvalidOperationException"/> so existing host code treats it as an admission failure and
+/// callers can read the stable <see cref="ReasonCode"/>.
+/// </summary>
+public sealed class PluginSessionRequiredException(string message, string reasonCode) : InvalidOperationException(message)
+{
+    public string ReasonCode { get; } = reasonCode;
 }
 
 

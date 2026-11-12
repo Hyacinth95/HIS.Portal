@@ -23,6 +23,33 @@ public sealed class StateStore
 
     public StateStoreLayout Layout { get; }
 
+    /// <summary>
+    /// Obtains the provable shared read ownership used by the S4 host while plugin routes are open.
+    /// The same handle excludes every authoritative writer; a store whose ownership cannot be
+    /// acquired is not served. The caller must invalidate its verified candidates before disposing.
+    /// </summary>
+    public StoreCoordinationLease AcquireSharedOwnership(TimeSpan timeout)
+    {
+        if (_options.RequireNtfs)
+        {
+            Layout.ValidateVolume();
+        }
+
+        Layout.ValidatePathSecurity();
+        return StoreCoordinationLease.Acquire(Layout.RootPath, StoreCoordinationMode.SharedReader, timeout);
+    }
+
+    /// <summary>
+    /// Every authoritative write must hold the State-layer cross-process coordination handle in
+    /// exclusive mode for its complete S2 transaction. There is no opt-out: a writer that cannot
+    /// take it is Busy, never a writer that silently commits under only local locks.
+    /// </summary>
+    private StoreCoordinationLease AcquireWriterCoordination() =>
+        StoreCoordinationLease.Acquire(
+            Layout.RootPath,
+            StoreCoordinationMode.ExclusiveWriter,
+            _options.CoordinationTimeout);
+
     public BootstrapResult BootstrapPlugin(PluginId pluginId)
     {
         var id = StateStoreLayout.ValidatePluginId(pluginId.Value);
@@ -35,6 +62,10 @@ public sealed class StateStore
         Layout.ValidatePathSecurity();
         Layout.EnsureGlobalDirectories();
         Layout.ValidatePathSecurity(id);
+
+        // Coordination is taken before the S2 gate/store.lock and held for the whole bootstrap.
+        // A host holding shared read ownership makes this Busy instead of racing the read snapshot.
+        using var coordination = AcquireWriterCoordination();
         using var lease = AcquireStoreLease();
 
         var index = PluginIndexStore.TryRead(Layout, out var indexError);
@@ -173,6 +204,11 @@ public sealed class StateStore
 
         Layout.ValidatePathSecurity(id);
         Layout.ValidateSameVolume(id);
+
+        // Every authoritative commit takes the exclusive coordination handle for the complete
+        // transaction (coordination -> gate -> store.lock -> CAS/write). No writer can proceed while
+        // an S4 host holds shared read ownership, and no shared reader can acquire during a write.
+        using var coordination = AcquireWriterCoordination();
         using var lease = AcquireStoreLease();
         Layout.ValidateSameVolume(id);
         Observe(CommitSteps.AfterLockAcquired, id, request.Next, string.Empty, 0);
@@ -358,6 +394,7 @@ public sealed class StateStore
                 $"Store root '{Layout.RootPath}' does not exist.");
         }
 
+        using var coordination = AcquireWriterCoordination();
         using var lease = AcquireStoreLease();
         var index = PluginIndexStore.ReadRequired(Layout);
         if (index.Sequence != expectedIndexSequence)

@@ -16,6 +16,9 @@ public sealed class StateStoreOptions
     /// <summary>When true (default) the root volume must report NTFS before any write.</summary>
     public bool RequireNtfs { get; init; } = true;
 
+    /// <summary>How long a writer waits for the exclusive coordination handle. Zero = one attempt.</summary>
+    public TimeSpan CoordinationTimeout { get; init; } = TimeSpan.FromSeconds(5);
+
 #if STATE_TEST_HOOKS
     /// <summary>Test-only protocol step observer; compiled out of production assemblies.</summary>
     public ICommitStepObserver? Observer { get; init; }

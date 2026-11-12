@@ -20,4 +20,8 @@
     <ProjectReference Include="..\HIS.Portal.State\HIS.Portal.State.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="HIS.Portal.Tests.Runtime" />
+  </ItemGroup>
+
 </Project>

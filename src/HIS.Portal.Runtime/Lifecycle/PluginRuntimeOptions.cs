@@ -27,5 +27,12 @@ public sealed class PluginRuntimeOptions
     public TimeSpan CleanupTimeout { get; init; } = TimeSpan.FromSeconds(10);
 
     public int UnloadGcAttempts { get; init; } = 20;
+
+    /// <summary>
+    /// S4 fail-closed default: a page may only be admitted while the session is authenticated and
+    /// unlocked. With no session composition attached this denies every page open instead of
+    /// pretending the runtime is available.
+    /// </summary>
+    public bool RequireInteractiveSessionForPages { get; init; } = true;
 }
 

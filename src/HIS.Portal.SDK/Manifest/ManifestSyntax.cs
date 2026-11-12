@@ -86,6 +86,22 @@ public static partial class ManifestSyntax
 
         if (!PermissionPattern().IsMatch(value))
         {
+            // The cross-plugin capability name is specified with a capital E
+            // (navigation.openExternal:<pluginId>). It is the only documented exception; the suffix
+            // must still be a valid plugin id, so this does not open the namespace to free text.
+            if (value.StartsWith("navigation.openExternal:", StringComparison.Ordinal))
+            {
+                var target = value["navigation.openExternal:".Length..];
+                if (TryValidatePluginId(target, out var pluginReason))
+                {
+                    reason = string.Empty;
+                    return true;
+                }
+
+                reason = "navigation.openExternal requires a valid plugin id: " + pluginReason;
+                return false;
+            }
+
             reason = "permission must be a lowercase dot separated name";
             return false;
         }

@@ -31,7 +31,7 @@ public sealed class P2_050_RuntimeLoadTests
         var committed = await lab.SeedAsync("v1-start", lab.V1Package);
         using var journal = lab.UseJournal(committed.JournalDirectory);
 
-        await using var runtime = new PluginRuntime(committed.CreateProvider());
+        await using var runtime = S3Lab.NewRuntime(committed.CreateProvider());
         var result = await runtime.LoadAndStartAsync(Neutral);
 
         Assert.True(result.Started, $"{result.ReasonCode}: {result.Detail}");
@@ -53,7 +53,7 @@ public sealed class P2_050_RuntimeLoadTests
         var committed = await lab.SeedAsync("v2-start", lab.V2Package, S3Lab.V2Version);
         using var journal = lab.UseJournal(committed.JournalDirectory);
 
-        await using var runtime = new PluginRuntime(committed.CreateProvider());
+        await using var runtime = S3Lab.NewRuntime(committed.CreateProvider());
         var result = await runtime.LoadAndStartAsync(Neutral);
 
         Assert.True(result.Started, $"{result.ReasonCode}: {result.Detail}");
@@ -69,8 +69,8 @@ public sealed class P2_050_RuntimeLoadTests
         var v1 = await lab.SeedAsync("two-versions-v1", lab.V1Package);
         var v2 = await lab.SeedAsync("two-versions-v2", lab.V2Package, S3Lab.V2Version);
 
-        await using var runtimeV1 = new PluginRuntime(v1.CreateProvider());
-        await using var runtimeV2 = new PluginRuntime(v2.CreateProvider());
+        await using var runtimeV1 = S3Lab.NewRuntime(v1.CreateProvider());
+        await using var runtimeV2 = S3Lab.NewRuntime(v2.CreateProvider());
 
         Assert.True((await runtimeV1.LoadAndStartAsync(Neutral)).Started);
         Assert.True((await runtimeV2.LoadAndStartAsync(Neutral)).Started);
@@ -113,7 +113,7 @@ public sealed class P2_050_RuntimeLoadTests
             : PackageFactory.TamperPayload(lab.V1Package);
         await File.WriteAllBytesAsync(committed.PackagePath, mutated);
 
-        await using var runtime = new PluginRuntime(committed.CreateProvider());
+        await using var runtime = S3Lab.NewRuntime(committed.CreateProvider());
         var result = await runtime.LoadAndStartAsync(Neutral);
 
         Assert.False(result.Started);
@@ -395,7 +395,7 @@ public sealed class P2_050_RuntimeLoadTests
             stream.WriteByte(0x00);
         });
 
-        await using var runtime = new PluginRuntime(provider);
+        await using var runtime = S3Lab.NewRuntime(provider);
         var result = await runtime.LoadAndStartAsync(Neutral);
 
         Assert.False(result.Started);
@@ -419,7 +419,7 @@ public sealed class P2_050_RuntimeLoadTests
         Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_TOUCH_ENTRY", entryPath);
         try
         {
-            await using var runtime = new PluginRuntime(provider);
+            await using var runtime = S3Lab.NewRuntime(provider);
             var result = await runtime.LoadAndStartAsync(Neutral);
 
             // The held verified bytes executed even though the path changed during Initialize.
@@ -456,7 +456,7 @@ public sealed class P2_050_RuntimeLoadTests
             await lab.CommitSecondVersionAsync(committed, lab.V2Package);
         });
 
-        await using var runtime = new PluginRuntime(pinned);
+        await using var runtime = S3Lab.NewRuntime(pinned);
         var result = await runtime.LoadAndStartAsync(Neutral);
 
         Assert.False(result.Started);
@@ -524,7 +524,7 @@ public sealed class P2_050_RuntimeLoadTests
             material.Entry,
             [.. material.Files, new VerifiedLoadFile("lib/net10.0/HIS.Portal.SDK.dll", Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(sdkBytes)), sdkBytes)]);
 
-        await using var runtime = new PluginRuntime(new StaticProvider(fabricated));
+        await using var runtime = S3Lab.NewRuntime(new StaticProvider(fabricated));
         var result = await runtime.LoadAndStartAsync(Neutral);
         Assert.False(result.Started);
         Assert.Equal(LoadMaterialReasonCodes.SharedAssemblyOverride, result.ReasonCode);
@@ -562,7 +562,7 @@ public sealed class P2_050_RuntimeLoadTests
             material.Entry,
             files);
 
-        await using var runtime = new PluginRuntime(new StaticProvider(withoutPrivate));
+        await using var runtime = S3Lab.NewRuntime(new StaticProvider(withoutPrivate));
         var result = await runtime.LoadAndStartAsync(Neutral);
 
         Assert.False(result.Started);
@@ -585,7 +585,7 @@ public sealed class P2_050_RuntimeLoadTests
             [S3Lab.PluginId] = good.CreateProvider(),
             [S3Lab.OtherPluginId] = bad.CreateProvider(),
         });
-        await using var runtime = new PluginRuntime(provider);
+        await using var runtime = S3Lab.NewRuntime(provider);
 
         var first = await runtime.LoadAndStartAsync(Neutral);
         Assert.True(first.Started, $"{first.ReasonCode}: {first.Detail}");
@@ -612,7 +612,7 @@ public sealed class P2_050_RuntimeLoadTests
     {
         var lab = await S3Lab.GetAsync();
         var committed = await lab.SeedAsync("hold-vs-stop", lab.V1Package);
-        await using var runtime = new PluginRuntime(committed.CreateProvider());
+        await using var runtime = S3Lab.NewRuntime(committed.CreateProvider());
         Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
 
         var hold = await runtime.AcquirePageHoldAsync(Neutral);
@@ -632,7 +632,7 @@ public sealed class P2_050_RuntimeLoadTests
     {
         var lab = await S3Lab.GetAsync();
         var committed = await lab.SeedAsync("not-published", lab.V1Package, routePublication: RoutePublication.Publishing);
-        await using var runtime = new PluginRuntime(committed.CreateProvider());
+        await using var runtime = S3Lab.NewRuntime(committed.CreateProvider());
         Assert.True((await runtime.LoadAndStartAsync(Neutral)).Started);
 
         await Assert.ThrowsAsync<InvalidOperationException>(async () =>

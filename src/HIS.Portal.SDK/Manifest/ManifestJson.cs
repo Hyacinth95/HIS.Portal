@@ -155,11 +155,23 @@ public static class ManifestJson
                 }
 
                 context.CheckDuplicateProperties(routeElement, path);
-                context.CheckUnknownFields(routeElement, path, "id", "title", "instance", "requestedPermission");
+                context.CheckUnknownFields(routeElement, path, "id", "title", "instance", "requestedPermission", "acceptsExternalOpen");
                 var routeId = context.ReadString(routeElement, "id", $"{path}.id", required: true);
                 var title = context.ReadString(routeElement, "title", $"{path}.title", required: true);
                 var instanceText = context.ReadString(routeElement, "instance", $"{path}.instance", required: true);
                 var permission = context.ReadString(routeElement, "requestedPermission", $"{path}.requestedPermission", required: false);
+                var acceptsExternalOpen = false;
+                if (routeElement.TryGetProperty("acceptsExternalOpen", out var externalOpenElement))
+                {
+                    if (externalOpenElement.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                    {
+                        acceptsExternalOpen = externalOpenElement.GetBoolean();
+                    }
+                    else
+                    {
+                        context.Add(ManifestIssueCode.InvalidValue, $"{path}.acceptsExternalOpen", "acceptsExternalOpen must be a boolean");
+                    }
+                }
 
                 if (routeId is null || title is null || instanceText is null)
                 {
@@ -181,7 +193,7 @@ public static class ManifestJson
                     continue;
                 }
 
-                routes.Add(new RouteManifest(routeId, title, mode, permission));
+                routes.Add(new RouteManifest(routeId, title, mode, permission, acceptsExternalOpen));
             }
         }
 

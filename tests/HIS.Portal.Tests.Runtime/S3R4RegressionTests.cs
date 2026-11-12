@@ -51,7 +51,7 @@ public sealed class S3R4RegressionTests
             real.Files);
 
         var provider = new ForgedProvider(forged);
-        var runtime = new PluginRuntime(provider);
+        var runtime = S3Lab.NewRuntime(provider);
         var stopReaders = 0;
         try
         {

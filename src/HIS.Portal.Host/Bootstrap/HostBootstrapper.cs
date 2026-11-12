@@ -47,6 +47,9 @@ public sealed class HostBootstrapper
     /// </summary>
     public PluginRuntime? PluginRuntime { get; private set; }
 
+    /// <summary>The S4 session/security/lease/route composition; null keeps every plugin route denied.</summary>
+    public HIS.Portal.Host.Security.HostSecurityComposition? Security { get; private set; }
+
     public void AttachPluginRuntime(PluginRuntime runtime)
     {
         ArgumentNullException.ThrowIfNull(runtime);
@@ -54,7 +57,39 @@ public sealed class HostBootstrapper
             throw new InvalidOperationException("A plugin runtime is already attached to this host.");
 
         PluginRuntime = runtime;
+        WireSecurity();
         Diagnostics.Record("plugins", "Plugin runtime attached to the composition root (S3 non-production slice).");
+    }
+
+    /// <summary>
+    /// Attaches the S4 composition. Without it the runtime denies capability/navigation calls and
+    /// page admission; attaching it requires the explicit site policy/audit/ownership composition.
+    /// </summary>
+    public void AttachSecurity(HIS.Portal.Host.Security.HostSecurityComposition security)
+    {
+        ArgumentNullException.ThrowIfNull(security);
+        if (Security is not null)
+            throw new InvalidOperationException("An S4 security composition is already attached.");
+
+        Security = security;
+        WireSecurity();
+        Diagnostics.Record("s4", "Session/security/lease/route composition attached (non-production).");
+    }
+
+    private void WireSecurity()
+    {
+        if (Security is null || PluginRuntime is null)
+            return;
+
+        if (!ReferenceEquals(PluginRuntime.SessionManager, Security.Sessions))
+        {
+            throw new InvalidOperationException(
+                "The plugin runtime must be constructed with the S4 composition's session manager; create the security composition before the runtime.");
+        }
+
+        PluginRuntime.AttachSecurity(Security.Security);
+        PluginRuntime.AttachInstanceRegistry(Security.Registry);
+        Security.AttachRuntime(PluginRuntime);
     }
 
     public HostShellWindow CreateShellWindow() => new(this);

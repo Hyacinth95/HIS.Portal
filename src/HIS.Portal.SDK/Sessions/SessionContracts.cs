@@ -9,7 +9,12 @@ public enum SessionState
 {
     None,
     Authenticated,
+
+    /// <summary>The same authenticated session is temporarily locked; interaction is blocked.</summary>
+    Locked,
     Expired,
+
+    /// <summary>Expired/lost and awaiting re-authentication; pages and drafts stay open.</summary>
     Frozen,
 }
 
