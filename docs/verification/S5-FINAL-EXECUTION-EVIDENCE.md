@@ -1,21 +1,21 @@
 # S5 最终非生产验收执行证据
 
 - 仓库：`F:\Project\.vueTest\his-vue-nestjs\AvaClient\HIS.Portal`
-- 基线：`8be0d30f5e2330f016c29a3e3efc626ca041997c`，未 commit / push。
+- 基线：`8be0d30f5e2330f016c29a3e3efc626ca041997c`；原始验收时未 commit / push，后续已本地提交 `7527d264c52fa1e5f823b6e6d1f7ac5de04de2e8`，**未 push**。
 - 唯一 Lab：`E:\HIS.Portal-S5-Final-20261113-Lab`；TEMP/TMP 均在 E。
-- 源码冻结清单：`S5-FINAL-SOURCE-MANIFEST.sha256`，**48 项，0 不匹配**，SHA-256 `F9885FBDC6508F73DFB61B53AC80502742BD390DFE36EBED258D75B58B922F62`（与 B6 关闭时一致，说明此后未再改源码）。
+- 完整验收时冻结输入：`S5-R8-B6-SOURCE-MANIFEST.sha256`，**48 项，0 不匹配**，SHA-256 `F9885FBDC6508F73DFB61B53AC80502742BD390DFE36EBED258D75B58B922F62`；之后仅 B6 test-only delta，见下节。当前新清单为 `S5-FINAL-SOURCE-MANIFEST.sha256`（E562D...），独立归档为 `S5-FINAL-B6-ASSERTION-SOURCE-MANIFEST.sha256`。
 - **本文件不声称网页独立复审通过，也不替代复审。**
 
 
 
 ## 0. 2026-11-13 冻结后精度补强（仅测试）
 
-- 旧冻结清单：48 项，SHA-256 `F9885FBDC6508F73DFB61B53AC80502742BD390DFE36EBED258D75B58B922F62`。
-- 新清单：48 项，SHA-256 `E562D115D8222727E4767FD296C124A4FA14A86A19C1CDB7AD2ACEDBA2C6D7FB`。
+- 完整验收旧冻结输入 `S5-R8-B6-SOURCE-MANIFEST.sha256`：48 项，SHA-256 `F9885FBDC6508F73DFB61B53AC80502742BD390DFE36EBED258D75B58B922F62`。
+- 当前新清单 `S5-FINAL-SOURCE-MANIFEST.sha256` 与独立归档 `S5-FINAL-B6-ASSERTION-SOURCE-MANIFEST.sha256`：48 项，SHA-256 `E562D115D8222727E4767FD296C124A4FA14A86A19C1CDB7AD2ACEDBA2C6D7FB`。
 - 逐文件比对：仅 `tests/HIS.Portal.Tests.Runtime/S5_R3_HostIntegrationTests.cs` 变化，无生产实现变化。
 - 新增实测：B6 正例显式捕获旧 T12 RolledBack Published record/binding/ALC 弱引用，dispose 后 GC 确认旧 ALC 死亡；新 Host `RecoveryRunner` 后捕获新 binding/Published record/ALC，断言 fresh 实例与 Material，且保留原 txn/gen/RouteGate/repeat no-op。`AlcId` 为每 Runtime 本地序号，跨 Host 可能重置，未用数字差作身份证明。
 - 本轮实际：`b6-assert-debug.trx`、`b6-assert-release.trx` 各 1/1；Host 集成组 Debug/Release 各 **23/23**。
-- **本补强未重跑全量 580、E2E、fault、publish**；这些结果仍属于旧冻结输入 `F9885F...`，不能冒称对本轮最终源码重新执行。
+- **本补强未重跑全量 580、E2E、fault、publish**；这些结果仍属于旧冻结输入 `S5-R8-B6-SOURCE-MANIFEST.sha256`（`F9885F...`），不能冒称对本轮最终源码重新执行。
 
 ## 1. 全量 Debug / Release
 
@@ -96,7 +96,7 @@ dotnet publish src/HIS.Portal.Host/HIS.Portal.Host.csproj -c Release -r win-x64 
 
 ## 5. 同源性与失败历史
 
-- 最终 Debug/Release、E2E、publish、smoke、gates 均对应同一源码清单 `F9885F...`。
+- 最终 Debug/Release、E2E、publish、smoke、gates 均对应完整验收旧冻结输入 `S5-R8-B6-SOURCE-MANIFEST.sha256`（`F9885F...`）；B6 test-only 后清单为 E562D...。
 - 保留失败：Release 首次 1 个超时、106 条错误环境重试、publish 首次 G1 失败、B6 早期红 TRX、B2 早期红 TRX、B3/UP120 历史。
 - R7-A raw 已被 R7-B 覆盖（历史遗留，未恢复）；R7-B/7C 保留。
 - B2 使用真实 State/verifier/CommitWithPrecheck，但 formal 故障由 `S5FakeHost` 触发。
@@ -144,4 +144,4 @@ dotnet publish src/HIS.Portal.Host/HIS.Portal.Host.csproj -c Release -r win-x64 
 - 未进入 S6；未使用生产 PKI/ACL/断电/格式/ABI/业务迁移。
 - 未做真实 UI 点击插件页面（E2E 用真实 RouteGate/导航与窗口场景）。
 - 磁盘 E 当前约 **0.57 GB free**（`214,178,516,992 used / 569,843,712 free`），后续大构建需先清理。
-- 未 commit / push。
+- 原始验收时未 commit / push；后续本地提交 `7527d264c52fa1e5f823b6e6d1f7ac5de04de2e8`，未 push。

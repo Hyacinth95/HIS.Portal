@@ -33,7 +33,7 @@
 ## 边界
 
 - 网页结论不是生产批准；S6、生产 PKI/ACL、真实断电、业务迁移、FG-5 等仍未覆盖。
-- 未 commit / push。
+- **历史状态**：本条原审查时未 commit / push；后续已本地提交 `7527d264c52fa1e5f823b6e6d1f7ac5de04de2e8`，**未 push**。
 
 
 ## DELTA_PASS 归档（2026-11-13）
@@ -48,3 +48,12 @@
 - 网页**未独立重算仓外 raw/manifest**；由主协调本地逐项核对。
 - 本地不可变归档：`S5-FINAL-B6-ASSERTION-SOURCE-MANIFEST.sha256`，字节复制，SHA-256 `E562D115D8222727E4767FD296C124A4FA14A86A19C1CDB7AD2ACEDBA2C6D7FB`；旧 `S5-R8-B6-SOURCE-MANIFEST.sha256` 保留 `F9885FBDC6508F73DFB61B53AC80502742BD390DFE36EBED258D75B58B922F62`。逐项 diff 仅 `tests/HIS.Portal.Tests.Runtime/S5_R3_HostIntegrationTests.cs`。
 - 网页唯一剩余为两份清单独立归档与状态更新，不是源码缺陷。
+
+
+## 归档核验（2026-11-13 文档收口）
+
+- 网页实读确认两份清单均为 **48 unique、顺序一致**；仅第 46 行测试文件 hash 从 `37d4c1ee` 变为 `12b183ac`，其余 **47 项完全一致**。
+- 旧：`S5-R8-B6-SOURCE-MANIFEST.sha256` SHA-256 `F9885FBDC6508F73DFB61B53AC80502742BD390DFE36EBED258D75B58B922F62`。
+- 新：`S5-FINAL-B6-ASSERTION-SOURCE-MANIFEST.sha256` SHA-256 `E562D115D8222727E4767FD296C124A4FA14A86A19C1CDB7AD2ACEDBA2C6D7FB`（当前 `S5-FINAL-SOURCE-MANIFEST.sha256` 同 hash）。
+- 网页表示本次文件名纠正后可给 **HIS.Portal-S5_ARCHIVE_CLOSE_DONE**；在网页再次实读前，本文不提前声称网页已无保留 DONE。
+- 本地提交：`7527d264c52fa1e5f823b6e6d1f7ac5de04de2e8`（未 push）。
