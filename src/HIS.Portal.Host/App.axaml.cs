@@ -50,6 +50,51 @@ public sealed class App : Application
                 }
             }
 
+            if (Bootstrap.Options.S5ScenarioPath is not null && Bootstrap.S5 is { } s5)
+            {
+                var runner = new SelfTest.HostS5ScenarioRunner(window, Bootstrap, s5, Bootstrap.Options.S5ScenarioPath);
+                window.Opened += async (_, _) =>
+                {
+                    try
+                    {
+                        if (Bootstrap.Options.AutoStartPlugins)
+                            await s5.RecoverAsync();
+
+                        var passed = await runner.RunAsync();
+                        if (!passed)
+                            ExitCode = 3;
+                    }
+                    catch (Exception ex)
+                    {
+                        Bootstrap.Diagnostics.Record("s5", $"S5 scenario failed: {ex.GetBaseException().Message}");
+                        ExitCode = 3;
+                    }
+                    finally
+                    {
+                        window.CloseForSelfTest();
+                        desktop.Shutdown(ExitCode);
+                    }
+                };
+            }
+            else if (Bootstrap.S5 is { } s5Composition
+                     && (Bootstrap.Options.AutoStartPlugins || Bootstrap.Options.NeutralSession))
+            {
+                window.Opened += async (_, _) =>
+                {
+                    try
+                    {
+                        if (Bootstrap.Options.AutoStartPlugins)
+                            await s5Composition.RecoverAsync();
+                        if (Bootstrap.Options.NeutralSession)
+                            s5Composition.BeginNeutralSession();
+                    }
+                    catch (Exception ex)
+                    {
+                        Bootstrap.Diagnostics.Record("s5", "startup recovery failed: " + ex.GetBaseException().Message);
+                    }
+                };
+            }
+
             if (Bootstrap.Options.SelfTestPath is not null)
             {
                 var runner = new SelfTest.HostSelfTestRunner(window, Bootstrap, Bootstrap.Options.SelfTestPath);

@@ -231,4 +231,50 @@ public sealed class P2_062_LeaseTests
         await Task.Delay(250);
         Assert.Equal(PluginInstanceState.Started, harness.Runtime.GetState(Neutral));
     }
+
+    [Fact]
+    public async Task B6_real_autostop_worker_busy_on_update_lease_keeps_instance_and_recovers()
+    {
+        await using var harness = await S4Harness.StartAsync("s8-b6-autostop-update", autoStopOnLastPageRelease: true);
+        await harness.MarkReadyAsync();
+        harness.Runtime.AutoStopRequiresCoordinator = true;
+        harness.Runtime.AutoStopGate = async (pluginId, cancellationToken) =>
+        {
+            var coordinator = new PluginStopCoordinator(harness.Runtime, harness.Leases, harness.Registry);
+            var outcome = await coordinator.StopHeldInstanceAsync(
+                new PluginId(pluginId),
+                "s8-auto-" + Guid.NewGuid().ToString("N"),
+                cancellationToken);
+            return outcome.Stopped;
+        };
+        var update = await harness.Leases.AcquireOperationAsync(Neutral.Value, "s8-update-holder");
+
+        var first = await harness.Runtime.AcquirePageHoldAsync(Neutral);
+        await first.DisposeAsync();
+        await Task.Delay(500);
+        Assert.Equal(PluginInstanceState.Started, harness.Runtime.GetState(Neutral));
+
+        await update.DisposeAsync();
+        var second = await harness.Runtime.AcquirePageHoldAsync(Neutral);
+        await second.DisposeAsync();
+        await Task.Delay(1000);
+        Assert.Null(harness.Runtime.GetState(Neutral));
+    }
+
+    [Fact]
+    public async Task P2_062_AutoStop_DoesNotWaitForAnUpdateLeaseWhileTransitionHeld()
+    {
+        await using var harness = await S4Harness.StartAsync("s4-062-autostop-nowait", autoStopOnLastPageRelease: true);
+        await harness.MarkReadyAsync();
+        await using var update = await harness.Leases.AcquireOperationAsync(Neutral.Value, "update-holder");
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var stop = await harness.Leases.TryBeginStopAsync(Neutral.Value, "auto-stop", CancellationToken.None, waitForLease: false);
+        clock.Stop();
+
+        Assert.False(stop.Acquired);
+        Assert.Equal(StopGateStatus.Busy, stop.Status);
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(1), $"auto-stop waited for the update lease: {clock.Elapsed}");
+        Assert.Equal(PluginInstanceState.Started, harness.Runtime.GetState(Neutral));
+    }
 }

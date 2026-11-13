@@ -35,7 +35,19 @@ public sealed record PluginInstanceRecord(
     string? FaultReason = null)
 {
     public bool IsCurrentProcess => ProcessId == Environment.ProcessId;
+
+    public string TransactionId { get; init; } = string.Empty;
+
+    public string SnapshotHash { get; init; } = string.Empty;
+
+    public string ManifestHash { get; init; } = string.Empty;
 }
+
+/// <summary>
+/// The one route-visible P5 token: Ready record + exact published material. RouteGate and any other
+/// consumer take both from this same immutable reference.
+/// </summary>
+public sealed record PublishedRouteRecord(PluginInstanceRecord Instance, VerifiedLoadMaterial Material);
 
 public sealed record InstanceReadyResult(bool Ready, string ReasonCode, string Detail)
 {
@@ -55,6 +67,13 @@ public sealed class PluginInstanceRegistry
     private readonly object _sync = new();
     private readonly Dictionary<string, PluginInstanceRecord> _instances = new(StringComparer.Ordinal);
     private readonly Dictionary<string, VerifiedLoadMaterial> _materials = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, PublishedRouteRecord> _published = new(StringComparer.Ordinal);
+
+    public bool TryGetPublished(PluginId pluginId, out PublishedRouteRecord? published)
+    {
+        lock (_sync)
+            return _published.TryGetValue(pluginId.Value, out published);
+    }
 
     public IReadOnlyList<PluginInstanceRecord> Instances
     {
@@ -65,11 +84,12 @@ public sealed class PluginInstanceRegistry
         }
     }
 
-    public void RegisterStarting(PluginInstanceBinding binding, int commitGeneration, long commitRevision, int processId, DateTimeOffset startedAt)
+    public void RegisterStarting(PluginInstanceBinding binding, int commitGeneration, long commitRevision, int processId, DateTimeOffset startedAt, string transactionId = "", string snapshotHash = "", string manifestHash = "", VerifiedLoadMaterial? material = null)
     {
         lock (_sync)
         {
-            _instances[binding.PluginId.Value] = new PluginInstanceRecord(
+            _published.Remove(binding.PluginId.Value);
+            var record = new PluginInstanceRecord(
                 binding.PluginId,
                 binding.Version,
                 commitGeneration,
@@ -81,7 +101,105 @@ public sealed class PluginInstanceRegistry
                 ServiceReady: false,
                 RoutesPublished: false,
                 startedAt,
-                binding);
+                binding)
+            {
+                TransactionId = transactionId,
+                SnapshotHash = snapshotHash,
+                ManifestHash = manifestHash,
+            };
+            _instances[binding.PluginId.Value] = record;
+            if (material is not null)
+            {
+                _materials[binding.PluginId.Value] = material;
+                _published[binding.PluginId.Value] = new PublishedRouteRecord(record, material);
+            }
+        }
+    }
+
+    /// <summary>
+    /// P5 prebuild: validates everything and returns the exact immutable Ready record without making
+    /// it visible. The Host performs all I/O/allocation before the commit boundary.
+    /// </summary>
+    public InstanceReadyResult PrepareReady(
+        PluginId pluginId,
+        PluginInstanceBinding binding,
+        PluginStateSnapshot snapshot,
+        out PluginInstanceRecord? prepared)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        prepared = null;
+        lock (_sync)
+        {
+            if (!_instances.TryGetValue(pluginId.Value, out var record))
+                return InstanceReadyResult.Reject("INSTANCE_NOT_RUNNING", "no registered instance");
+            if (!string.Equals(record.Binding.Version, binding.Version, StringComparison.Ordinal)
+                || record.Binding.AlcId != binding.AlcId
+                || record.Binding.Generation != binding.Generation)
+                return InstanceReadyResult.Reject("INSTANCE_STALE", "the registry record belongs to another instance");
+            if (!string.Equals(snapshot.PluginId, pluginId.Value, StringComparison.Ordinal)
+                || !string.Equals(snapshot.CommittedActiveVersion, binding.Version, StringComparison.Ordinal)
+                || snapshot.Generation != record.CommitGeneration
+                || !string.Equals(snapshot.CommittedPackageHash, record.PackageHash, StringComparison.Ordinal))
+                return InstanceReadyResult.Reject("GENERATION_MISMATCH", "the snapshot does not match the committed instance");
+            if (snapshot.Disabled)
+                return InstanceReadyResult.Reject("PLUGIN_DISABLED", "the plugin is disabled");
+            if (snapshot.Transaction.State is not (TransactionState.Committed or TransactionState.RolledBack))
+                return InstanceReadyResult.Reject("RECOVERY_PENDING", "the transaction is not committed");
+            if (!snapshot.Transaction.ServiceReady)
+                return InstanceReadyResult.Reject("SERVICE_NOT_READY", "serviceReady is false");
+            if (snapshot.Transaction.RoutePublication != RoutePublication.Published)
+                return InstanceReadyResult.Reject("ROUTE_NOT_PUBLISHED", "routePublication is not Published");
+            if (snapshot.Transaction.StartPhase == StartPhase.AwaitingSession)
+                return InstanceReadyResult.Reject("AWAITING_SESSION", "the instance is waiting for a session");
+
+            prepared = record with
+            {
+                State = RegisteredInstanceState.Ready,
+                ServiceReady = true,
+                RoutesPublished = true,
+                CommitRevision = snapshot.Revision,
+                TransactionId = snapshot.Transaction.Id,
+                SnapshotHash = snapshot.SnapshotHash,
+                ManifestHash = snapshot.CommittedManifestHash ?? record.ManifestHash,
+            };
+            return InstanceReadyResult.Ok;
+        }
+    }
+
+    /// <summary>
+    /// P5: the one route-visible reference replacement. Validation was completed by PrepareReady; this
+    /// only verifies the same live instance is still Starting and swaps the prebuilt record.
+    /// </summary>
+    public InstanceReadyResult PublishPrepared(PluginInstanceRecord prepared, VerifiedLoadMaterial? material = null)
+    {
+        ArgumentNullException.ThrowIfNull(prepared);
+        lock (_sync)
+        {
+            if (!_instances.TryGetValue(prepared.PluginId.Value, out var current))
+                return InstanceReadyResult.Reject("INSTANCE_NOT_RUNNING", "no registered instance");
+            if (current.Binding.AlcId != prepared.Binding.AlcId
+                || current.Binding.Generation != prepared.Binding.Generation
+                || current.CommitGeneration != prepared.CommitGeneration)
+                return InstanceReadyResult.Reject("INSTANCE_STALE", "the instance changed before P5");
+            if (current.State == RegisteredInstanceState.Ready)
+            {
+                _instances[prepared.PluginId.Value] = prepared;
+                if (material is not null)
+                    _materials[prepared.PluginId.Value] = material;
+                if (_materials.TryGetValue(prepared.PluginId.Value, out var existing))
+                    _published[prepared.PluginId.Value] = new PublishedRouteRecord(prepared, existing);
+                return InstanceReadyResult.Ok;
+            }
+
+            if (current.State != RegisteredInstanceState.Starting)
+                return InstanceReadyResult.Reject("INSTANCE_NOT_STARTING", "the instance is not Starting");
+
+            _instances[prepared.PluginId.Value] = prepared;
+            if (material is not null)
+                _materials[prepared.PluginId.Value] = material;
+            if (_materials.TryGetValue(prepared.PluginId.Value, out var published))
+                _published[prepared.PluginId.Value] = new PublishedRouteRecord(prepared, published);
+            return InstanceReadyResult.Ok;
         }
     }
 
@@ -137,7 +255,12 @@ public sealed class PluginInstanceRegistry
                 ServiceReady = true,
                 RoutesPublished = true,
                 CommitRevision = snapshot.Revision,
+                TransactionId = snapshot.Transaction.Id,
+                SnapshotHash = snapshot.SnapshotHash,
+                ManifestHash = snapshot.CommittedManifestHash ?? record.ManifestHash,
             };
+            if (_materials.TryGetValue(pluginId.Value, out var readyMaterial))
+                _published[pluginId.Value] = new PublishedRouteRecord(_instances[pluginId.Value], readyMaterial);
             return InstanceReadyResult.Ok;
         }
     }
@@ -156,6 +279,7 @@ public sealed class PluginInstanceRegistry
         {
             if (!_instances.TryGetValue(pluginId.Value, out var record) || record.AlcId != alcId)
                 return;
+            _published.Remove(pluginId.Value);
             _instances[pluginId.Value] = record with { State = RegisteredInstanceState.Stopping };
         }
     }
@@ -193,6 +317,8 @@ public sealed class PluginInstanceRegistry
                 State = RegisteredInstanceState.Ready,
                 FaultReason = reason,
             };
+            if (_materials.TryGetValue(pluginId.Value, out var restoredMaterial))
+                _published[pluginId.Value] = new PublishedRouteRecord(_instances[pluginId.Value], restoredMaterial);
             return true;
         }
     }
@@ -209,6 +335,7 @@ public sealed class PluginInstanceRegistry
                 ServiceReady = false,
                 RoutesPublished = false,
             };
+            _published.Remove(pluginId.Value);
         }
     }
 
@@ -220,6 +347,7 @@ public sealed class PluginInstanceRegistry
             {
                 _instances.Remove(pluginId.Value);
                 _materials.Remove(pluginId.Value);
+                _published.Remove(pluginId.Value);
             }
         }
     }

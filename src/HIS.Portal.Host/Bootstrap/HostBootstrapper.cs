@@ -50,6 +50,9 @@ public sealed class HostBootstrapper
     /// <summary>The S4 session/security/lease/route composition; null keeps every plugin route denied.</summary>
     public HIS.Portal.Host.Security.HostSecurityComposition? Security { get; private set; }
 
+    /// <summary>The explicit S5 non-production update/recovery composition; null keeps updates disabled.</summary>
+    public HIS.Portal.Host.Updates.HostS5Composition? S5 { get; private set; }
+
     public void AttachPluginRuntime(PluginRuntime runtime)
     {
         ArgumentNullException.ThrowIfNull(runtime);
@@ -74,6 +77,18 @@ public sealed class HostBootstrapper
         Security = security;
         WireSecurity();
         Diagnostics.Record("s4", "Session/security/lease/route composition attached (non-production).");
+    }
+
+    public void AttachS5(HIS.Portal.Host.Updates.HostS5Composition composition)
+    {
+        ArgumentNullException.ThrowIfNull(composition);
+        if (S5 is not null)
+            throw new InvalidOperationException("An S5 composition is already attached.");
+
+        S5 = composition;
+        AttachSecurity(composition.Security);
+        AttachPluginRuntime(composition.Runtime);
+        Diagnostics.Record("s5", "S5 update/recovery composition attached to the real host.");
     }
 
     private void WireSecurity()

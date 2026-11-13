@@ -141,6 +141,8 @@ public static class StateReasonCodes
     public const string CasGenerationMismatch = "CAS_GENERATION_MISMATCH";
     public const string CasRevisionMismatch = "CAS_REVISION_MISMATCH";
     public const string CasTxnMismatch = "CAS_TXN_MISMATCH";
+    public const string DependencyPrecheckFailed = "DEPENDENCY_PRECHECK_FAILED";
+    public const string RecoveryConflict = "RECOVERY_CONFLICT";
     public const string CasCommittedVersionMismatch = "CAS_COMMITTED_VERSION_MISMATCH";
     public const string CasPackageHashMismatch = "CAS_PACKAGE_HASH_MISMATCH";
     public const string CasStartPhaseMismatch = "CAS_START_PHASE_MISMATCH";

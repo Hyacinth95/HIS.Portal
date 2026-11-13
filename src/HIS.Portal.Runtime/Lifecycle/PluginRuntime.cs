@@ -3,6 +3,7 @@ using HIS.Portal.Runtime.Loading;
 using HIS.Portal.Runtime.Routing;
 using HIS.Portal.Runtime.Security;
 using HIS.Portal.Runtime.Sessions;
+using HIS.Portal.State;
 using HIS.Portal.SDK.Capabilities;
 using HIS.Portal.SDK.Packaging;
 using HIS.Portal.SDK.Plugins;
@@ -193,6 +194,105 @@ public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
     public bool AutoStopRequiresCoordinator { get; set; }
 
     /// <summary>
+    /// S5 composition only: page holds/capability use require the exact P5 publication token. S3/S4
+    /// compositions keep the accepted pre-S5 registry behavior.
+    /// </summary>
+    public bool RequireP5PublicationToken { get; set; }
+
+    /// <summary>Host S5 composition binds the real shared Store authority witness here.</summary>
+    public Func<PluginId, CancellationToken, ValueTask<AuthorityReadResult>>? AuthorityReader { get; set; }
+
+    public async ValueTask<PublicationCheckResult> CheckPublicationAsync(
+        PluginId pluginId,
+        PluginInstanceBinding binding,
+        SessionBinding? session,
+        bool requireSession,
+        CancellationToken cancellationToken)
+    {
+        if (!RequireP5PublicationToken)
+            return PublicationCheckResult.OkResult;
+
+        if (AuthorityReader is null)
+            return PublicationCheckResult.Reject("AUTHORITY_WITNESS_MISSING", "S5 composition has no shared authority witness");
+
+        var read = await AuthorityReader(pluginId, cancellationToken).ConfigureAwait(false);
+        if (!read.Proven || read.State is null)
+            return PublicationCheckResult.Reject(read.ReasonCode, read.Detail);
+
+        if (!_registry.TryGetPublished(pluginId, out var published) || published is null)
+            return PublicationCheckResult.Reject("CAPABILITY_NOT_PUBLISHED", "no immutable P5 publication record");
+
+        var token = published.Instance;
+        var snapshot = read.State.Snapshot;
+        if (token.State != RegisteredInstanceState.Ready
+            || !token.ServiceReady
+            || !token.RoutesPublished
+            || !token.IsCurrentProcess
+            || token.AlcId != binding.AlcId
+            || token.Binding.Generation != binding.Generation
+            || !string.Equals(token.Binding.Version, binding.Version, StringComparison.Ordinal)
+            || !string.Equals(token.PackageHash, binding.PackageHash, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(token.TransactionId, snapshot.Transaction.Id, StringComparison.Ordinal)
+            || token.CommitGeneration != snapshot.Generation
+            || token.CommitRevision != snapshot.Revision
+            || !string.Equals(token.SnapshotHash, snapshot.SnapshotHash, StringComparison.Ordinal)
+            || !string.Equals(token.Version, snapshot.CommittedActiveVersion, StringComparison.Ordinal)
+            || !string.Equals(token.PackageHash, snapshot.CommittedPackageHash, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(token.ManifestHash, snapshot.CommittedManifestHash, StringComparison.OrdinalIgnoreCase)
+            || published.Material.Generation != snapshot.Generation
+            || published.Material.Revision != snapshot.Revision
+            || !string.Equals(published.Material.TransactionId, snapshot.Transaction.Id, StringComparison.Ordinal)
+            || !string.Equals(published.Material.SnapshotHash, snapshot.SnapshotHash, StringComparison.Ordinal)
+            || !string.Equals(published.Material.ManifestHash, snapshot.CommittedManifestHash, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(published.Material.Version, snapshot.CommittedActiveVersion, StringComparison.Ordinal)
+            || !string.Equals(published.Material.PackageHash, snapshot.CommittedPackageHash, StringComparison.OrdinalIgnoreCase)
+            || snapshot.Disabled
+            || snapshot.Transaction.State is not (TransactionState.Committed or TransactionState.RolledBack)
+            || !snapshot.Transaction.ServiceReady
+            || snapshot.Transaction.RoutePublication != RoutePublication.Published
+            || snapshot.Transaction.StartPhase == StartPhase.AwaitingSession)
+        {
+            return PublicationCheckResult.Reject("PUBLICATION_IDENTITY_MISMATCH", "the Ready record/material/authority/binding are not one exact P5 chain");
+        }
+
+        if (requireSession && (session is null || !_sessions.IsBindingCurrent(session.Value)))
+            return PublicationCheckResult.Reject("SESSION_CHANGED", "the original session/authorization binding is no longer current");
+
+        return PublicationCheckResult.OkResultOf(published, read.State);
+    }
+
+    /// <summary>Synchronous final-use probes bound by Host S5 composition; no I/O, no awaits.</summary>
+    public Func<bool>? AuthorityProvenProbe { get; set; }
+
+    public Func<VerifiedRouteState, bool>? CandidateCurrentProbe { get; set; }
+
+    /// <summary>The S4 RouteCommitBoundary linearization root for synchronous final transactions.</summary>
+    public object? S5FinalizationRoot { get; set; }
+
+    /// <summary>Test-only seam, called while the S4 root and slot gate are both held.</summary>
+    internal Action? TestInsidePageFinalTransaction { get; set; }
+
+    /// <summary>
+    /// Synchronous final admission for an already-authorized request. It never resamples the store:
+    /// the original VerifiedRouteState/invalidation stamp and the exact same immutable token must
+    /// still be current, the session must still be the original binding, and the gate must be open.
+    /// </summary>
+    public bool IsFinalPublicationCurrent(PublicationCheckResult check, SessionBinding? session, bool requireSession)
+    {
+        if (!RequireP5PublicationToken)
+            return true;
+        return check.Ok
+               && check.Verified is not null
+               && check.Published is not null
+               && AuthorityProvenProbe?.Invoke() == true
+               && CandidateCurrentProbe?.Invoke(check.Verified) == true
+               && _registry.TryGetPublished(check.Published.Instance.PluginId, out var current)
+               && ReferenceEquals(current, check.Published)
+               && (!requireSession || (session is not null && _sessions.IsBindingCurrent(session.Value)))
+               && !(GateClosedProbe?.Invoke(check.Published.Instance.PluginId.Value) ?? false);
+    }
+
+    /// <summary>
     /// Optional probe for the shared stop gate; the capability proxy re-checks it after a mandatory
     /// audit await so a call started before a close cannot complete afterwards.
     /// </summary>
@@ -301,10 +401,34 @@ public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
         }
     }
 
-    public async ValueTask<PluginLoadResult> LoadAndStartAsync(PluginId pluginId, CancellationToken cancellationToken = default)
+    public ValueTask<PluginLoadResult> LoadAndStartAsync(PluginId pluginId, CancellationToken cancellationToken = default) =>
+        LoadAndStartCoreAsync(
+            pluginId,
+            token => _provider.ResolveAsync(pluginId, token),
+            (material, token) => _provider.ValidateStillCurrentAsync(material, token),
+            cancellationToken);
+
+    /// <summary>
+    /// S5-only formal start from material that the updater resolved through the isolated
+    /// <c>FormalStartExpectation</c> path. This is internal to the Host composition; ordinary callers
+    /// keep <see cref="LoadAndStartAsync"/> and its published/started/service-ready requirement. The
+    /// validator below re-checks the exact binding before any instance becomes visible.
+    /// </summary>
+    internal ValueTask<PluginLoadResult> LoadAndStartVerifiedAsync(
+        PluginId pluginId,
+        Func<CancellationToken, ValueTask<LoadMaterialResult>> resolve,
+        Func<VerifiedLoadMaterial, CancellationToken, ValueTask<LoadMaterialValidation>> validate,
+        CancellationToken cancellationToken = default) =>
+        LoadAndStartCoreAsync(pluginId, resolve, validate, cancellationToken);
+
+    private async ValueTask<PluginLoadResult> LoadAndStartCoreAsync(
+        PluginId pluginId,
+        Func<CancellationToken, ValueTask<LoadMaterialResult>> resolve,
+        Func<VerifiedLoadMaterial, CancellationToken, ValueTask<LoadMaterialValidation>> validate,
+        CancellationToken cancellationToken)
     {
         EnsureActive();
-        var resolved = await _provider.ResolveAsync(pluginId, cancellationToken).ConfigureAwait(false);
+        var resolved = await resolve(cancellationToken).ConfigureAwait(false);
         if (!resolved.Accepted || resolved.Material is null)
             return PluginLoadResult.Reject(resolved.ReasonCode ?? LoadMaterialReasonCodes.StateInvalid, resolved.Detail);
 
@@ -312,7 +436,7 @@ public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
         if (!CanLoadVersion(material.PluginId.Value, material.Version, out var pendingDetail))
             return PluginLoadResult.Reject(PluginRuntimeReasonCodes.UnloadPending, pendingDetail);
 
-        var current = await _provider.ValidateStillCurrentAsync(material, cancellationToken).ConfigureAwait(false);
+        var current = await validate(material, cancellationToken).ConfigureAwait(false);
         if (!current.Current)
             return PluginLoadResult.Reject(current.ReasonCode ?? LoadMaterialReasonCodes.StaleSnapshot, current.Detail);
 
@@ -404,7 +528,7 @@ public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
             _diagnostics.AddInstance(material.PluginId.Value, material.Version, alcName, alcId);
             _diagnostics.Record(material.PluginId.Value, material.Version, "loaded", $"alc={alcName}; entry={material.Entry.RelativePath}");
 
-            var boundary = await _provider.ValidateStillCurrentAsync(material, cancellationToken).ConfigureAwait(false);
+            var boundary = await validate(material, cancellationToken).ConfigureAwait(false);
             if (!boundary.Current)
                 return await FailNotStartedSlotAsync(slot, LoadMaterialReasonCodes.StaleSnapshot, boundary.Detail).ConfigureAwait(false);
 
@@ -414,9 +538,24 @@ public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
                 generation,
                 alcId,
                 material.PackageHash);
+            var sessionNow = _sessions.Current;
+            SessionBinding? witnessSession = sessionNow is null
+                ? null
+                : new SessionBinding(sessionNow.SessionId, sessionNow.Epoch, sessionNow.AuthorizationVersion, sessionNow.State);
             var capabilityPort = _security is null
                 ? (ICapabilityPort)DeniedCapabilityPort.Instance
-                : new RuntimeCapabilityPort(_security, this, instanceBinding, material, gateClosed: GateClosedProbe);
+                : new RuntimeCapabilityPort(
+                    _security,
+                    this,
+                    instanceBinding,
+                    material,
+                    gateClosed: GateClosedProbe,
+                    registry: _registry,
+                    requirePublishedToken: RequireP5PublicationToken,
+                    publicationWitness: (session, ct) => CheckPublicationAsync(instanceBinding.PluginId, instanceBinding, session, requireSession: RequireP5PublicationToken, ct),
+                    sessionBinding: witnessSession,
+                    finalAdmission: check => IsFinalPublicationCurrent(check, witnessSession, requireSession: RequireP5PublicationToken),
+                    finalizationRoot: S5FinalizationRoot);
             var navigationPort = new RuntimeNavigationPort(_navigation, this, instanceBinding);
             lock (slot.Gate)
             {
@@ -533,7 +672,8 @@ public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
             {
                 var startedBinding = new PluginInstanceBinding(material.PluginId, material.Version, generation, alcId, material.PackageHash);
                 _registry.AttachMaterial(material.PluginId, material);
-                _registry.RegisterStarting(startedBinding, material.Generation, material.Revision, Environment.ProcessId, DateTimeOffset.UtcNow);
+                _registry.RegisterStarting(startedBinding, material.Generation, material.Revision, Environment.ProcessId, DateTimeOffset.UtcNow,
+                    material.TransactionId, material.SnapshotHash, material.ManifestHash, material);
             }
 
             return PluginLoadResult.Success(material.Version);
@@ -568,6 +708,53 @@ public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
                 RemoveSlot(slot);
             slot.Transition.Release();
         }
+    }
+
+    internal VerifiedLoadMaterial? TryGetSlotMaterial(PluginId pluginId)
+    {
+        lock (_sync)
+        {
+            if (!_slots.TryGetValue(pluginId.Value, out var slot))
+                return null;
+            lock (slot.Gate)
+                return slot.Material;
+        }
+    }
+
+    /// <summary>
+    /// Replaces the material of the already-started formal instance after P4 published the route.
+    /// Only the exact same version/package/generation/ALC may be refreshed; the snapshot-bound
+    /// material then carries <c>Published</c> so page admission is allowed again. This performs no
+    /// I/O and no state write.
+    /// </summary>
+    internal bool UpdatePublishedMaterial(PluginId pluginId, VerifiedLoadMaterial material)
+    {
+        ArgumentNullException.ThrowIfNull(material);
+        lock (_sync)
+        {
+            if (!_slots.TryGetValue(pluginId.Value, out var slot)
+                || slot.State != PluginInstanceState.Started
+                || slot.Plugin is null)
+            {
+                return false;
+            }
+
+            lock (slot.Gate)
+            {
+                if (!string.Equals(slot.Material.Version, material.Version, StringComparison.Ordinal)
+                    || !string.Equals(slot.Material.PackageHash, material.PackageHash, StringComparison.OrdinalIgnoreCase)
+                    || slot.Material.Generation != material.Generation)
+                {
+                    return false;
+                }
+
+                slot.Material = material;
+            }
+        }
+
+        _registry?.AttachMaterial(pluginId, material);
+        _diagnostics.Record(pluginId.Value, material.Version, "material-published", $"generation={material.Generation}; revision={material.Revision}");
+        return true;
     }
 
     public bool TryGetPageFactory(PluginId pluginId, out IPluginPageFactory? factory, out string? version)
@@ -652,8 +839,16 @@ public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
     /// complete authoritative fingerprint/generation/revision before it is granted. A stale state
     /// denies the hold instead of admitting a page for an instance that should no longer serve.
     /// </summary>
-    public async ValueTask<PluginPageHold> AcquirePageHoldAsync(PluginId pluginId, CancellationToken cancellationToken = default)
+    public HIS.Portal.SDK.Capabilities.ICapabilityPort? TryGetCapabilityPort(PluginId pluginId)
     {
+        var slot = FindSlot(pluginId);
+        if (slot is null)
+            return null;
+        lock (slot.Gate)
+            return slot.CapabilityPort;
+    }
+
+    public async ValueTask<PluginPageHold> AcquirePageHoldAsync(PluginId pluginId, CancellationToken cancellationToken = default)    {
         EnsureActive();
         Slot slot;
         lock (_sync)
@@ -675,6 +870,37 @@ public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
 
             if (!string.Equals(slot.Material.RoutePublication, "Published", StringComparison.Ordinal))
                 throw new InvalidOperationException($"Plugin '{pluginId}' has no published route (routePublication={slot.Material.RoutePublication}).");
+
+            var tokenReady = _registry is not null
+                && _registry.TryGetPublished(pluginId, out var published)
+                && published is not null
+                && published.Instance.State == RegisteredInstanceState.Ready
+                && published.Instance.ServiceReady
+                && published.Instance.RoutesPublished
+                && published.Instance.AlcId == slot.AlcId
+                && published.Instance.Binding.Generation == slot.Generation
+                && string.Equals(published.Instance.Version, slot.Material.Version, StringComparison.Ordinal)
+                && string.Equals(published.Instance.PackageHash, slot.Material.PackageHash, StringComparison.OrdinalIgnoreCase);
+            if (!tokenReady
+                && !RequireP5PublicationToken
+                && _registry is not null
+                && _registry.TryGet(pluginId, out var readyRecord)
+                && readyRecord is not null
+                && readyRecord.State == RegisteredInstanceState.Ready
+                && readyRecord.ServiceReady
+                && readyRecord.RoutesPublished
+                && readyRecord.AlcId == slot.AlcId
+                && readyRecord.Binding.Generation == slot.Generation
+                && string.Equals(readyRecord.Version, slot.Material.Version, StringComparison.Ordinal)
+                && string.Equals(readyRecord.PackageHash, slot.Material.PackageHash, StringComparison.OrdinalIgnoreCase))
+            {
+                // S4-only compositions created before the S5 token existed still use the same registry
+                // record; S5 always publishes a token and a Starting record is never admitted here.
+                tokenReady = true;
+            }
+
+            if (RequireP5PublicationToken && !tokenReady)
+                throw new InvalidOperationException($"Plugin '{pluginId}' has no exact P5 published token for this instance.");
 
             SessionBinding sessionBinding;
             string subjectDigest;
@@ -710,16 +936,48 @@ public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
             if (!current.Current)
                 throw new InvalidOperationException($"Plugin '{pluginId}' is no longer authoritative: {current.ReasonCode}: {current.Detail}");
 
+            var p5 = await CheckPublicationAsync(
+                pluginId,
+                new PluginInstanceBinding(slot.Material.PluginId, slot.Material.Version, slot.Generation, slot.AlcId, slot.Material.PackageHash),
+                sessionBinding,
+                requireSession: true,
+                cancellationToken).ConfigureAwait(false);
+            if (!p5.Ok)
+                throw new InvalidOperationException($"Plugin '{pluginId}' has no exact P5 publication/authority witness: {p5.ReasonCode}: {p5.Detail}");
+
             int alcId;
             long generation;
-            lock (slot.Gate)
+            if (RequireP5PublicationToken)
             {
-                if (slot.State != PluginInstanceState.Started || slot.PageFactory is null)
-                    throw new InvalidOperationException($"Plugin '{pluginId}' changed while the page admission was verified.");
-
-                slot.PageReferences++;
-                alcId = slot.AlcId;
-                generation = slot.Generation;
+                var root = S5FinalizationRoot
+                           ?? throw new InvalidOperationException($"Plugin '{pluginId}' has no S4 finalization root.");
+                // Lock order is S4 linearization root -> slot gate. No I/O, await or plugin callback
+                // is allowed inside; the page reference increment is the final transaction's action.
+                lock (root)
+                {
+                    lock (slot.Gate)
+                    {
+                        if (slot.State != PluginInstanceState.Started || slot.PageFactory is null)
+                            throw new InvalidOperationException($"Plugin '{pluginId}' changed while the page admission was verified.");
+                        if (!IsFinalPublicationCurrent(p5, sessionBinding, requireSession: true))
+                            throw new InvalidOperationException($"Plugin '{pluginId}' failed final P5 publication/authority admission.");
+                        slot.PageReferences++;
+                        TestInsidePageFinalTransaction?.Invoke();
+                        alcId = slot.AlcId;
+                        generation = slot.Generation;
+                    }
+                }
+            }
+            else
+            {
+                lock (slot.Gate)
+                {
+                    if (slot.State != PluginInstanceState.Started || slot.PageFactory is null)
+                        throw new InvalidOperationException($"Plugin '{pluginId}' changed while the page admission was verified.");
+                    slot.PageReferences++;
+                    alcId = slot.AlcId;
+                    generation = slot.Generation;
+                }
             }
 
             _diagnostics.AdjustPageReferences(slot.Material.PluginId.Value, slot.Material.Version, alcId, +1);
@@ -730,6 +988,39 @@ public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
         {
             slot.Transition.Release();
         }
+    }
+
+    private bool IsPublishedTokenCurrent(Slot slot)
+    {
+        if (!RequireP5PublicationToken)
+            return true;
+        if (_registry is null)
+            return false;
+        if (_registry.TryGetPublished(slot.PluginId, out var published)
+            && published is not null
+            && published.Instance.State == RegisteredInstanceState.Ready
+            && published.Instance.ServiceReady
+            && published.Instance.RoutesPublished
+            && published.Instance.AlcId == slot.AlcId
+            && published.Instance.Binding.Generation == slot.Generation
+            && string.Equals(published.Instance.Version, slot.Material.Version, StringComparison.Ordinal)
+            && string.Equals(published.Instance.PackageHash, slot.Material.PackageHash, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // S4-only compatibility: the registry record is the same admission source and must be Ready;
+        // a Starting record can never be admitted by this fallback. S5 never uses this fallback.
+        return !RequireP5PublicationToken
+               && _registry.TryGet(slot.PluginId, out var ready)
+               && ready is not null
+               && ready.State == RegisteredInstanceState.Ready
+               && ready.ServiceReady
+               && ready.RoutesPublished
+               && ready.AlcId == slot.AlcId
+               && ready.Binding.Generation == slot.Generation
+               && string.Equals(ready.Version, slot.Material.Version, StringComparison.Ordinal)
+               && string.Equals(ready.PackageHash, slot.Material.PackageHash, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -743,7 +1034,16 @@ public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
             return false;
 
         var slot = hold.Slot;
-        if (!IsCurrentIdentity(slot, hold.AlcId, hold.Generation))
+        if (!IsCurrentIdentity(slot, hold.AlcId, hold.Generation) || !IsPublishedTokenCurrent(slot))
+            return false;
+
+        var p5 = await CheckPublicationAsync(
+            slot.PluginId,
+            new PluginInstanceBinding(slot.Material.PluginId, slot.Material.Version, slot.Generation, slot.AlcId, slot.Material.PackageHash),
+            hold.SessionBinding,
+            requireSession: true,
+            cancellationToken).ConfigureAwait(false);
+        if (!p5.Ok)
             return false;
 
         lock (slot.Gate)
@@ -755,8 +1055,33 @@ public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
         try
         {
             var current = await _provider.ValidateStillCurrentAsync(hold.Material, cancellationToken).ConfigureAwait(false);
-            if (!current.Current || !IsCurrentIdentity(slot, hold.AlcId, hold.Generation))
+            if (!current.Current || !IsCurrentIdentity(slot, hold.AlcId, hold.Generation) || !IsPublishedTokenCurrent(slot))
                 return false;
+            var finalP5 = await CheckPublicationAsync(
+                slot.PluginId,
+                new PluginInstanceBinding(slot.Material.PluginId, slot.Material.Version, slot.Generation, slot.AlcId, slot.Material.PackageHash),
+                hold.SessionBinding,
+                requireSession: true,
+                cancellationToken).ConfigureAwait(false);
+            if (!finalP5.Ok)
+                return false;
+
+            if (RequireP5PublicationToken)
+            {
+                var root = S5FinalizationRoot;
+                if (root is null)
+                    return false;
+                lock (root)
+                {
+                    lock (slot.Gate)
+                    {
+                        return slot.State == PluginInstanceState.Started
+                               && slot.PageReferences > 0
+                               && IsFinalPublicationCurrent(finalP5, hold.SessionBinding, requireSession: true)
+                               && ReferenceEquals(hold.Factory, slot.PageFactory);
+                    }
+                }
+            }
 
             lock (slot.Gate)
             {
@@ -891,6 +1216,51 @@ public sealed class PluginRuntime : IAsyncDisposable, IPluginInstanceAuthority
             return ResolveKnownPending(pluginId.Value, version: null);
 
         return await StopAndUnloadSlotAsync(slot, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// S5 exact-instance stop. The caller must already own the shared operation lease and enter the
+    /// coordinated-stop scope. The slot is verified against the complete binding under its transition;
+    /// a stale/winner instance is refused and never stopped or unloaded.
+    /// </summary>
+    internal async ValueTask<PluginUnloadResult> StopAndUnloadExactAsync(
+        PluginInstanceBinding expected,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureActive();
+        if (!IsCoordinatedStop(expected.PluginId))
+            return PluginUnloadResult.Refused("the S4 composition requires the shared stop coordinator");
+
+        var slot = FindSlot(expected.PluginId);
+        if (slot is null)
+            return PluginUnloadResult.Refused("STALE_INSTANCE: no slot for the expected instance");
+
+        var wait = await WaitTransitionAsync(slot, cancellationToken).ConfigureAwait(false);
+        if (wait == TransitionWait.TimedOut)
+            return PluginUnloadResult.PendingResult("another lifecycle transition of this plugin is still running");
+        if (wait == TransitionWait.Cancelled)
+            return PluginUnloadResult.Refused("the caller cancelled the exact stop");
+
+        try
+        {
+            lock (slot.Gate)
+            {
+                if (slot.AlcId != expected.AlcId
+                    || slot.Generation != expected.Generation
+                    || slot.Material is null
+                    || !string.Equals(slot.Material.Version, expected.Version, StringComparison.Ordinal)
+                    || !string.Equals(slot.Material.PackageHash, expected.PackageHash, StringComparison.OrdinalIgnoreCase))
+                {
+                    return PluginUnloadResult.Refused("STALE_INSTANCE: the bound instance was replaced", slot.AlcName, slot.AlcId);
+                }
+            }
+
+            return await StopAndUnloadSlotAsync(slot, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            slot.Transition.Release();
+        }
     }
 
     /// <summary>Unload only. A started-but-not-confirmed-stopped instance is refused.</summary>

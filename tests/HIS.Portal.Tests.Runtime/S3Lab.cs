@@ -319,7 +319,8 @@ public sealed class S3Lab
         string pluginId,
         string version,
         IReadOnlyList<string>? capabilities = null,
-        bool acceptsExternalOpen = false)
+        bool acceptsExternalOpen = false,
+        IReadOnlyList<(string Id, string? Min, string? Max)>? dependencies = null)
     {
         var fixtures = await NeutralFixtureBuilder.EnsureAsync().ConfigureAwait(false);
         return await BuildPackageAsync(
@@ -331,13 +332,15 @@ public sealed class S3Lab
             version,
             Pki,
             capabilities: capabilities,
-            acceptsExternalOpen: acceptsExternalOpen).ConfigureAwait(false);
+            acceptsExternalOpen: acceptsExternalOpen,
+            dependencies: dependencies).ConfigureAwait(false);
     }
 
     public PackageVerifier CreateVerifier(
         ITimeProvider? time = null,
         IInstallPolicy? policy = null,
-        TrustMaterial? trust = null)
+        TrustMaterial? trust = null,
+        IDependencyCatalog? dependencies = null)
     {
         var clock = time ?? Time;
         return new PackageVerifier(
@@ -345,6 +348,7 @@ public sealed class S3Lab
             clock,
             new InMemoryClockHighWater(),
             policy ?? Policy,
+            dependencyCatalog: dependencies,
             host: HostCompatibility.S1TestHost);
     }
 
@@ -423,7 +427,8 @@ public sealed class S3Lab
         TestPki pki,
         System.Security.Cryptography.X509Certificates.X509Certificate2? signer = null,
         IReadOnlyList<string>? capabilities = null,
-        bool acceptsExternalOpen = false)
+        bool acceptsExternalOpen = false,
+        IReadOnlyList<(string Id, string? Min, string? Max)>? dependencies = null)
     {
         var entryRelative = $"lib/net10.0/{assemblyName}.dll";
         var manifest = PackageFactory.ManifestJson(
@@ -434,7 +439,8 @@ public sealed class S3Lab
             capabilities: capabilities ?? [],
             routes: [("main", "中性插件测试", "singleton", null)],
             displayName: "中性插件测试",
-            acceptsExternalOpen: acceptsExternalOpen);
+            acceptsExternalOpen: acceptsExternalOpen,
+            dependencies: dependencies);
         var work = Path.Combine(pki.Directory, "pack-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(work);
         var package = PackageFactory.CreatePackageFromFiles(

@@ -1,3 +1,4 @@
+using HIS.Portal.SDK.Packaging.Updates;
 using HIS.Portal.SDK.Routing;
 
 namespace HIS.Portal.SDK.Packaging;
@@ -170,6 +171,39 @@ public sealed class VerifiedLoadMaterial
     public IReadOnlyList<VerifiedLoadFile> Files { get; }
 
     public PackageIdentity Identity => new(PluginId, Version, PackageHash);
+
+    /// <summary>
+    /// Returns a new immutable material with the authoritative service fields that were committed
+    /// after this material was loaded. It changes no bytes and performs no I/O; P5 uses it for the
+    /// in-memory gate swap so page admission sees <c>Published</c> without re-reading the store.
+    /// </summary>
+    public VerifiedLoadMaterial WithAuthoritativeService(
+        int generation,
+        long revision,
+        string snapshotHash,
+        string transactionId,
+        bool serviceReady,
+        string routePublication) =>
+        new(
+            PluginId,
+            Version,
+            PackageHash,
+            ManifestHash,
+            ManifestJson,
+            PackagePath,
+            VersionDirectory,
+            generation,
+            revision,
+            snapshotHash,
+            transactionId,
+            serviceReady,
+            routePublication,
+            VerifiedAt,
+            TrustSequence,
+            RevocationSequence,
+            DirectoryFingerprint,
+            Entry,
+            Files);
 }
 
 public sealed record LoadMaterialResult(
@@ -206,6 +240,25 @@ public interface IVerifiedLoadMaterialProvider
 
     ValueTask<LoadMaterialValidation> ValidateStillCurrentAsync(
         VerifiedLoadMaterial material,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// The isolated, non-plugin-visible formal-start material path (S5). It is implemented by the same
+/// host adapter as <see cref="IVerifiedLoadMaterialProvider"/>, but every request carries the exact
+/// authoritative binding that was re-verified by the updater (plugin/version/generation/revision/
+/// txn/hash) plus the allowed transaction/start/publication phase. The ordinary load path keeps its
+/// Committed + Started + serviceReady + Published requirement; this interface never widens it.
+/// </summary>
+public interface IFormalLoadMaterialProvider
+{
+    ValueTask<LoadMaterialResult> ResolveFormalStartAsync(
+        FormalStartExpectation expectation,
+        CancellationToken cancellationToken = default);
+
+    ValueTask<LoadMaterialValidation> ValidateFormalStartAsync(
+        VerifiedLoadMaterial material,
+        FormalStartExpectation expectation,
         CancellationToken cancellationToken = default);
 }
 

@@ -234,6 +234,38 @@ public sealed class VerifiedPackage
     public string? TrustSequence { get; }
 
     public string? RevocationSequence { get; }
+
+    /// <summary>
+    /// Returns the bytes of one verified package-relative file from the same immutable package buffer
+    /// that was signature-checked. The caller executes these bytes; it never re-opens a mutable path
+    /// after verification.
+    /// </summary>
+    public byte[] ReadVerifiedFileBytes(string relativePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
+        var normalized = relativePath.Replace('\\', '/');
+        using var stream = new MemoryStream(_bytes, writable: false);
+        using var archive = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: false);
+        var entry = archive.GetEntry(normalized)
+                    ?? archive.Entries.FirstOrDefault(item =>
+                        string.Equals(item.FullName.Replace('\\', '/'), normalized, StringComparison.OrdinalIgnoreCase));
+        if (entry is null || entry.FullName.EndsWith("/", StringComparison.Ordinal))
+            throw new FileNotFoundException($"verified package file '{normalized}' is missing from the immutable package bytes");
+
+        using var input = entry.Open();
+        using var output = new MemoryStream((int)Math.Min(int.MaxValue, entry.Length));
+        input.CopyTo(output);
+        var bytes = output.ToArray();
+        var expected = _files.FirstOrDefault(file => string.Equals(file.Path, normalized, StringComparison.OrdinalIgnoreCase));
+        if (expected is not null)
+        {
+            var actual = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
+            if (!string.Equals(actual, expected.Sha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"verified package bytes for '{normalized}' changed the signed inventory hash");
+        }
+
+        return bytes;
+    }
 }
 
 /// <summary>Manifest text and hash exactly as read from the signed package.</summary>

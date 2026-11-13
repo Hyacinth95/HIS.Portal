@@ -134,7 +134,7 @@ internal static class StateSnapshotValidator
                 throw Invalid($"previousGoodVersion '{snapshot.PreviousGoodVersion}' is absent from versions.");
             }
 
-            if (previous.State is PluginVersionState.Failed or PluginVersionState.Active)
+            if (previous.State is PluginVersionState.Failed or PluginVersionState.Quarantined or PluginVersionState.Active)
             {
                 throw Invalid($"previousGoodVersion '{snapshot.PreviousGoodVersion}' is not a valid fallback.");
             }

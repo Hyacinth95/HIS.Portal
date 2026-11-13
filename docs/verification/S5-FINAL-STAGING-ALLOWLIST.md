@@ -1,0 +1,91 @@
+# S5 显式暂存允许列表（仅文档，不执行 git add）
+
+- 禁止提交：S0 未跟踪文件、experiments/、构建产物、Lab/TRX、截图、凭据。
+- 本轮 S5 本地 commit 的允许路径如下；不含 S0/experiments。
+
+## 源码/项目/测试/脚本（48 项）
+
+- `src/HIS.Portal.Host/App.axaml.cs`
+- `src/HIS.Portal.Host/Bootstrap/HostBootstrapper.cs`
+- `src/HIS.Portal.Host/Bootstrap/HostOptions.cs`
+- `src/HIS.Portal.Host/HIS.Portal.Host.csproj`
+- `src/HIS.Portal.Host/Program.cs`
+- `src/HIS.Portal.Host/Security/HostSecurityComposition.cs`
+- `src/HIS.Portal.Host/SelfTest/HostS5ScenarioRunner.cs`
+- `src/HIS.Portal.Host/Updates/HostS5Composition.cs`
+- `src/HIS.Portal.Host/Updates/HostUpdateHost.cs`
+- `src/HIS.Portal.Host/Updates/S5FinalAdmissionWiring.cs`
+- `src/HIS.Portal.Packaging/Contracts/PackageContracts.cs`
+- `src/HIS.Portal.Runtime/HIS.Portal.Runtime.csproj`
+- `src/HIS.Portal.Runtime/Leases/PluginLeaseService.cs`
+- `src/HIS.Portal.Runtime/Leases/PluginStopCoordinator.cs`
+- `src/HIS.Portal.Runtime/Lifecycle/PluginRuntime.cs`
+- `src/HIS.Portal.Runtime/Loading/PluginTrialHost.cs`
+- `src/HIS.Portal.Runtime/Loading/TrialPluginLoader.cs`
+- `src/HIS.Portal.Runtime/Routing/AuthorityStateReader.cs`
+- `src/HIS.Portal.Runtime/Routing/PluginInstanceRegistry.cs`
+- `src/HIS.Portal.Runtime/Routing/RouteCommitBoundary.cs`
+- `src/HIS.Portal.Runtime/Routing/RouteGate.cs`
+- `src/HIS.Portal.Runtime/Routing/S5PublicationWitness.cs`
+- `src/HIS.Portal.Runtime/Security/CapabilityProxy.cs`
+- `src/HIS.Portal.SDK.Packaging/Loading/LoadMaterial.cs`
+- `src/HIS.Portal.SDK.Packaging/Updates/UpdatePorts.cs`
+- `src/HIS.Portal.State/StateErrors.cs`
+- `src/HIS.Portal.State/StateSnapshotValidator.cs`
+- `src/HIS.Portal.State/StateStore.cs`
+- `src/HIS.Portal.Updater/HIS.Portal.Updater.csproj`
+- `src/HIS.Portal.Updater/Loading/CommittedPackageMaterialProvider.cs`
+- `src/HIS.Portal.Updater/Updates/DependencyRevalidator.cs`
+- `src/HIS.Portal.Updater/Updates/PluginUpdater.cs`
+- `src/HIS.Portal.Updater/Updates/RecoveryRunner.cs`
+- `src/HIS.Portal.Updater/Updates/UpdateFileStore.cs`
+- `tests/acceptance/hold-store-lock.ps1`
+- `tests/acceptance/run-s5-e2e.ps1`
+- `tests/acceptance/run-s5-regression.ps1`
+- `tests/fixtures/HIS.Portal.Fixtures.Neutral.V1/FixtureEnvironment.cs`
+- `tests/fixtures/HIS.Portal.Fixtures.Neutral.V1/NeutralPlugin.cs`
+- `tests/fixtures/HIS.Portal.Fixtures.Neutral.V2/FixtureEnvironment.cs`
+- `tests/fixtures/HIS.Portal.Fixtures.Neutral.V2/NeutralPlugin.cs`
+- `tests/HIS.Portal.Tests.Runtime/P2_062_LeaseTests.cs`
+- `tests/HIS.Portal.Tests.Runtime/P2_070_072_UpdateTests.cs`
+- `tests/HIS.Portal.Tests.Runtime/S3Lab.cs`
+- `tests/HIS.Portal.Tests.Runtime/S5_E2E_FixtureExportTests.cs`
+- `tests/HIS.Portal.Tests.Runtime/S5_R3_HostIntegrationTests.cs`
+- `tests/HIS.Portal.Tests.Runtime/S5FakeHost.cs`
+- `tests/HIS.Portal.Tests.Runtime/S5TestSupport.cs`
+
+## S5 全部证据/清单/复审/验收/归档
+
+- `docs/verification/S5-EXECUTION-EVIDENCE.md`
+- `docs/verification/S5-FINAL-B6-ASSERTION-SOURCE-MANIFEST.sha256`
+- `docs/verification/S5-FINAL-COORDINATION-RECOVERY.md`
+- `docs/verification/S5-FINAL-EXECUTION-EVIDENCE.md`
+- `docs/verification/S5-FINAL-SOURCE-MANIFEST.sha256`
+- `docs/verification/S5-FINAL-STAGING-ALLOWLIST.md`
+- `docs/verification/S5-NONPRODUCTION-ACCEPTANCE.md`
+- `docs/verification/S5-R2-EXECUTION-EVIDENCE.md`
+- `docs/verification/S5-R2-SOURCE-MANIFEST.sha256`
+- `docs/verification/S5-R3-EXECUTION-EVIDENCE.md`
+- `docs/verification/S5-R3-SOURCE-MANIFEST.sha256`
+- `docs/verification/S5-R4-EXECUTION-EVIDENCE.md`
+- `docs/verification/S5-R4-SOURCE-MANIFEST.sha256`
+- `docs/verification/S5-R5-EXECUTION-EVIDENCE.md`
+- `docs/verification/S5-R5-SOURCE-MANIFEST.sha256`
+- `docs/verification/S5-R6-EXECUTION-EVIDENCE.md`
+- `docs/verification/S5-R6-SOURCE-MANIFEST.sha256`
+- `docs/verification/S5-R7-A-EXECUTION-EVIDENCE.md`
+- `docs/verification/S5-R7-A-SOURCE-MANIFEST.sha256`
+- `docs/verification/S5-R7-B-EXECUTION-EVIDENCE.md`
+- `docs/verification/S5-R7-B-SOURCE-MANIFEST.sha256`
+- `docs/verification/S5-R7-C-EXECUTION-EVIDENCE.md`
+- `docs/verification/S5-R7-C-SOURCE-MANIFEST.sha256`
+- `docs/verification/S5-R8-B2-EXECUTION-EVIDENCE.md`
+- `docs/verification/S5-R8-B2-SOURCE-MANIFEST.sha256`
+- `docs/verification/S5-R8-B5-EXECUTION-EVIDENCE.md`
+- `docs/verification/S5-R8-B5-SOURCE-MANIFEST.sha256`
+- `docs/verification/S5-R8-B6-EXECUTION-EVIDENCE.md`
+- `docs/verification/S5-R8-B6-SOURCE-MANIFEST.sha256`
+- `docs/verification/S5-R8-EXECUTION-EVIDENCE.md`
+- `docs/verification/S5-R8-FINAL-CHATGPT-REVIEW.md`
+- `docs/verification/S5-R8-SOURCE-MANIFEST.sha256`
+- `docs/verification/S5-SOURCE-MANIFEST.sha256`

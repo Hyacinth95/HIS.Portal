@@ -18,6 +18,7 @@
     <PublishSingleFile>false</PublishSingleFile>
     <SelfContained>false</SelfContained>
     <Version>0.1.0-s0</Version>
+    <DefineConstants Condition="'$(S5TestHooks)' == 'true'">$(DefineConstants);S5_TEST_HOOKS</DefineConstants>
     <AssemblyTitle>HIS.Portal Host S0</AssemblyTitle>
     <Product>HIS.Portal</Product>
     <Description>HIS.Portal empty plugin host (S0; no plugin loading)</Description>

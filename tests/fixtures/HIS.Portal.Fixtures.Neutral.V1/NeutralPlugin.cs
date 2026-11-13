@@ -13,7 +13,7 @@ namespace HIS.Portal.Fixtures.Neutral.V1;
 /// proves the S3 chain end to end - signed package, committed state, collectible load, lifecycle and
 /// a real Avalonia control in a host tab. The display string says "中性插件测试" on purpose.
 /// </summary>
-public sealed class NeutralPlugin : NeutralPluginBase, IPlugin
+public sealed class NeutralPlugin : NeutralPluginBase, IPlugin, IPluginTrial
 {
     public const string PackageId = "sample.neutral";
 
@@ -30,6 +30,33 @@ public sealed class NeutralPlugin : NeutralPluginBase, IPlugin
     public string? InitializedVersion { get; private set; }
 
     public int StopCalls => _stopCalls;
+
+    public async ValueTask InitializeTrialAsync(ITrialPluginContext context, CancellationToken cancellationToken)
+    {
+        if (FixtureEnvironment.Enabled(FixtureEnvironment.FailTrialInitialize))
+            throw new InvalidOperationException("fixture trial initialize failure (v1)");
+
+        _initializedPluginId = context.PluginId.Value;
+        Journal("trial-initialized", $"{context.PluginId.Value}/{context.Version}");
+        await ValueTask.CompletedTask;
+    }
+
+    public ValueTask<PluginHealthResult> CheckHealthAsync(IPluginHealthContext context, CancellationToken cancellationToken)
+    {
+        Journal("trial-health", context.UtcNow.ToString("O"));
+        return ValueTask.FromResult(
+            FixtureEnvironment.Enabled(FixtureEnvironment.TrialUnhealthy)
+                ? PluginHealthResult.Unhealthy("FIXTURE_TRIAL_UNHEALTHY", "fixture trial health failure (v1)")
+                : PluginHealthResult.Ok);
+    }
+
+    public ValueTask ReleaseTrialAsync(CancellationToken cancellationToken)
+    {
+        Journal("trial-released");
+        if (FixtureEnvironment.Enabled(FixtureEnvironment.FailTrialRelease))
+            throw new InvalidOperationException("fixture trial release failure (v1)");
+        return ValueTask.CompletedTask;
+    }
 
     public async ValueTask InitializeAsync(IPluginContext context, CancellationToken cancellationToken)
     {
@@ -71,7 +98,9 @@ public sealed class NeutralPlugin : NeutralPluginBase, IPlugin
         if (syncStart > 0 && Targets(InitializedPluginId))
             Thread.Sleep(syncStart);
 
-        if (FixtureEnvironment.Enabled(FixtureEnvironment.FailStart))
+        var failVersion = Environment.GetEnvironmentVariable(FixtureEnvironment.FailStartVersion);
+        if (FixtureEnvironment.Enabled(FixtureEnvironment.FailStart)
+            || (!string.IsNullOrWhiteSpace(failVersion) && string.Equals(failVersion, InitializedVersion, StringComparison.Ordinal)))
             throw new InvalidOperationException("fixture start failure (v1)");
 
         RegisterBlockingCancellation(cancellationToken);

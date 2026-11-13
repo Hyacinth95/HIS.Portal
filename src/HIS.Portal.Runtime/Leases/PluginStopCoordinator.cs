@@ -35,7 +35,68 @@ public sealed class PluginStopCoordinator(
         PluginId pluginId,
         string operationId,
         CancellationToken cancellationToken = default)
-        => StopCoreAsync(pluginId, operationId, transitionHeld: false, cancellationToken);
+        => StopCoreAsync(pluginId, operationId, transitionHeld: false, operationHeld: false, heldLease: null, waitForLease: true, cancellationToken);
+
+    /// <summary>
+    /// Entry for an update/recovery that already owns the shared operation lease from its outer
+    /// entry. The coordinator still performs the S4 gate/drain/occupancy/work checks and the
+    /// controlled stop, but it never re-acquires the same lease.
+    /// </summary>
+    public ValueTask<PluginStopOutcome> StopUnderHeldOperationAsync(
+        PluginId pluginId,
+        string operationId,
+        PluginOperationLease heldLease,
+        CancellationToken cancellationToken = default)
+        => StopCoreAsync(pluginId, operationId, transitionHeld: false, operationHeld: true, heldLease, waitForLease: true, cancellationToken);
+
+    /// <summary>Stops only the exact expected formal instance while the caller holds the operation lease.</summary>
+    public async ValueTask<PluginStopOutcome> StopExactUnderHeldOperationAsync(
+        PluginId pluginId,
+        string operationId,
+        PluginOperationLease heldLease,
+        PluginInstanceBinding expected,
+        CancellationToken cancellationToken = default)
+    {
+        var gate = await leases.EnterStopUnderHeldOperationAsync(pluginId.Value, operationId, heldLease, cancellationToken).ConfigureAwait(false);
+        if (!gate.Acquired)
+            return PluginStopOutcome.Reject("GATE_" + (gate.ReasonCode ?? "STOP_REFUSED"), gate.Detail, gate.BlockReason);
+
+        var stopping = false;
+        var actuallyStopped = false;
+        try
+        {
+            registry?.MarkStopping(pluginId, expected.AlcId);
+            stopping = true;
+            using (PluginRuntime.EnterCoordinatedStop(pluginId))
+            {
+                var result = await runtime.StopAndUnloadExactAsync(expected, cancellationToken).ConfigureAwait(false);
+                if (!result.Unloaded && !result.Pending)
+                    return PluginStopOutcome.Reject("STALE_INSTANCE", result.Detail);
+
+                actuallyStopped = true;
+                leases.CompleteStop(pluginId.Value, operationId);
+                return PluginStopOutcome.Ok(result.Pending, result.Detail);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return PluginStopOutcome.Reject("STOP_CANCELLED", "the exact stop was cancelled");
+        }
+        catch (Exception ex)
+        {
+            return PluginStopOutcome.Reject("STOP_FAILED", ex.GetBaseException().Message);
+        }
+        finally
+        {
+            if (stopping && !actuallyStopped)
+            {
+                var runtimeState = runtime.GetState(pluginId);
+                if (runtimeState == PluginInstanceState.Started)
+                    registry?.TryRestoreReady(pluginId, expected, "exact-stop-refused");
+                leases.OpenGate(pluginId.Value, operationId);
+            }
+        }
+    }
 
     /// <summary>
     /// Auto-stop entry: the runtime's automatic worker already owns <c>slot.Transition</c>, so the
@@ -46,20 +107,25 @@ public sealed class PluginStopCoordinator(
         PluginId pluginId,
         string operationId,
         CancellationToken cancellationToken = default)
-        => StopCoreAsync(pluginId, operationId, transitionHeld: true, cancellationToken);
+        => StopCoreAsync(pluginId, operationId, transitionHeld: true, operationHeld: false, heldLease: null, waitForLease: false, cancellationToken);
 
     private async ValueTask<PluginStopOutcome> StopCoreAsync(
         PluginId pluginId,
         string operationId,
         bool transitionHeld,
+        bool operationHeld,
+        PluginOperationLease? heldLease,
+        bool waitForLease,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(runtime);
         ArgumentException.ThrowIfNullOrWhiteSpace(operationId);
 
-        var gate = await leases.TryBeginStopAsync(pluginId.Value, operationId, cancellationToken).ConfigureAwait(false);
+        var gate = operationHeld
+            ? await leases.EnterStopUnderHeldOperationAsync(pluginId.Value, operationId, heldLease!, cancellationToken).ConfigureAwait(false)
+            : await leases.TryBeginStopAsync(pluginId.Value, operationId, cancellationToken, waitForLease).ConfigureAwait(false);
         if (!gate.Acquired)
-            return PluginStopOutcome.Reject(gate.ReasonCode ?? "STOP_REFUSED", gate.Detail, gate.BlockReason);
+            return PluginStopOutcome.Reject("GATE_" + (gate.ReasonCode ?? "STOP_REFUSED"), gate.Detail, gate.BlockReason);
 
         var lease = gate.Lease!;
         PluginInstanceBinding? binding = null;
@@ -80,7 +146,10 @@ public sealed class PluginStopCoordinator(
                     ? await runtime.StopAndUnloadHeldAsync(pluginId, cancellationToken).ConfigureAwait(false)
                     : await runtime.StopAndUnloadAsync(pluginId, cancellationToken).ConfigureAwait(false);
                 if (!result.Unloaded && !result.Pending)
-                    return PluginStopOutcome.Reject("STOP_REFUSED", result.Detail);
+                    return PluginStopOutcome.Reject("RUNTIME_STOP_REFUSED",
+                        string.IsNullOrWhiteSpace(result.Detail)
+                            ? $"runtime stop returned unloaded={result.Unloaded} pending={result.Pending}"
+                            : result.Detail);
 
                 actuallyStopped = true;
                 leases.CompleteStop(pluginId.Value, operationId);
@@ -107,7 +176,8 @@ public sealed class PluginStopCoordinator(
                     registry?.TryRestoreReady(pluginId, original, "stop-refused");
             }
 
-            await lease.DisposeAsync().ConfigureAwait(false);
+            if (lease is not null)
+                await lease.DisposeAsync().ConfigureAwait(false);
         }
     }
 }

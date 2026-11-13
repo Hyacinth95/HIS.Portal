@@ -71,10 +71,12 @@ public sealed class RouteGate
         if (snapshot.Transaction.RoutePublication != RoutePublication.Published)
             return RouteDecision.Reject(RouteEligibility.RouteNotPublished, "ROUTE_NOT_PUBLISHED", $"routePublication is {snapshot.Transaction.RoutePublication}", state);
 
-        // 2. Instance registry: Ready is only reachable through MarkReady(authoritative snapshot).
-        if (!_registry.TryGet(pluginId, out var instance) || instance is null)
-            return RouteDecision.Reject(RouteEligibility.InstanceNotRunning, "INSTANCE_NOT_RUNNING", "no instance is registered in this process", state);
+        // 2. One immutable P5 token: Ready record + exact published material. A consumer can never
+        // observe a new material without the Ready record (or vice versa).
+        if (!_registry.TryGetPublished(pluginId, out var published) || published is null)
+            return RouteDecision.Reject(RouteEligibility.InstanceNotRunning, "INSTANCE_NOT_RUNNING", "no published instance token", state);
 
+        var instance = published.Instance;
         if (!instance.IsCurrentProcess)
             return RouteDecision.Reject(RouteEligibility.InstanceNotRunning, "INSTANCE_NOT_RUNNING", "the instance belongs to another process", state);
 
@@ -95,15 +97,21 @@ public sealed class RouteGate
 
         if (!string.Equals(instance.Version, snapshot.CommittedActiveVersion, StringComparison.Ordinal)
             || instance.CommitGeneration != snapshot.Generation
-            || !string.Equals(instance.PackageHash, snapshot.CommittedPackageHash, StringComparison.Ordinal))
+            || !string.Equals(instance.PackageHash, snapshot.CommittedPackageHash, StringComparison.Ordinal)
+            || !string.Equals(instance.TransactionId, snapshot.Transaction.Id, StringComparison.Ordinal)
+            || !string.Equals(instance.SnapshotHash, snapshot.SnapshotHash, StringComparison.Ordinal))
         {
             return RouteDecision.Reject(RouteEligibility.GenerationMismatch, "GENERATION_MISMATCH",
-                $"instance={instance.Version}/g{instance.CommitGeneration}; snapshot={snapshot.CommittedActiveVersion}/g{snapshot.Generation}", state);
+                $"instance={instance.Version}/g{instance.CommitGeneration}/{instance.TransactionId}; snapshot={snapshot.CommittedActiveVersion}/g{snapshot.Generation}/{snapshot.Transaction.Id}", state);
         }
 
-        var material = _registry.TryGetMaterial(pluginId);
-        if (material is null || !string.Equals(material.PackageHash, snapshot.CommittedPackageHash, StringComparison.Ordinal))
-            return RouteDecision.Reject(RouteEligibility.GenerationMismatch, "PACKAGE_MISMATCH", "the loaded package does not match the committed package", state);
+        var material = published.Material;
+        if (!string.Equals(material.PackageHash, snapshot.CommittedPackageHash, StringComparison.Ordinal)
+            || !string.Equals(material.TransactionId, snapshot.Transaction.Id, StringComparison.Ordinal)
+            || !string.Equals(material.SnapshotHash, snapshot.SnapshotHash, StringComparison.Ordinal))
+        {
+            return RouteDecision.Reject(RouteEligibility.GenerationMismatch, "PACKAGE_MISMATCH", "the published material token does not match the authoritative snapshot", state);
+        }
 
         var manifest = ManifestJson.Parse(material.ManifestJson).Manifest;
         if (manifest is null
@@ -138,7 +146,9 @@ public sealed class RouteGate
         // 5. Four independent security layers, mandatory audited before allow.
         VerifiedLoadMaterial? sourceMaterial = null;
         if (request.IsCrossPlugin && request.SourcePluginId is { } sourcePluginId)
-            sourceMaterial = _registry.TryGetMaterial(sourcePluginId);
+            sourceMaterial = _registry.TryGetPublished(sourcePluginId, out var sourcePublished) && sourcePublished is not null
+                ? sourcePublished.Material
+                : null;
 
         var security = await _security.CheckRouteAsync(
             new RouteSecurityRequest(

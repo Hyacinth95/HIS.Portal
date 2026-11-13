@@ -70,6 +70,16 @@ public sealed class RouteCommitBoundary
     private readonly PluginLeaseService _leases;
     private readonly PluginSecurityService? _security;
 
+    /// <summary>S5 composition: commit/navigation admits only the exact Ready publication token.</summary>
+    public bool RequirePublishedToken { get; set; }
+
+    /// <summary>The S4 linearization root. Short synchronous final transactions may lock this object
+    /// first and then the per-slot gate; never the reverse, and never with I/O/await inside.</summary>
+    public object SyncRoot => _sync;
+
+    /// <summary>Synchronous last-use admission; must not do I/O, await or call plugins.</summary>
+    public Func<RouteCandidate, string?>? FinalAdmissionCheck { get; set; }
+
     public RouteCommitBoundary(
         AuthorityStateReader authority,
         PluginInstanceRegistry registry,
@@ -111,7 +121,19 @@ public sealed class RouteCommitBoundary
             if (!_authority.IsCandidateCurrent(candidate.State))
                 return RouteCommitResult.Abort(RouteCommitStatus.AbortedAuthority, "AUTHORITY_INVALIDATED", "the verified snapshot was invalidated before the commit");
 
-            if (!_registry.TryGet(candidate.Key.PluginId, out var record) || record is null)
+            PluginInstanceRecord? record;
+            if (RequirePublishedToken)
+            {
+                if (!_registry.TryGetPublished(candidate.Key.PluginId, out var published) || published is null)
+                    return RouteCommitResult.Abort(RouteCommitStatus.AbortedInstance, "PUBLICATION_TOKEN_MISSING", "no immutable P5 publication token before the commit");
+                record = published.Instance;
+            }
+            else if (!_registry.TryGet(candidate.Key.PluginId, out record))
+            {
+                record = null;
+            }
+
+            if (record is null)
                 return RouteCommitResult.Abort(RouteCommitStatus.AbortedInstance, "INSTANCE_NOT_RUNNING", "the instance disappeared before the commit");
 
             if (record.State != RegisteredInstanceState.Ready
@@ -134,6 +156,12 @@ public sealed class RouteCommitBoundary
                 return RouteCommitResult.Abort(RouteCommitStatus.AbortedAuthority, "GENERATION_MISMATCH", "the authoritative generation changed before the commit");
             }
 
+            if (FinalAdmissionCheck is { } finalCheck
+                && finalCheck(candidate) is { Length: > 0 } finalReason)
+            {
+                return RouteCommitResult.Abort(RouteCommitStatus.AbortedAuthority, "FINAL_ADMISSION_FAILED", finalReason);
+            }
+
             if (candidate.Security.Binding.AuthorizationVersion != _sessions.Current.AuthorizationVersion)
                 return RouteCommitResult.Abort(RouteCommitStatus.AbortedSession, "AUTHORIZATION_STALE", "the authorization version changed before the commit");
 
@@ -142,8 +170,18 @@ public sealed class RouteCommitBoundary
 
             if (candidate.IsCrossPlugin)
             {
-                if (candidate.SourceInstance is not { } source
-                    || !_registry.TryGet(source.PluginId, out var sourceRecord)
+                var source = candidate.SourceInstance.GetValueOrDefault();
+                var hasSource = candidate.SourceInstance.HasValue;
+                PluginInstanceRecord? sourceRecord = null;
+                if (hasSource)
+                {
+                    if (RequirePublishedToken && _registry.TryGetPublished(source.PluginId, out var sourcePublished))
+                        sourceRecord = sourcePublished?.Instance;
+                    else
+                        _registry.TryGet(source.PluginId, out sourceRecord);
+                }
+
+                if (!hasSource
                     || sourceRecord is null
                     || sourceRecord.State != RegisteredInstanceState.Ready
                     || sourceRecord.AlcId != source.AlcId
@@ -232,4 +270,65 @@ public sealed class RouteCommitBoundary
             _leases.CloseGate(pluginId, ownerId, reasonCode);
         }
     }
+
+    /// <summary>
+    /// S5 P5: the single in-memory publication linearization. The caller has already done every
+    /// fallible/allocating/I/O step; this method re-checks the real authoritative candidate, the exact
+    /// instance binding, the session binding/authorization and the policy revision under the same lock
+    /// as navigation admission, then performs one prebuilt reference swap.
+    /// </summary>
+    public RoutePublishResult PublishInMemory(
+        VerifiedRouteState candidate,
+        PluginInstanceBinding binding,
+        SessionBinding session,
+        long authorizationVersion,
+        long policyRevision,
+        Func<bool> swap)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        ArgumentNullException.ThrowIfNull(swap);
+
+        lock (_sync)
+        {
+            if (!_authority.Proven || !_authority.IsCandidateCurrent(candidate))
+                return RoutePublishResult.Reject("AUTHORITY_CHANGED", "the authoritative snapshot or ownership changed before P5");
+
+            if (!_registry.TryGet(binding.PluginId, out var record) || record is null)
+                return RoutePublishResult.Reject("INSTANCE_NOT_REGISTERED", "no registered instance for P5");
+            if (!_registry.TryGetPublished(binding.PluginId, out var published)
+                || published is null
+                || published.Instance.State is not (RegisteredInstanceState.Starting or RegisteredInstanceState.Ready)
+                || published.Instance.AlcId != binding.AlcId
+                || published.Instance.CommitGeneration != candidate.Snapshot.Generation)
+            {
+                return RoutePublishResult.Reject("PUBLICATION_TOKEN_MISSING", "there is no exact Starting publication token for this instance/generation");
+            }
+            if (record.State is not (RegisteredInstanceState.Starting or RegisteredInstanceState.Ready))
+                return RoutePublishResult.Reject("INSTANCE_NOT_STARTING", $"the instance is {record.State}");
+            if (record.Binding.AlcId != binding.AlcId
+                || record.Binding.Generation != binding.Generation
+                || !string.Equals(record.Binding.Version, binding.Version, StringComparison.Ordinal)
+                || !string.Equals(record.Binding.PackageHash, binding.PackageHash, StringComparison.OrdinalIgnoreCase)
+                || record.CommitGeneration != candidate.Snapshot.Generation)
+            {
+                return RoutePublishResult.Reject("INSTANCE_MISMATCH", "the instance binding/commit generation does not match P5");
+            }
+
+            if (!_sessions.IsBindingCurrent(session) || _sessions.Current.AuthorizationVersion != authorizationVersion)
+                return RoutePublishResult.Reject("SESSION_CHANGED", "the session/authorization changed before P5");
+            if (_security is not null && _security.PolicyRevision != policyRevision)
+                return RoutePublishResult.Reject("POLICY_CHANGED", "the site policy revision changed before P5");
+
+            return swap()
+                ? RoutePublishResult.Ok
+                : RoutePublishResult.Reject("SWAP_REFUSED", "the in-memory publication swap was refused");
+        }
+    }
+}
+
+public sealed record RoutePublishResult(bool Published, string? ReasonCode, string Detail)
+{
+    public static RoutePublishResult Ok { get; } = new(true, null, string.Empty);
+
+    public static RoutePublishResult Reject(string reasonCode, string detail) => new(false, reasonCode, detail);
 }

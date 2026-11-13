@@ -139,10 +139,10 @@ public sealed class AuthorityStateReader
     private readonly object _sync = new();
     private readonly Dictionary<string, VerifiedRouteState> _latest = new(StringComparer.Ordinal);
     private readonly StateStore _store;
-    private readonly StoreAuthorityLease _lease;
     private readonly TimeProvider _time;
     private readonly bool _ownershipValid;
     private readonly string _ownershipError;
+    private StoreAuthorityLease? _lease;
     private long _invalidationVersion;
 
     public AuthorityStateReader(string storeRoot, StoreAuthorityLease lease, TimeProvider? time = null)
@@ -167,7 +167,51 @@ public sealed class AuthorityStateReader
 
     public string StoreRoot { get; }
 
-    public bool Proven => _ownershipValid && _lease.IsHeld;
+    public bool Proven
+    {
+        get
+        {
+            var lease = Volatile.Read(ref _lease);
+            return _ownershipValid && lease is not null && lease.IsHeld;
+        }
+    }
+
+    /// <summary>
+    /// Rebinds the reader to a freshly acquired shared read lease after the updater's exclusive write
+    /// window. Every previous candidate is invalidated and must be re-read; the caller must also
+    /// revalidate the current instance/policy before opening a gate.
+    /// </summary>
+    public void Rebind(StoreAuthorityLease lease)
+    {
+        ArgumentNullException.ThrowIfNull(lease);
+        var expected = StoreRoot;
+        if (lease.Mode != StoreCoordinationMode.SharedReader
+            || !string.Equals(lease.StoreRoot, expected, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(lease.LockPath, Path.Combine(expected, StoreCoordinationLease.FileName), StringComparison.OrdinalIgnoreCase))
+        {
+            throw new StateValidationException(
+                "AUTHORITY_REBIND_MISMATCH",
+                "the replacement lease does not describe this canonical store root in shared-read mode");
+        }
+
+        lock (_sync)
+        {
+            Interlocked.Exchange(ref _lease, lease);
+            _latest.Clear();
+            Interlocked.Increment(ref _invalidationVersion);
+        }
+    }
+
+    /// <summary>Drops shared ownership; every subsequent admission is denied until <see cref="Rebind"/>.</summary>
+    public void ReleaseOwnership()
+    {
+        lock (_sync)
+        {
+            Interlocked.Exchange(ref _lease, null);
+            _latest.Clear();
+            Interlocked.Increment(ref _invalidationVersion);
+        }
+    }
 
     /// <summary>Why this reader is not proven (empty when it is).</summary>
     public string OwnershipError => _ownershipError;
@@ -202,8 +246,18 @@ public sealed class AuthorityStateReader
                 read.HighestFence.Sequence,
                 _time.GetUtcNow(),
                 Environment.ProcessId);
+
+            TestAfterReadBeforeRegister?.Invoke();
+
+            // Registration is linearized with Release/Rebind/Invalidate on the same lock. The lease
+            // identity and stamp must still be the ones observed before the I/O; an expired candidate
+            // must never re-enter _latest or be reported Proven.
             lock (_sync)
+            {
+                if (!Proven || InvalidationVersion != version)
+                    return AuthorityReadResult.Deny("AUTHORITY_INVALIDATED", "ownership or invalidation changed before candidate registration");
                 _latest[pluginId.Value] = candidate;
+            }
             return AuthorityReadResult.Ok(candidate);
         }
         catch (StateException ex)
@@ -219,6 +273,9 @@ public sealed class AuthorityStateReader
             return AuthorityReadResult.Deny("AUTHORITY_READ_FAILED", ex.Message);
         }
     }
+
+    /// <summary>Test-only deterministic barrier immediately before candidate registration.</summary>
+    internal Action? TestAfterReadBeforeRegister { get; set; }
 
     /// <summary>
     /// The synchronous commit-boundary test. It performs no I/O and never takes a store lock: it only

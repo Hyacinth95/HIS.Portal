@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="HIS.Portal.Tests.Runtime" />
+    <InternalsVisibleTo Include="HIS.Portal.Host" />
   </ItemGroup>
 
 </Project>

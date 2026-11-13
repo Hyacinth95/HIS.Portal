@@ -236,7 +236,7 @@ public sealed record StopGateResult(
     string Detail,
     PluginOperationLease? Lease)
 {
-    public bool Acquired => Status == StopGateStatus.Acquired && Lease is not null;
+    public bool Acquired => Status == StopGateStatus.Acquired;
 }
 
 /// <summary>
@@ -379,6 +379,23 @@ public sealed class PluginLeaseService
         }
     }
 
+    private bool TryAcquireOperationCore(string pluginId, string operationId, out PluginOperationLease? lease)
+    {
+        lease = null;
+        PluginLeaseState state;
+        lock (_sync)
+            state = GetOrCreate(pluginId);
+        if (!state.Operation.Wait(0))
+            return false;
+
+        lock (_sync)
+        {
+            state.OperationOwner = operationId;
+            lease = new PluginOperationLease(this, pluginId, operationId);
+            return true;
+        }
+    }
+
     internal void ReleaseOperation(string pluginId, string operationId)
     {
         lock (_sync)
@@ -401,7 +418,8 @@ public sealed class PluginLeaseService
     public async ValueTask<StopGateResult> TryBeginStopAsync(
         string pluginId,
         string operationId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool waitForLease = true)
     {
         PluginOperationLease? lease = null;
         var completed = false;
@@ -409,7 +427,15 @@ public sealed class PluginLeaseService
         {
             try
             {
-                lease = await AcquireOperationCoreAsync(pluginId, operationId, cancellationToken).ConfigureAwait(false);
+                if (waitForLease)
+                {
+                    lease = await AcquireOperationCoreAsync(pluginId, operationId, cancellationToken).ConfigureAwait(false);
+                }
+                else if (!TryAcquireOperationCore(pluginId, operationId, out lease))
+                {
+                    return new StopGateResult(StopGateStatus.Busy, StopBlockReason.None, "STOP_BUSY",
+                        $"plugin '{pluginId}' is in another operation", null);
+                }
             }
             catch (LeaseBusyException ex)
             {
@@ -514,6 +540,142 @@ public sealed class PluginLeaseService
                     }
 
                     await lease.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Enters the stop gate when the caller already owns the operation lease for exactly this
+    /// plugin/operation. The lease is never re-acquired, so an update/recovery holding it cannot
+    /// deadlock against its own stop. Ownership and close reasons remain with the caller.
+    /// </summary>
+    public async ValueTask<StopGateResult> EnterStopUnderHeldOperationAsync(
+        string pluginId,
+        string operationId,
+        PluginOperationLease held,
+        CancellationToken cancellationToken = default)
+    {
+        if (held is null
+            || held.IsDisposed
+            || !string.Equals(held.PluginId, pluginId, StringComparison.Ordinal)
+            || !string.Equals(held.OperationId, operationId, StringComparison.Ordinal))
+        {
+            return new StopGateResult(
+                StopGateStatus.Refused,
+                StopBlockReason.None,
+                "OPERATION_LEASE_NOT_HELD",
+                $"the caller did not present the live lease handle for '{pluginId}'",
+                null);
+        }
+
+        lock (_sync)
+        {
+            if (!_states.TryGetValue(pluginId, out var owned)
+                || !string.Equals(owned.OperationOwner, operationId, StringComparison.Ordinal))
+            {
+                return new StopGateResult(
+                    StopGateStatus.Refused,
+                    StopBlockReason.None,
+                    "OPERATION_LEASE_NOT_HELD",
+                    $"the presented lease is not the current operation owner for '{pluginId}'",
+                    null);
+            }
+        }
+
+        var completed = false;
+        try
+        {
+        CloseGate(pluginId, operationId, "stop");
+
+        var drain = await DrainAsync(pluginId, cancellationToken).ConfigureAwait(false);
+        if (drain != DrainStatus.Drained)
+        {
+            return new StopGateResult(
+                drain == DrainStatus.TimedOut ? StopGateStatus.TimedOut : StopGateStatus.Cancelled,
+                StopBlockReason.None,
+                drain == DrainStatus.TimedOut ? "STOP_DRAIN_TIMEOUT" : "STOP_CANCELLED",
+                $"navigation admission for '{pluginId}' did not drain ({drain})",
+                null);
+        }
+
+        var occupancy = _occupancy.Probe(pluginId);
+        var block = BlockReason(occupancy);
+        if (block != StopBlockReason.None)
+        {
+            return new StopGateResult(
+                StopGateStatus.Refused,
+                block,
+                "STOP_BLOCKED_" + block.ToString().ToUpperInvariant(),
+                $"plugin '{pluginId}' is still busy: {Describe(occupancy)}",
+                null);
+        }
+
+        lock (_sync)
+        {
+            if (_states.TryGetValue(pluginId, out var state))
+            {
+                state.WorkCancellationRequested = true;
+                foreach (var work in state.Work.Values)
+                {
+                    try
+                    {
+                        work.Cancellation.Cancel();
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        // completed concurrently
+                    }
+                }
+            }
+        }
+
+        var deadline = _time.GetUtcNow() + _drainTimeout;
+        while (true)
+        {
+            int work;
+            lock (_sync)
+            {
+                work = _states.TryGetValue(pluginId, out var state) ? state.Work.Count : 0;
+                if (work == 0)
+                    break;
+            }
+
+            if (_time.GetUtcNow() >= deadline)
+            {
+                return new StopGateResult(
+                    StopGateStatus.Refused,
+                    StopBlockReason.BackgroundWork,
+                    "STOP_BLOCKED_BACKGROUNDWORK",
+                    $"plugin '{pluginId}' still has {work} background work item(s)",
+                    null);
+            }
+
+            await Task.Delay(10, cancellationToken).ConfigureAwait(false);
+        }
+
+        completed = true;
+        return new StopGateResult(StopGateStatus.Acquired, StopBlockReason.None, null, string.Empty, null);
+        }
+        catch (OperationCanceledException)
+        {
+            return new StopGateResult(StopGateStatus.Cancelled, StopBlockReason.None, "STOP_CANCELLED",
+                "the held stop gate was cancelled; the old instance keeps serving", null);
+        }
+        catch (Exception ex)
+        {
+            return new StopGateResult(StopGateStatus.Refused, StopBlockReason.None, "STOP_GATE_FAILED",
+                ex.GetBaseException().Message, null);
+        }
+        finally
+        {
+            if (!completed)
+            {
+                OpenGate(pluginId, operationId);
+                lock (_sync)
+                {
+                    if (_states.TryGetValue(pluginId, out var state))
+                        state.WorkCancellationRequested = false;
                 }
             }
         }

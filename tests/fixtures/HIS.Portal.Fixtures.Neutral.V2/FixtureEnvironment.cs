@@ -11,6 +11,8 @@ internal static class FixtureEnvironment
 
     public const string FailStart = "HIS_PORTAL_FIXTURE_FAIL_START";
 
+    public const string FailStartVersion = "HIS_PORTAL_FIXTURE_FAIL_START_VERSION";
+
     public const string ThrowOnCreatePage = "HIS_PORTAL_FIXTURE_THROW_PAGE";
 
     public const string WindowView = "HIS_PORTAL_FIXTURE_WINDOW_VIEW";
@@ -68,6 +70,12 @@ internal static class FixtureEnvironment
     public const string SyncPlugin = "HIS_PORTAL_FIXTURE_SYNC_PLUGIN";
 
     public const string BlockStopPlugin = "HIS_PORTAL_FIXTURE_BLOCK_STOP_PLUGIN";
+
+    public const string FailTrialInitialize = "HIS_PORTAL_FIXTURE_FAIL_TRIAL_INIT";
+
+    public const string TrialUnhealthy = "HIS_PORTAL_FIXTURE_TRIAL_UNHEALTHY";
+
+    public const string FailTrialRelease = "HIS_PORTAL_FIXTURE_FAIL_TRIAL_RELEASE";
 
     public static bool Enabled(string name) =>
         string.Equals(Environment.GetEnvironmentVariable(name), "1", StringComparison.Ordinal);

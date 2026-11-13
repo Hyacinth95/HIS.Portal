@@ -5,8 +5,10 @@ using HIS.Portal.Runtime.Lifecycle;
 using HIS.Portal.Runtime.Routing;
 using HIS.Portal.Runtime.Security;
 using HIS.Portal.Runtime.Sessions;
+using HIS.Portal.SDK.Packaging.Updates;
 using HIS.Portal.SDK.Plugins;
 using HIS.Portal.SDK.Routing;
+using HIS.Portal.State;
 
 namespace HIS.Portal.Host.Security;
 
@@ -45,9 +47,11 @@ public sealed class HostSecurityComposition : IAsyncDisposable
         AuthorityStateReader authority,
         RouteGate gate,
         RouteCommitBoundary boundary,
-        IAuditSink audit)
+        IAuditSink audit,
+        string storeRoot)
     {
         _lease = lease;
+        StoreRoot = storeRoot;
         Sessions = sessions;
         Leases = leases;
         Registry = registry;
@@ -77,6 +81,8 @@ public sealed class HostSecurityComposition : IAsyncDisposable
 
     public IAuditSink Audit { get; }
 
+    public string StoreRoot { get; }
+
     /// <summary>The runtime attached to this composition; the shared stop coordinator needs it.</summary>
     public PluginRuntime? Runtime { get; private set; }
 
@@ -86,7 +92,11 @@ public sealed class HostSecurityComposition : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(runtime);
         if (Runtime is not null)
-            throw new InvalidOperationException("A runtime is already attached to the S4 composition.");
+        {
+            if (ReferenceEquals(Runtime, runtime))
+                return;
+            throw new InvalidOperationException("A different runtime is already attached to the S4 composition.");
+        }
 
         Runtime = runtime;
         runtime.RequireCoordinatedStop = true;
@@ -157,7 +167,8 @@ public sealed class HostSecurityComposition : IAsyncDisposable
                 authority,
                 gate,
                 boundary,
-                audit);
+                audit,
+                StateStoreLayout.NormalizeRoot(storeRoot));
             diagnostics.Record("s4", "S4 composition created with an exclusive store authority lease and an explicit site policy (non-production).");
             return composition;
         }
@@ -167,6 +178,60 @@ public sealed class HostSecurityComposition : IAsyncDisposable
             error = ex.GetBaseException().Message;
             diagnostics.Record("s4", $"S4 composition failed: {error}. Plugin navigation stays denied.");
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Hands the store-wide shared read ownership back to the updater. The commit boundary is
+    /// invalidated in the same linearization lock, so no navigation can commit after this point; all
+    /// existing pages stay in place and become non-admissible until ownership is proven again.
+    /// </summary>
+    public StoreOwnershipResult ReleaseStoreOwnership()
+    {
+        if (Volatile.Read(ref _lease) is null)
+            return StoreOwnershipResult.Success;
+
+        try
+        {
+            Boundary.InvalidateForDispose(() =>
+            {
+                var released = Interlocked.Exchange(ref _lease, null);
+                released?.Dispose();
+            });
+            Authority.ReleaseOwnership();
+            return StoreOwnershipResult.Success;
+        }
+        catch (Exception ex)
+        {
+            Authority.ReleaseOwnership();
+            return StoreOwnershipResult.Reject("OWNERSHIP_RELEASE_FAILED", ex.GetBaseException().Message);
+        }
+    }
+
+    /// <summary>
+    /// Reacquires shared read ownership after the updater's write and rebinds the same authority
+    /// reader. Every candidate is invalidated; the caller must re-read and revalidate the current
+    /// instance/policy before it reopens a gate.
+    /// </summary>
+    public StoreOwnershipResult ReacquireStoreOwnership()
+    {
+        if (Volatile.Read(ref _lease) is not null)
+            return StoreOwnershipResult.Success;
+
+        if (!StoreAuthorityLease.TryAcquire(StoreRoot, out var lease, out var reason) || lease is null)
+            return StoreOwnershipResult.Reject(UpdateReasonCodes.StateOwnershipReacquireFailed, reason);
+
+        try
+        {
+            Authority.Rebind(lease);
+            Interlocked.Exchange(ref _lease, lease);
+            return StoreOwnershipResult.Success;
+        }
+        catch (Exception ex)
+        {
+            lease.Dispose();
+            Authority.ReleaseOwnership();
+            return StoreOwnershipResult.Reject(UpdateReasonCodes.StateOwnershipReacquireFailed, ex.GetBaseException().Message);
         }
     }
 

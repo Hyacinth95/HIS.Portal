@@ -180,7 +180,24 @@ public sealed class StateStore
         return new BootstrapResult(id, BootstrapStatus.Created, updated.Sequence, initTxnId);
     }
 
-    public StateCommitResult Commit(StateCasRequest request)
+    public StateCommitResult Commit(StateCasRequest request) => CommitCore(request, precheck: null);
+
+    /// <summary>
+    /// One atomic authoritative transaction with an in-lock, synchronous evidence check over every
+    /// initialized plugin snapshot. The callback must be pure (no I/O, plugin, network or await); it
+    /// can only compare precomputed evidence with the authoritative identities read under this lock.
+    /// </summary>
+    public StateCommitResult CommitWithPrecheck(
+        StateCasRequest request,
+        Func<PluginStateSnapshot, IReadOnlyDictionary<string, PluginStateSnapshot>, (bool Ok, string Detail)> precheck)
+    {
+        ArgumentNullException.ThrowIfNull(precheck);
+        return CommitCore(request, precheck);
+    }
+
+    private StateCommitResult CommitCore(
+        StateCasRequest request,
+        Func<PluginStateSnapshot, IReadOnlyDictionary<string, PluginStateSnapshot>, (bool Ok, string Detail)>? precheck)
     {
         ArgumentNullException.ThrowIfNull(request);
         var id = StateStoreLayout.ValidatePluginId(request.PluginId);
@@ -215,6 +232,28 @@ public sealed class StateStore
 
         var read = ReadAuthoritativeCore(id);
         var current = read.Current;
+
+        ValidatePreTrialTransition(current, request.Next);
+
+        if (precheck is not null)
+        {
+            var snapshots = new Dictionary<string, PluginStateSnapshot>(StringComparer.Ordinal);
+            var index = PluginIndexStore.TryRead(Layout, out var indexError);
+            if (indexError is not null || index is null)
+                throw new StateFailClosedException(indexError ?? StateReasonCodes.IndexMissingStoreEvidence, "the plugin index is unavailable during the dependency precheck");
+
+            foreach (var entry in index.Plugins.Values.Where(item => item.State == PluginIndexEntryState.Initialized))
+            {
+                var other = ReadAuthoritativeCore(entry.PluginId);
+                if (other.Current is not null)
+                    snapshots[entry.PluginId] = other.Current;
+            }
+
+            snapshots[id] = current;
+            var check = precheck(current, snapshots);
+            if (!check.Ok)
+                throw new StateConflictException(StateReasonCodes.DependencyPrecheckFailed, check.Detail);
+        }
 
         CheckCas(request, current);
 
@@ -382,8 +421,88 @@ public sealed class StateStore
         return index;
     }
 
-    public PluginIndex TombstonePlugin(PluginId pluginId, long expectedIndexSequence)
+    /// <summary>
+    /// Lists the plugins the authoritative index registers as initialized. This is a metadata read
+    /// for startup recovery; it is not an admission snapshot and never invents an id from a
+    /// directory scan.
+    /// </summary>
+    public IReadOnlyList<string> ListInitializedPlugins()
     {
+        Layout.ValidatePathSecurity();
+        if (!Directory.Exists(Layout.RootPath))
+            return Array.Empty<string>();
+
+        using var lease = AcquireStoreLease();
+        var index = PluginIndexStore.TryRead(Layout, out var error);
+        if (error is not null)
+            throw new StateFailClosedException(error, "plugins.index.json is invalid.");
+        if (index is null)
+            return Array.Empty<string>();
+
+        return index.Plugins.Values
+            .Where(entry => entry.State == PluginIndexEntryState.Initialized)
+            .Select(entry => entry.PluginId)
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    /// <summary>Reads the authoritative index metadata (null when the store has no index).</summary>
+    public PluginIndex? ReadPluginIndex()
+    {
+        Layout.ValidatePathSecurity();
+        if (!Directory.Exists(Layout.RootPath))
+            return null;
+
+        using var lease = AcquireStoreLease();
+        var index = PluginIndexStore.TryRead(Layout, out var error);
+        if (error is not null)
+            throw new StateFailClosedException(error, "plugins.index.json is invalid.");
+        return index;
+    }
+
+    /// <summary>
+    /// Writes non-authoritative quarantine evidence under the plugin namespace. It never changes the
+    /// authoritative pointer; the caller performs the CAS that marks the version/transaction before
+    /// or after this evidence, and a failure here is reported rather than hidden.
+    /// </summary>
+    public string WriteQuarantineEvidence(
+        PluginId pluginId,
+        string transactionId,
+        string version,
+        string packageHash,
+        string reasonCode,
+        string detail)
+    {
+        var id = StateStoreLayout.ValidatePluginId(pluginId.Value);
+        Layout.ValidatePathSecurity(id);
+        Layout.ValidateSameVolume(id);
+        var directory = Layout.GetQuarantineDirectory(id);
+        Directory.CreateDirectory(directory);
+        Layout.ValidatePathSecurity(id);
+
+        var safeTxn = new string(transactionId.Where(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_').ToArray());
+        if (safeTxn.Length == 0)
+            safeTxn = "txn";
+        var name = $"g-{DateTime.UtcNow:yyyyMMddHHmmssfff}-{safeTxn}.json";
+        var target = Path.Combine(directory, name);
+        var payload = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, object?>
+        {
+            ["schemaVersion"] = 1,
+            ["pluginId"] = id,
+            ["transactionId"] = transactionId,
+            ["version"] = version,
+            ["packageHash"] = packageHash,
+            ["reasonCode"] = reasonCode,
+            ["detail"] = detail,
+            ["quarantinedAt"] = CanonicalJson.FormatTime(_options.UtcNow()),
+        });
+        DurableFile.WriteNew(target + ".next", payload);
+        DurableFile.WriteTemporaryThenReplace(target + ".next", target, backupPath: null);
+        DurableFile.FlushDirectory(directory);
+        return target;
+    }
+
+    public PluginIndex TombstonePlugin(PluginId pluginId, long expectedIndexSequence)    {
         var id = StateStoreLayout.ValidatePluginId(pluginId.Value);
         Layout.ValidatePathSecurity(id);
         Layout.ValidateSameVolume(id);
@@ -583,6 +702,49 @@ public sealed class StateStore
         var withHash = fence with { RecordHash = CanonicalJson.ComputeFenceHash(fence) };
         DurableFile.WriteNew(Layout.GetFencePath(id, slot), CanonicalJson.WriteFence(withHash, includeHash: true));
         DurableFile.FlushDirectory(Layout.GetPluginDirectory(id));
+    }
+
+    /// <summary>
+    /// The preTrialService marker is a historical-source proof, not a free-form status. Its creation
+    /// must exactly equal the old authoritative snapshot under the same short commit lock, and once
+    /// written it cannot be altered by a later transition (only cleared after a committed/rolled-back
+    /// transition). This prevents format-valid but forged/mismatched markers.
+    /// </summary>
+    private static void ValidatePreTrialTransition(PluginStateSnapshot current, PluginStateSnapshot next)
+    {
+        if (current.PreTrialService is { } existing && next.PreTrialService is { } retained)
+        {
+            if (!Equals(existing, retained))
+                throw new StateValidationException(StateReasonCodes.RecoveryConflict,
+                    "preTrialService is immutable once written; a later transaction attempted to alter its historical source");
+        }
+
+        if (current.PreTrialService is null && next.PreTrialService is { } created)
+        {
+            if (next.Transaction.State is not (TransactionState.Prepared or TransactionState.RunningTrial))
+                throw new StateValidationException(StateReasonCodes.RecoveryConflict,
+                    "preTrialService may only be created for a Prepared/RunningTrial transaction");
+            if (created.SourceGeneration != current.Generation
+                || !string.Equals(created.SourceVersion, current.CommittedActiveVersion, StringComparison.Ordinal)
+                || !string.Equals(created.SourcePackageHash, current.CommittedPackageHash, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(created.SourceManifestHash, current.CommittedManifestHash, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(created.SourceTransactionId, current.Transaction.Id, StringComparison.Ordinal)
+                || !string.Equals(created.SourceTransactionState, current.Transaction.State.ToString(), StringComparison.Ordinal)
+                || created.SourceServiceReady != current.Transaction.ServiceReady
+                || !string.Equals(created.SourceRoutePublication, current.Transaction.RoutePublication?.ToString() ?? "None", StringComparison.Ordinal)
+                || !string.Equals(created.SourceSnapshotHash, current.SnapshotHash, StringComparison.Ordinal))
+            {
+                throw new StateValidationException(StateReasonCodes.RecoveryConflict,
+                    "preTrialService does not exactly bind the old authoritative transaction/generation/snapshot");
+            }
+        }
+
+        if (current.PreTrialService is not null && next.PreTrialService is null
+            && next.Transaction.State is TransactionState.Prepared or TransactionState.RunningTrial)
+        {
+            throw new StateValidationException(StateReasonCodes.RecoveryConflict,
+                "preTrialService cannot be cleared while the transaction is still Prepared/RunningTrial");
+        }
     }
 
     private static void CheckCas(StateCasRequest request, PluginStateSnapshot current)

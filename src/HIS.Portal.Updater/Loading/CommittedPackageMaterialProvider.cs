@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using HIS.Portal.Packaging;
 using HIS.Portal.Packaging.Trust;
 using HIS.Portal.SDK.Packaging;
+using HIS.Portal.SDK.Packaging.Updates;
 using HIS.Portal.SDK.Routing;
 using HIS.Portal.State;
 
@@ -18,7 +19,7 @@ namespace HIS.Portal.Updater.Loading;
 /// unsupported payloads), hash every file, and read the entry/private bytes exactly once. The bytes
 /// that are returned are the bytes that were hashed; a later path change can never change them.
 /// </summary>
-public sealed class CommittedPackageMaterialProvider : IVerifiedLoadMaterialProvider
+public sealed class CommittedPackageMaterialProvider : IVerifiedLoadMaterialProvider, IFormalLoadMaterialProvider
 {
     private const string ManifestFileName = "manifest.json";
     private const long MaxVerifiedFileBytes = 64L * 1024 * 1024;
@@ -85,7 +86,59 @@ public sealed class CommittedPackageMaterialProvider : IVerifiedLoadMaterialProv
         if (gate is not null)
             return gate;
 
-        var version = snapshot!.CommittedActiveVersion!;
+        var binding = new MaterialBinding(
+            pluginId,
+            snapshot!.CommittedActiveVersion!,
+            snapshot.CommittedPackageHash!,
+            snapshot.CommittedManifestHash!,
+            snapshot.Generation,
+            snapshot.Revision,
+            snapshot.SnapshotHash,
+            snapshot.Transaction.Id,
+            snapshot.Transaction.ServiceReady,
+            snapshot.Transaction.RoutePublication?.ToString() ?? "None");
+        return await ResolveBoundAsync(binding, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Isolated formal-start path. It is never reachable from the ordinary published/started load:
+    /// the caller must present the exact binding and an explicit set of allowed phases, and every
+    /// identity/trust/revocation/dependency/host check still runs before bytes are returned.
+    /// </summary>
+    public async ValueTask<LoadMaterialResult> ResolveFormalStartAsync(
+        FormalStartExpectation expectation,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(expectation);
+
+        var snapshotResult = ReadSnapshot(expectation.PluginId, out var snapshot);
+        if (snapshotResult is not null)
+            return snapshotResult;
+
+        var gate = CheckFormalExpectation(expectation, snapshot!);
+        if (gate is not null)
+            return gate;
+
+        var binding = new MaterialBinding(
+            expectation.PluginId,
+            expectation.Version,
+            expectation.PackageHash,
+            expectation.ManifestHash,
+            expectation.Generation,
+            expectation.Revision,
+            expectation.SnapshotHash,
+            expectation.TransactionId,
+            expectation.RequiredServiceReady ?? snapshot!.Transaction.ServiceReady,
+            expectation.RequiredRoutePublication ?? snapshot!.Transaction.RoutePublication?.ToString() ?? "None");
+        return await ResolveBoundAsync(binding, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async ValueTask<LoadMaterialResult> ResolveBoundAsync(
+        MaterialBinding binding,
+        CancellationToken cancellationToken)
+    {
+        var pluginId = binding.PluginId;
+        var version = binding.Version;
         var versionDirectory = Path.Combine(_storeRoot, "plugins", pluginId.Value, "versions", version);
         if (!Directory.Exists(versionDirectory))
             return LoadMaterialResult.Reject(LoadMaterialReasonCodes.VersionDirectoryMissing, versionDirectory);
@@ -97,7 +150,7 @@ public sealed class CommittedPackageMaterialProvider : IVerifiedLoadMaterialProv
         var verifier = new PackageVerifier(_trust, _time, _clock, _policy, host: _host);
         var outcome = await verifier
             .VerifyForImportAsync(
-                new PackageVerificationRequest(packagePath, snapshot.CommittedActiveVersion, PackageVerificationPurpose.RetainedReverification),
+                new PackageVerificationRequest(packagePath, version, PackageVerificationPurpose.RetainedReverification),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -111,18 +164,18 @@ public sealed class CommittedPackageMaterialProvider : IVerifiedLoadMaterialProv
         var package = outcome.Package;
         if (!string.Equals(package.Identity.PluginId.Value, pluginId.Value, StringComparison.OrdinalIgnoreCase)
             || !string.Equals(package.Identity.Version, version, StringComparison.Ordinal)
-            || !string.Equals(package.Identity.PackageHash, snapshot.CommittedPackageHash, StringComparison.OrdinalIgnoreCase))
+            || !string.Equals(package.Identity.PackageHash, binding.PackageHash, StringComparison.OrdinalIgnoreCase))
         {
             return LoadMaterialResult.Reject(
                 LoadMaterialReasonCodes.PackageIdentityMismatch,
-                $"verified package '{package.Identity.PluginId}/{package.Identity.Version}/{package.Identity.PackageHash}' does not match the committed '{pluginId}/{version}/{snapshot.CommittedPackageHash}'");
+                $"verified package '{package.Identity.PluginId}/{package.Identity.Version}/{package.Identity.PackageHash}' does not match the bound '{pluginId}/{version}/{binding.PackageHash}'");
         }
 
-        if (!string.Equals(package.Manifest.Sha256, snapshot.CommittedManifestHash, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(package.Manifest.Sha256, binding.ManifestHash, StringComparison.OrdinalIgnoreCase))
         {
             return LoadMaterialResult.Reject(
                 LoadMaterialReasonCodes.ManifestMismatch,
-                $"verified manifest hash '{package.Manifest.Sha256}' does not match committed '{snapshot.CommittedManifestHash}'");
+                $"verified manifest hash '{package.Manifest.Sha256}' does not match bound '{binding.ManifestHash}'");
         }
 
         var expectedFiles = package.Files
@@ -158,11 +211,13 @@ public sealed class CommittedPackageMaterialProvider : IVerifiedLoadMaterialProv
             byte[] bytes;
             try
             {
-                bytes = await ReadBoundedAsync(record.FullPath, MaxVerifiedFileBytes, cancellationToken).ConfigureAwait(false);
+                // The bytes handed to the runtime are the exact bytes from the signature-checked
+                // package buffer. The extracted directory was only compared for inventory/hash.
+                bytes = package.ReadVerifiedFileBytes(record.RelativePath);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or InvalidDataException or FileNotFoundException)
             {
-                return LoadMaterialResult.Reject(LoadMaterialReasonCodes.FileHashMismatch, $"'{record.RelativePath}' could not be read: {ex.Message}");
+                return LoadMaterialResult.Reject(LoadMaterialReasonCodes.FileHashMismatch, $"'{record.RelativePath}' could not be read from the verified package bytes: {ex.Message}");
             }
 
             var actual = Convert.ToHexStringLower(SHA256.HashData(bytes));
@@ -192,12 +247,12 @@ public sealed class CommittedPackageMaterialProvider : IVerifiedLoadMaterialProv
             package.Manifest.Json,
             packagePath,
             versionDirectory,
-            snapshot.Generation,
-            snapshot.Revision,
-            snapshot.SnapshotHash,
-            snapshot.Transaction.Id,
-            snapshot.Transaction.ServiceReady,
-            snapshot.Transaction.RoutePublication?.ToString() ?? "None",
+            binding.Generation,
+            binding.Revision,
+            binding.SnapshotHash,
+            binding.TransactionId,
+            binding.ServiceReady,
+            binding.RoutePublication,
             package.VerifiedAt,
             trustSequence,
             revocationSequence,
@@ -254,6 +309,126 @@ public sealed class CommittedPackageMaterialProvider : IVerifiedLoadMaterialProv
         return LoadMaterialValidation.CurrentState;
     }
 
+    public async ValueTask<LoadMaterialValidation> ValidateFormalStartAsync(
+        VerifiedLoadMaterial material,
+        FormalStartExpectation expectation,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(material);
+        ArgumentNullException.ThrowIfNull(expectation);
+
+        var snapshotResult = ReadSnapshot(material.PluginId, out var snapshot);
+        if (snapshotResult is not null)
+            return LoadMaterialValidation.Stale(snapshotResult.ReasonCode ?? LoadMaterialReasonCodes.StaleSnapshot, snapshotResult.Detail);
+
+        var gate = CheckFormalExpectation(expectation, snapshot!);
+        if (gate is not null)
+            return LoadMaterialValidation.Stale(gate.ReasonCode ?? LoadMaterialReasonCodes.StaleSnapshot, gate.Detail);
+
+        if (snapshot!.Generation != material.Generation
+            || snapshot.Revision != material.Revision
+            || !string.Equals(snapshot.SnapshotHash, material.SnapshotHash, StringComparison.Ordinal)
+            || !string.Equals(snapshot.Transaction.Id, material.TransactionId, StringComparison.Ordinal)
+            || !string.Equals(snapshot.CommittedActiveVersion, material.Version, StringComparison.Ordinal)
+            || !string.Equals(snapshot.CommittedPackageHash, material.PackageHash, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(snapshot.CommittedManifestHash, material.ManifestHash, StringComparison.OrdinalIgnoreCase))
+        {
+            return LoadMaterialValidation.Stale(
+                LoadMaterialReasonCodes.StaleSnapshot,
+                $"state moved: gen {snapshot.Generation}/{snapshot.Revision} vs material {material.Generation}/{material.Revision}");
+        }
+
+        var expected = material.Files.ToDictionary(
+            file => file.RelativePath,
+            file => new VerifiedFile(file.RelativePath, file.Length, file.Sha256),
+            StringComparer.OrdinalIgnoreCase);
+        var layout = await ReadVersionDirectoryAsync(material.VersionDirectory, expected, cancellationToken).ConfigureAwait(false);
+        if (layout.Rejection is not null)
+            return LoadMaterialValidation.Stale(layout.Rejection.ReasonCode ?? LoadMaterialReasonCodes.FingerprintChanged, layout.Rejection.Detail);
+
+        if (!string.Equals(layout.Fingerprint, material.DirectoryFingerprint, StringComparison.Ordinal))
+        {
+            return LoadMaterialValidation.Stale(
+                LoadMaterialReasonCodes.FingerprintChanged,
+                $"version directory fingerprint '{layout.Fingerprint}' != material '{material.DirectoryFingerprint}'");
+        }
+
+        return LoadMaterialValidation.CurrentState;
+    }
+
+    private static LoadMaterialResult? CheckFormalExpectation(FormalStartExpectation expectation, PluginStateSnapshot snapshot)
+    {
+        var pluginId = expectation.PluginId;
+        if (!string.Equals(snapshot.PluginId, pluginId.Value, StringComparison.Ordinal))
+            return LoadMaterialResult.Reject(LoadMaterialReasonCodes.PackageIdentityMismatch, $"snapshot plugin id '{snapshot.PluginId}' != '{pluginId}'");
+
+        if (snapshot.Disabled)
+            return LoadMaterialResult.Reject(LoadMaterialReasonCodes.PluginDisabled, "plugin is disabled");
+
+        if (snapshot.Generation != expectation.Generation
+            || snapshot.Revision != expectation.Revision
+            || !string.Equals(snapshot.SnapshotHash, expectation.SnapshotHash, StringComparison.Ordinal)
+            || !string.Equals(snapshot.Transaction.Id, expectation.TransactionId, StringComparison.Ordinal))
+        {
+            return LoadMaterialResult.Reject(
+                LoadMaterialReasonCodes.StaleSnapshot,
+                $"authoritative state gen {snapshot.Generation}/rev {snapshot.Revision}/txn '{snapshot.Transaction.Id}'/hash '{snapshot.SnapshotHash}' does not match the formal-start expectation gen {expectation.Generation}/rev {expectation.Revision}/txn '{expectation.TransactionId}'/hash '{expectation.SnapshotHash}'");
+        }
+
+        if (!string.Equals(snapshot.CommittedActiveVersion, expectation.Version, StringComparison.Ordinal)
+            || !string.Equals(snapshot.CommittedPackageHash, expectation.PackageHash, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(snapshot.CommittedManifestHash, expectation.ManifestHash, StringComparison.OrdinalIgnoreCase))
+        {
+            return LoadMaterialResult.Reject(
+                LoadMaterialReasonCodes.PackageIdentityMismatch,
+                "committed version/package/manifest do not match the formal-start expectation");
+        }
+
+        if (!expectation.AllowedTransactionStates.Contains(snapshot.Transaction.State.ToString(), StringComparer.Ordinal))
+        {
+            return LoadMaterialResult.Reject(
+                LoadMaterialReasonCodes.RecoveryPending,
+                $"transaction state '{snapshot.Transaction.State}' is not allowed for this formal start");
+        }
+
+        var startPhase = snapshot.Transaction.StartPhase?.ToString();
+        if (startPhase is null || !expectation.AllowedStartPhases.Contains(startPhase, StringComparer.Ordinal))
+        {
+            return LoadMaterialResult.Reject(
+                LoadMaterialReasonCodes.ServiceNotReady,
+                $"startPhase '{startPhase ?? "<null>"}' is not allowed for this formal start");
+        }
+
+        if (expectation.RequiredServiceReady is { } required && snapshot.Transaction.ServiceReady != required)
+        {
+            return LoadMaterialResult.Reject(
+                LoadMaterialReasonCodes.ServiceNotReady,
+                $"serviceReady is {snapshot.Transaction.ServiceReady}, expected {required}");
+        }
+
+        if (expectation.RequiredRoutePublication is { } route
+            && !string.Equals(snapshot.Transaction.RoutePublication?.ToString() ?? "None", route, StringComparison.Ordinal))
+        {
+            return LoadMaterialResult.Reject(
+                LoadMaterialReasonCodes.ServiceNotReady,
+                $"routePublication is {snapshot.Transaction.RoutePublication?.ToString() ?? "None"}, expected {route}");
+        }
+
+        return null;
+    }
+
+    private sealed record MaterialBinding(
+        PluginId PluginId,
+        string Version,
+        string PackageHash,
+        string ManifestHash,
+        int Generation,
+        long Revision,
+        string SnapshotHash,
+        string TransactionId,
+        bool ServiceReady,
+        string RoutePublication);
+
     private LoadMaterialResult? ReadSnapshot(PluginId pluginId, out PluginStateSnapshot? snapshot)
     {
         snapshot = null;
@@ -291,7 +466,7 @@ public sealed class CommittedPackageMaterialProvider : IVerifiedLoadMaterialProv
         if (snapshot.Disabled)
             return LoadMaterialResult.Reject(LoadMaterialReasonCodes.PluginDisabled, "plugin is disabled");
 
-        if (snapshot.Transaction.State != TransactionState.Committed)
+        if (snapshot.Transaction.State is not (TransactionState.Committed or TransactionState.RolledBack))
         {
             return LoadMaterialResult.Reject(
                 LoadMaterialReasonCodes.RecoveryPending,

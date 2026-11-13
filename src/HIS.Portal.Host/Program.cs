@@ -78,6 +78,32 @@ internal static class Program
             isPrimaryInstance: true,
             guard.IsAbandonedMutexRecovered,
             guard.Name);
+
+        if (options.EnablePluginUpdates || options.IsS5Scenario)
+        {
+            var composition = Host.Updates.HostS5Composition.TryCreate(
+                options,
+                bootstrapper.Diagnostics,
+                bootstrapper.Tabs,
+                out var s5Error);
+            if (composition is null)
+            {
+                bootstrapper.Diagnostics.Record("s5", $"S5 composition not created: {s5Error}. Plugin routes stay denied.");
+                Console.Error.WriteLine("S5 composition failed: " + s5Error);
+                if (options.IsS5Scenario)
+                {
+                    TryWriteEarlyFailure(options, [s5Error]);
+                    return 3;
+                }
+            }
+            else
+            {
+                bootstrapper.AttachS5(composition);
+                if (options.ApplyPackagePath is not null && options.ApplyVersion is not null)
+                    composition.QueueUpdate(options.ApplyPackagePath, options.ApplyVersion);
+            }
+        }
+
         App.Bootstrap = bootstrapper;
         App.InstanceGuard = guard;
 
