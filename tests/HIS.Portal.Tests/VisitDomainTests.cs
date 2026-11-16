@@ -47,9 +47,15 @@ public class VisitDomainTests
         Assert.Equal(2, records.Count(record => record.IsUrgent));
         Assert.Equal(4, records.Count(record => record.IsPriority));
 
+        var first = records[0];
+        Assert.Equal("MZ20261115-001", first.VisitNo);
+        Assert.Equal("神经内科", first.Department);
+        Assert.Equal("女", first.Gender);
+        Assert.Equal(45, first.Age);
+        Assert.Equal("入睡困难 3 周", first.ChiefComplaint);
+
         var sample = records[11];
-        Assert.Equal("MZ20261115-012", sample.VisitNo);
-        Assert.Equal("周予安", sample.PatientName);
+        Assert.Equal("MZ20261115-012", sample.VisitNo);        Assert.Equal("周予安", sample.PatientName);
         Assert.Equal("女", sample.Gender);
         Assert.Equal(34, sample.Age);
         Assert.Equal("初诊", sample.VisitType);

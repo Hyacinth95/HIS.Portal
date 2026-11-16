@@ -363,7 +363,7 @@ public sealed class HostSelfTestRunner
             _window.SetNavigationCollapsedForSelfTest(true);
             await SettleAsync();
             Check($"nav-collapsed-{width}x{height}", required: true,
-                _window.NavCollapsed && Math.Abs(_window.NavWidth - 60) < 1 && _window.NavItemsHaveNamesAndTooltips,
+                _window.NavCollapsed && Math.Abs(_window.NavWidth - 44) < 1 && _window.NavItemsHaveNamesAndTooltips,
                 $"collapsed={_window.NavCollapsed}; navWidth={_window.NavWidth}; accessible={_window.NavItemsHaveNamesAndTooltips}");
             AddScreenshot(CaptureScreenshot(outputDirectory, $"{width}x{height}-03-nav-collapsed"), $"{width}x{height}-03-nav-collapsed");
 
@@ -373,7 +373,7 @@ public sealed class HostSelfTestRunner
             await SettleAsync();
             Check($"search-state-{width}x{height}", required: true,
                 _window.SearchPopupVisible && _window.GlobalSearchFocused
-                && _window.SearchRealResultCount >= 2 && _window.SearchDemoResultCount == 0,
+                && _window.SearchRealResultCount >= 1 && _window.SearchDemoResultCount == 0,
                 $"open={_window.SearchPopupVisible}; focus={_window.GlobalSearchFocused}; real={_window.SearchRealResultCount}; demo={_window.SearchDemoResultCount}");
             AddScreenshot(CaptureScreenshot(outputDirectory, $"{width}x{height}-04-search"), $"{width}x{height}-04-search");
             _window.CloseSearchForSelfTest();
@@ -438,9 +438,9 @@ public sealed class HostSelfTestRunner
             $"open={_window.SearchPopupVisible}; focus={_window.GlobalSearchFocused}");
 
         allSent &= await SendTextAsync("平台");
-        await WaitUntilAsync(() => _window.SearchRealResultCount >= 2 && _window.SearchDemoResultCount == 0);
+        await WaitUntilAsync(() => _window.SearchRealResultCount >= 1 && _window.SearchDemoResultCount == 0);
         Check("real-keyboard-relevance-platform-real-only", required: true,
-            _window.SearchQuery == "平台" && _window.SearchRealResultCount == 2 && _window.SearchDemoResultCount == 0,
+            _window.SearchQuery == "平台" && _window.SearchRealResultCount == 1 && _window.SearchDemoResultCount == 0,
             $"query='{_window.SearchQuery}'; real={_window.SearchRealResultCount}; demo={_window.SearchDemoResultCount}");
 
         var searchActiveBefore = _window.ActivePageKey;

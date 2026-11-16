@@ -42,6 +42,7 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
     private bool _shutdownInProgress;
     private bool _suppressSearchChange;
     private bool _searchOpen;
+    private bool _closingSearch;
     private bool _navCollapsed;
     private bool _realGroupExpanded = true;
     private bool _demoGroupExpanded = true;
@@ -338,6 +339,9 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
 
     private void ShowSessionMask(string title, string detail)
     {
+        if (_searchOpen)
+            CloseSearch(restoreFocus: false);
+
         SessionMaskTitle.Text = title;
         SessionMaskDetail.Text = detail;
         SessionMaskStateText.Text = $"当前真实会话状态：{title}";
@@ -382,7 +386,7 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
 
     public IntPtr NativeHandle => NativeWindow.TryGetHandle(this);
 
-    public bool SearchPopupVisible => SearchOverlay.IsVisible;
+    public bool SearchPopupVisible => SearchPopupLayer.IsOpen;
 
     public bool DemoPreviewVisible => DemoOverlay.IsVisible;
 
@@ -1143,7 +1147,8 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
 
     private void OpenSearch()
     {
-        if (_searchOpen || _shutdownInProgress || _shutdownApproved || DemoOverlay.IsVisible)
+        if (_searchOpen || _shutdownInProgress || _shutdownApproved || DemoOverlay.IsVisible
+            || SessionMask.IsVisible)
             return;
 
         _searchReturnFocus = FocusManager?.GetFocusedElement() as Control ?? BusinessTabs;
@@ -1151,44 +1156,80 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
             _searchReturnFocus = BusinessTabs;
         _searchOpen = true;
         _searchFocusRestored = false;
-        SearchOverlay.IsVisible = true;
-        TitleBarSearch.IsVisible = false;
+        SearchPopupLayer.PlacementTarget = TitleBarSearch;
+        SearchPopupLayer.HorizontalOffset = 0;
+        SearchPopupLayer.VerticalOffset = -28;
+        SearchDim.IsVisible = true;
+        SearchPopupLayer.IsOpen = true;
+        _viewModel.SetStatus("全局搜索已打开");
         RebuildSearchResults();
-        GlobalSearchBox.Focus();
-        GlobalSearchBox.SelectAll();
+    }
+
+    private void OnSearchPopupOpened(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(
+            () =>
+            {
+                if (!_searchOpen)
+                    return;
+
+                GlobalSearchBox.Focus();
+                GlobalSearchBox.SelectAll();
+            },
+            DispatcherPriority.Input);
+    }
+
+    private void OnSearchPopupClosed(object? sender, EventArgs e)
+    {
+        if (_closingSearch || !_searchOpen)
+            return;
+
+        CloseSearch(restoreFocus: true);
     }
 
     private void CloseSearch(bool restoreFocus)
     {
-        if (!_searchOpen && !SearchOverlay.IsVisible)
+        if (_closingSearch)
             return;
 
-        var focusReturn = _searchReturnFocus;
-        _searchOpen = false;
-        SearchOverlay.IsVisible = false;
-        TitleBarSearch.IsVisible = true;
-        _searchEntries.Clear();
-        _searchButtons.Clear();
-        _searchSelectedIndex = -1;
-        _lastSearchRealCount = 0;
-        _lastSearchDemoCount = 0;
-        SearchCountText.Text = "0 项";
-        _suppressSearchChange = true;
+        if (!_searchOpen && !SearchPopupLayer.IsOpen)
+            return;
+
+        _closingSearch = true;
         try
         {
-            GlobalSearchBox.Text = string.Empty;
+            var focusReturn = _searchReturnFocus;
+            _searchOpen = false;
+            SearchPopupLayer.IsOpen = false;
+            SearchDim.IsVisible = false;
+            _searchEntries.Clear();
+            _searchButtons.Clear();
+            _searchSelectedIndex = -1;
+            _lastSearchRealCount = 0;
+            _lastSearchDemoCount = 0;
+            SearchCountText.Text = "0 项";
+            _suppressSearchChange = true;
+            try
+            {
+                GlobalSearchBox.Text = string.Empty;
+            }
+            finally
+            {
+                _suppressSearchChange = false;
+            }
+
+            SearchResultsPanel.Children.Clear();
+            _searchReturnFocus = null;
+            _viewModel.SetStatus("就绪");
+            if (!restoreFocus)
+                return;
+
+            _searchFocusRestored = RestoreFocus(focusReturn, BusinessTabs, NavWorkspace, GlobalSearchBox);
         }
         finally
         {
-            _suppressSearchChange = false;
+            _closingSearch = false;
         }
-
-        SearchResultsPanel.Children.Clear();
-        _searchReturnFocus = null;
-        if (!restoreFocus)
-            return;
-
-        _searchFocusRestored = RestoreFocus(focusReturn, BusinessTabs, NavWorkspace, GlobalSearchBox);
     }
 
     private void DismissSearchForNavigation()

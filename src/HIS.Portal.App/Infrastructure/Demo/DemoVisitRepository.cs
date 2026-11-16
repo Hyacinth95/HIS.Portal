@@ -149,9 +149,10 @@ public sealed class DemoVisitRepository : IVisitRepository
     }
 
     /// <summary>
-    /// Exact port of data.js's LCG so the 30 synthetic records, their order and the sample row
-    /// match the design source byte-for-byte. JavaScript `&amp; 0x7fffffff` keeps the low 31 bits of
-    /// the 32-bit product, which is what the mask below reproduces.
+    /// Exact port of data.js's LCG. JavaScript multiplies as IEEE-754 doubles, so the low bits
+    /// differ from a 64-bit integer product. The double product is truncated to Int64, then the
+    /// low 32 bits are taken (JS ToInt32) and masked with 0x7fffffff, matching `(s * 1103515245 +
+    /// 12345) &amp; 0x7fffffff` in the design source.
     /// </summary>
     private struct DesignRandom
     {
@@ -163,7 +164,8 @@ public sealed class DemoVisitRepository : IVisitRepository
         {
             unchecked
             {
-                _state = (int)(((long)_state * 1103515245L + 12345L) & 0x7FFFFFFFL);
+                var product = (long)((double)_state * 1103515245.0 + 12345.0);
+                _state = (int)product & 0x7FFFFFFF;
             }
 
             return (_state >> 8) % limit;

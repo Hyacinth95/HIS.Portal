@@ -16,7 +16,9 @@ public sealed record WebDemoState(
     [property: JsonPropertyName("patient")] string Patient,
     [property: JsonPropertyName("exam")] string Exam,
     [property: JsonPropertyName("priority")] string Priority,
-    [property: JsonPropertyName("agreed")] bool Agreed);
+    [property: JsonPropertyName("agreed")] bool Agreed,
+    [property: JsonPropertyName("lastAction")] string? LastAction = null,
+    [property: JsonPropertyName("lastActionAt")] string? LastActionAt = null);
 
 public partial class WebDemoView : UserControl, IDisposable
 {
@@ -380,7 +382,11 @@ public partial class WebDemoView : UserControl, IDisposable
             Dispatcher.UIThread.Post(() =>
             {
                 if (!_disposed && ViewModel is { } viewModel)
-                    viewModel.ApplySession(state.SessionId, state.Counter);
+                    viewModel.ApplySession(
+                        state.SessionId,
+                        state.Counter,
+                        state.LastAction,
+                        state.LastActionAt);
             });
         }
         catch (Exception ex)

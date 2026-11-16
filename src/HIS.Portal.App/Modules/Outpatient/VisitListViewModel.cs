@@ -85,6 +85,9 @@ public sealed partial class VisitListViewModel : PageViewModelBase
     public string SelectedVisitText =>
         SelectedVisit is { } visit ? $"已选中 {visit.VisitNo} {visit.PatientName}" : "未选中任何行";
 
+    public string ShellStatusText =>
+        SelectedVisit is null ? LastRefreshText : $"{LastRefreshText} · 已选中 1 条";
+
     public bool HasSelection => SelectedVisit is not null;
 
     public void SetStatusFilter(string status)
@@ -188,5 +191,9 @@ public sealed partial class VisitListViewModel : PageViewModelBase
         OpenSelectedCommand?.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(SelectedVisitText));
         OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(ShellStatusText));
     }
+
+    partial void OnLastRefreshTextChanged(string value) =>
+        OnPropertyChanged(nameof(ShellStatusText));
 }

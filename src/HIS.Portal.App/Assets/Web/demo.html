@@ -155,6 +155,8 @@
       const sessionId = 'sess-' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
       let counter = 3;
       let priority = '优先';
+      let lastAction = '';
+      let lastActionAt = '';
 
       const renderCounter = () => { counterEl.textContent = String(counter); };
 
@@ -166,6 +168,7 @@
       });
 
       const now = () => new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      const markAction = (name) => { lastAction = name; lastActionAt = now(); };
       const setFeedback = (text, warn) => {
         feedback.classList.toggle('warn', !!warn);
         feedbackTitle.textContent = '本地演示反馈 · ' + now();
@@ -173,6 +176,7 @@
       };
 
       $('submit').addEventListener('click', () => {
+        markAction('submit');
         if (!$('agree').checked) {
           setFeedback('请先确认已说明检查注意事项；本次没有产生申请反馈。', true);
           return;
@@ -182,9 +186,9 @@
         setFeedback(message, false);
       });
 
-      $('clear').addEventListener('click', () => { note.value = ''; note.focus(); });
+      $('clear').addEventListener('click', () => { markAction('clear'); note.value = ''; note.focus(); });
 
-      $('increment').addEventListener('click', () => { counter += 1; renderCounter(); setFeedback('本页本地计数已增加到 ' + counter + '；未写入任何真实记录。', false); });
+      $('increment').addEventListener('click', () => { markAction('increment'); counter += 1; renderCounter(); setFeedback('本页本地计数已增加到 ' + counter + '；未写入任何真实记录。', false); });
 
       renderCounter();
 
@@ -197,7 +201,9 @@
           patient: '周予安',
           exam: exam.value,
           priority,
-          agreed: $('agree').checked
+          agreed: $('agree').checked,
+          lastAction,
+          lastActionAt
         }),
         setState: (state) => {
           if (!state) return;

@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:fui="using:AvaloniaFluentUI.Controls"
     xmlns:nav="using:HIS.Portal.Host.Navigation"
+    xmlns:primitives="using:Avalonia.Controls.Primitives"
     xmlns:shared="using:HIS.Portal.Shared"
     xmlns:wnd="using:AvaloniaFluentUI.Windowing"
     Title="AvaClient 门户"
@@ -1412,21 +1413,28 @@
       </Grid>
     </Border>
 
-    <!--  Global search: the title bar box opens this real in-window flyout  -->
-    <Grid
-        x:Name="SearchOverlay"
+    <!--  A6 body dim: the title bar stays crisp, the search proxy stays under the popup  -->
+    <Border
+        x:Name="SearchDim"
         Grid.RowSpan="3"
         Margin="0,40,0,0"
         Background="#2412201F"
         IsVisible="False"
-        ZIndex="70">
+        ZIndex="69" />
+
+    <!--  Global search: a real popup anchored to the title-bar proxy, covering it as in A6  -->
+    <primitives:Popup
+        x:Name="SearchPopupLayer"
+        Placement="Bottom"
+        HorizontalOffset="0"
+        VerticalOffset="-28"
+        IsLightDismissEnabled="True"
+        Opened="OnSearchPopupOpened"
+        Closed="OnSearchPopupClosed">
       <Border
           x:Name="SearchPopup"
           Width="480"
           MaxHeight="500"
-          Margin="0,4,0,0"
-          HorizontalAlignment="Center"
-          VerticalAlignment="Top"
           Background="White"
           BorderBrush="#2E000000"
           BorderThickness="1"
@@ -1514,7 +1522,7 @@
           </Border>
         </Grid>
       </Border>
-    </Grid>
+    </primitives:Popup>
 
     <!--  Synthetic preview: every layer is visibly marked; no action writes real state  -->
     <Grid

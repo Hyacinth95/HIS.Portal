@@ -55,17 +55,19 @@ public class DemoShellPreviewTests
             Assert.Null(entry.PageKey);
             Assert.NotNull(entry.DemoKey);
             Assert.False(entry.OpensBusinessPage);
-            Assert.Contains(DemoShellPreview.Marker, entry.Subtitle, StringComparison.Ordinal);
+            Assert.Equal(
+                DemoShellPreview.Find(entry.DemoKey)?.SearchSummary,
+                entry.Subtitle);
         });
     }
 
     [Fact]
     public void Search_PlatformMatchesOnlyRealPages()
     {
-        var result = ShellSearchIndex.Search("宿主");
-        Assert.Equal(2, result.RealPages.Count);
+        var result = ShellSearchIndex.Search("平台");
+        Assert.Single(result.RealPages);
+        Assert.Equal(HostPageKeys.Workspace, result.RealPages[0].PageKey!.Value);
         Assert.Empty(result.DemoPreviews);
-        Assert.All(result.RealPages, entry => Assert.Equal("host", entry.PageKey!.Value.PluginId.Value));
     }
 
     [Fact]
@@ -75,7 +77,9 @@ public class DemoShellPreviewTests
         Assert.Empty(result.RealPages);
         Assert.Single(result.DemoPreviews);
         Assert.Equal("notifications", result.DemoPreviews[0].DemoKey);
-        Assert.Contains(DemoShellPreview.Marker, result.DemoPreviews[0].Subtitle, StringComparison.Ordinal);
+        Assert.Equal(
+            DemoShellPreview.Find("notifications")?.SearchSummary,
+            result.DemoPreviews[0].Subtitle);
     }
 
     [Fact]

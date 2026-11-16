@@ -724,6 +724,11 @@ public partial class MainWindow : FluentWindow
         if (_tabs.Active is PageDocument page)
             _viewModel.RecordRecent(page);
 
+        if (_tabs.Active is PageDocument active && active.ViewModel is VisitListViewModel list)
+            _viewModel.SetStatus(list.ShellStatusText);
+        else if (_viewModel.StatusHint.StartsWith("已刷新", StringComparison.Ordinal))
+            _viewModel.SetStatus("就绪");
+
         var waiting = _repository.GetAll().Count(visit => visit.Status == "待接诊");
         var badge = VisitCountBadge.Child as TextBlock;
         if (badge is not null)

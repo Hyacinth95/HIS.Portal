@@ -33,15 +33,30 @@ public sealed partial class WebDemoViewModel : PageViewModelBase
 
     public string EnvironmentStateText => IsUnavailable ? "不可用" : "可用";
 
-    public string MessagesText =>
-        string.Join(
-            Environment.NewLine,
-            new[]
-            {
-                $"{DateTime.Now:HH:mm:ss} {(IsUnavailable ? "load failed" : IsWebReady ? "ready" : "loading")}",
-                $"{DateTime.Now:HH:mm:ss} counter = {Counter}",
-                $"{DateTime.Now:HH:mm:ss} init {SessionIdText}",
-            });
+    public string MessagesText
+    {
+        get
+        {
+            var readyAt = string.IsNullOrWhiteSpace(ReadyAt) ? CreatedAt : ReadyAt;
+            var lines = new List<string>();
+            if (!string.IsNullOrWhiteSpace(LastActionAt) && !string.IsNullOrWhiteSpace(LastAction))
+                lines.Add($"{LastActionAt} {LastAction} → 本地反馈");
+            lines.Add($"{readyAt} counter = {Counter}");
+            lines.Add($"{readyAt} {(IsUnavailable ? "load failed" : IsWebReady ? "ready" : "loading")}");
+            lines.Add($"{CreatedAt} init {SessionIdText}");
+            return string.Join(Environment.NewLine, lines);
+        }
+    }
+
+    private string _readyAt = string.Empty;
+    private string _lastAction = string.Empty;
+    private string _lastActionAt = string.Empty;
+
+    public string ReadyAt => _readyAt;
+
+    public string LastAction => _lastAction;
+
+    public string LastActionAt => _lastActionAt;
 
     [ObservableProperty]
     private string _adapterState = "正在初始化 WebView2…";
@@ -82,10 +97,12 @@ public sealed partial class WebDemoViewModel : PageViewModelBase
     {
         IsUnavailable = false;
         IsWebReady = true;
+        _readyAt = DateTime.Now.ToString("HH:mm:ss");
         AdapterState = "页面就绪";
         AdapterDetail = adapterDetail;
         OnPropertyChanged(nameof(PageStateText));
         OnPropertyChanged(nameof(EnvironmentStateText));
+        OnPropertyChanged(nameof(ReadyAt));
         OnPropertyChanged(nameof(MessagesText));
     }
 
@@ -100,11 +117,15 @@ public sealed partial class WebDemoViewModel : PageViewModelBase
         OnPropertyChanged(nameof(MessagesText));
     }
 
-    public void ApplySession(string? sessionId, int counter)
+    public void ApplySession(string? sessionId, int counter, string? lastAction, string? lastActionAt)
     {
         SessionId = sessionId ?? string.Empty;
         Counter = counter;
+        _lastAction = lastAction ?? string.Empty;
+        _lastActionAt = lastActionAt ?? string.Empty;
         OnPropertyChanged(nameof(SessionIdText));
+        OnPropertyChanged(nameof(LastAction));
+        OnPropertyChanged(nameof(LastActionAt));
         OnPropertyChanged(nameof(MessagesText));
     }
 

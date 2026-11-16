@@ -111,12 +111,31 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
 
         await Ui.RunOnUiAsync(() =>
         {
+            var args = new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent,
+                Key = Key.K,
+                KeyModifiers = KeyModifiers.Control,
+            };
+            Ui.Window.RaiseEvent(args);
+            return Task.CompletedTask;
+        });
+        await Task.Delay(200);
+        Assert.True(
+            await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SearchPopupVisible)),
+            "the A6 search popup should open above the title bar before the session freeze");
+
+        await Ui.RunOnUiAsync(() =>
+        {
             Ui.Composition.Sessions.Expire();
             return Task.CompletedTask;
         });
         await Task.Delay(300);
 
         Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+        Assert.False(
+            await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SearchPopupVisible)),
+            "freezing the session must dismiss the title-bar search popup before the mask takes over");
         Assert.Equal(1, Ui.Window.TabCount);
         Assert.Equal(1, Ui.Window.PageHostViewCount);
         Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.IsShellInteractionEnabled)));
