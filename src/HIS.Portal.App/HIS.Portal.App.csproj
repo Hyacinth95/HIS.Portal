@@ -36,6 +36,10 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
+    <AvaloniaResource Include="..\Shared\PortalResources.axaml" Link="Shared\PortalResources.axaml" />
+    <AvaloniaResource Include="..\Shared\PortalTheme.axaml" Link="Shared\PortalTheme.axaml" />
+    <Compile Include="..\Shared\HatchSurface.cs" Link="Shared\HatchSurface.cs" />
+    <Compile Include="..\Shared\DashedBorder.cs" Link="Shared\DashedBorder.cs" />
     <None Update="Assets\Web\demo.html">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>

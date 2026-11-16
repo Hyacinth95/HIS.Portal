@@ -30,6 +30,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!--  S0: both entry points link the exact same visual resources and styles.  -->
+    <AvaloniaResource Include="..\Shared\PortalResources.axaml" Link="Shared\PortalResources.axaml" />
+    <AvaloniaResource Include="..\Shared\PortalTheme.axaml" Link="Shared\PortalTheme.axaml" />
+    <Compile Include="..\Shared\HatchSurface.cs" Link="Shared\HatchSurface.cs" />
+    <Compile Include="..\Shared\DashedBorder.cs" Link="Shared\DashedBorder.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\HIS.Portal.SDK\HIS.Portal.SDK.csproj" />
     <ProjectReference Include="..\HIS.Portal.UI.Avalonia\HIS.Portal.UI.Avalonia.csproj" />
     <ProjectReference Include="..\HIS.Portal.Runtime\HIS.Portal.Runtime.csproj" />

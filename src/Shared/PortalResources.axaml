@@ -1,0 +1,159 @@
+<ResourceDictionary
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!--
+    S0 · 青瓷 Fluent Compact shared resources.
+    Both HIS.Portal.Host and HIS.Portal.App link this dictionary and PortalTheme.axaml from
+    src/Shared, so the two independent entry points use exactly one visual language. Nothing here
+    references the SDK, Runtime, Host or a production service.
+  -->
+
+  <FontFamily x:Key="PortalFontFamily">Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI</FontFamily>
+  <FontFamily x:Key="PortalDisplayFontFamily">Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI</FontFamily>
+  <FontFamily x:Key="PortalMonoFontFamily">Cascadia Mono, Consolas, monospace</FontFamily>
+  <FontFamily x:Key="PortalIconFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+  <Color x:Key="PortalBaseColor">#EDF1F0</Color>
+  <Color x:Key="PortalLayerColor">#F9FBFA</Color>
+  <Color x:Key="PortalCardColor">#FFFFFF</Color>
+  <Color x:Key="PortalSunkenColor">#F3F6F5</Color>
+  <Color x:Key="PortalTextColor">#182322</Color>
+  <Color x:Key="PortalText2Color">#536160</Color>
+  <Color x:Key="PortalText3Color">#7C8988</Color>
+  <Color x:Key="PortalTextDisabledColor">#A9B3B2</Color>
+  <Color x:Key="PortalAccentColor">#0B6E6E</Color>
+  <Color x:Key="PortalAccentDarkColor">#075353</Color>
+  <Color x:Key="PortalAccentSoftColor">#DCEEEB</Color>
+  <Color x:Key="PortalAccentSofterColor">#EDF6F4</Color>
+  <Color x:Key="PortalSynColor">#7B4B94</Color>
+  <Color x:Key="PortalSynSoftColor">#F4ECF8</Color>
+  <Color x:Key="PortalSynStrokeColor">#C7ADD5</Color>
+  <Color x:Key="PortalOkColor">#0F7B0F</Color>
+  <Color x:Key="PortalOkBgColor">#DFF6DD</Color>
+  <Color x:Key="PortalWarnColor">#9D5D00</Color>
+  <Color x:Key="PortalWarnBgColor">#FFF4CE</Color>
+  <Color x:Key="PortalCritColor">#C42B1C</Color>
+  <Color x:Key="PortalCritBgColor">#FDE7E9</Color>
+
+  <SolidColorBrush x:Key="PortalBaseBrush" Color="{StaticResource PortalBaseColor}" />
+  <SolidColorBrush x:Key="PortalLayerBrush" Color="{StaticResource PortalLayerColor}" />
+  <SolidColorBrush x:Key="PortalCardBrush" Color="{StaticResource PortalCardColor}" />
+  <SolidColorBrush x:Key="PortalSunkenBrush" Color="{StaticResource PortalSunkenColor}" />
+  <SolidColorBrush x:Key="PortalTextBrush" Color="{StaticResource PortalTextColor}" />
+  <SolidColorBrush x:Key="PortalText2Brush" Color="{StaticResource PortalText2Color}" />
+  <SolidColorBrush x:Key="PortalText3Brush" Color="{StaticResource PortalText3Color}" />
+  <SolidColorBrush x:Key="PortalTextDisabledBrush" Color="{StaticResource PortalTextDisabledColor}" />
+  <SolidColorBrush x:Key="PortalAccentBrush" Color="{StaticResource PortalAccentColor}" />
+  <SolidColorBrush x:Key="PortalAccentDarkBrush" Color="{StaticResource PortalAccentDarkColor}" />
+  <SolidColorBrush x:Key="PortalAccentSoftBrush" Color="{StaticResource PortalAccentSoftColor}" />
+  <SolidColorBrush x:Key="PortalAccentSofterBrush" Color="{StaticResource PortalAccentSofterColor}" />
+  <SolidColorBrush x:Key="PortalSynBrush" Color="{StaticResource PortalSynColor}" />
+  <SolidColorBrush x:Key="PortalSynSoftBrush" Color="{StaticResource PortalSynSoftColor}" />
+  <SolidColorBrush x:Key="PortalSynStrokeBrush" Color="{StaticResource PortalSynStrokeColor}" />
+  <SolidColorBrush x:Key="PortalOkBrush" Color="{StaticResource PortalOkColor}" />
+  <SolidColorBrush x:Key="PortalOkBgBrush" Color="{StaticResource PortalOkBgColor}" />
+  <SolidColorBrush x:Key="PortalWarnBrush" Color="{StaticResource PortalWarnColor}" />
+  <SolidColorBrush x:Key="PortalWarnBgBrush" Color="{StaticResource PortalWarnBgColor}" />
+  <SolidColorBrush x:Key="PortalCritBrush" Color="{StaticResource PortalCritColor}" />
+  <SolidColorBrush x:Key="PortalCritBgBrush" Color="{StaticResource PortalCritBgColor}" />
+
+  <SolidColorBrush x:Key="PortalStrokeBrush" Color="#1A102826" />
+  <SolidColorBrush x:Key="PortalStroke2Brush" Color="#2E102826" />
+  <SolidColorBrush x:Key="PortalStroke3Brush" Color="#6B102826" />
+  <SolidColorBrush x:Key="PortalHoverBrush" Color="#0D102826" />
+  <SolidColorBrush x:Key="PortalSelectedBrush" Color="#12102826" />
+  <SolidColorBrush x:Key="PortalRowHoverBrush" Color="#08102826" />
+  <SolidColorBrush x:Key="PortalRowSeparatorBrush" Color="#0E102826" />
+
+  <LinearGradientBrush x:Key="PortalWindowBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+    <GradientStop Offset="0" Color="#E7EFED" />
+    <GradientStop Offset="0.45" Color="#EDF1F1" />
+    <GradientStop Offset="1" Color="#F0EEF3" />
+  </LinearGradientBrush>
+
+  <StreamGeometry x:Key="LogoArchOuter">M5.2,15 L5.2,9.2 A4.8,4.8 0 0 1 14.8,9.2 L14.8,15</StreamGeometry>
+  <StreamGeometry x:Key="LogoArchInner">M8.6,15 L8.6,9.6 A1.4,1.4 0 0 1 11.4,9.6 L11.4,15</StreamGeometry>
+
+  <!--  Segoe Fluent Icons map copied from the design's shell.js  -->
+  <x:String x:Key="GlyphNav">&#xE700;</x:String>
+  <x:String x:Key="GlyphSearch">&#xE721;</x:String>
+  <x:String x:Key="GlyphHome">&#xE80F;</x:String>
+  <x:String x:Key="GlyphDiagnostics">&#xE9D9;</x:String>
+  <x:String x:Key="GlyphPerson">&#xE77B;</x:String>
+  <x:String x:Key="GlyphBell">&#xEA8F;</x:String>
+  <x:String x:Key="GlyphPuzzle">&#xEA86;</x:String>
+  <x:String x:Key="GlyphStar">&#xE734;</x:String>
+  <x:String x:Key="GlyphHistory">&#xE81C;</x:String>
+  <x:String x:Key="GlyphKey">&#xE8D7;</x:String>
+  <x:String x:Key="GlyphBolt">&#xE945;</x:String>
+  <x:String x:Key="GlyphRefresh">&#xE72C;</x:String>
+  <x:String x:Key="GlyphClose">&#xE711;</x:String>
+  <x:String x:Key="GlyphChevronDown">&#xE70D;</x:String>
+  <x:String x:Key="GlyphChevronUp">&#xE70E;</x:String>
+  <x:String x:Key="GlyphChevronRight">&#xE76C;</x:String>
+  <x:String x:Key="GlyphChevronLeft">&#xE76B;</x:String>
+  <x:String x:Key="GlyphInfo">&#xE946;</x:String>
+  <x:String x:Key="GlyphWarn">&#xE7BA;</x:String>
+  <x:String x:Key="GlyphError">&#xEA39;</x:String>
+  <x:String x:Key="GlyphDone">&#xE930;</x:String>
+  <x:String x:Key="GlyphCheck">&#xE73E;</x:String>
+  <x:String x:Key="GlyphLock">&#xE72E;</x:String>
+  <x:String x:Key="GlyphSave">&#xE74E;</x:String>
+  <x:String x:Key="GlyphPage">&#xE7C3;</x:String>
+  <x:String x:Key="GlyphDoc">&#xE8A5;</x:String>
+  <x:String x:Key="GlyphOpen">&#xE8A7;</x:String>
+  <x:String x:Key="GlyphFilter">&#xE71C;</x:String>
+  <x:String x:Key="GlyphMore">&#xE712;</x:String>
+  <x:String x:Key="GlyphAdd">&#xE710;</x:String>
+  <x:String x:Key="GlyphDelete">&#xE74D;</x:String>
+  <x:String x:Key="GlyphEdit">&#xE70F;</x:String>
+  <x:String x:Key="GlyphPeople">&#xE716;</x:String>
+  <x:String x:Key="GlyphCalendar">&#xE787;</x:String>
+  <x:String x:Key="GlyphClock">&#xE823;</x:String>
+  <x:String x:Key="GlyphTimer">&#xE916;</x:String>
+  <x:String x:Key="GlyphGlobe">&#xE774;</x:String>
+  <x:String x:Key="GlyphHealth">&#xE95E;</x:String>
+  <x:String x:Key="GlyphReport">&#xE9F9;</x:String>
+  <x:String x:Key="GlyphPin">&#xE718;</x:String>
+  <x:String x:Key="GlyphUndo">&#xE7A7;</x:String>
+  <x:String x:Key="GlyphKeyboard">&#xE765;</x:String>
+  <x:String x:Key="GlyphTiles">&#xECA5;</x:String>
+  <x:String x:Key="GlyphShield">&#xEA18;</x:String>
+  <x:String x:Key="GlyphClear">&#xE894;</x:String>
+  <x:String x:Key="GlyphOpenPane">&#xE8A0;</x:String>
+  <x:String x:Key="GlyphClosePane">&#xE89F;</x:String>
+  <x:String x:Key="GlyphLibrary">&#xE8F1;</x:String>
+  <x:String x:Key="GlyphPackage">&#xE7B8;</x:String>
+  <x:String x:Key="GlyphSend">&#xE724;</x:String>
+  <x:String x:Key="GlyphList">&#xE8FD;</x:String>
+  <x:String x:Key="GlyphMessage">&#xE8BD;</x:String>
+  <x:String x:Key="GlyphPc">&#xE977;</x:String>
+  <x:String x:Key="GlyphLink">&#xE71B;</x:String>
+  <x:String x:Key="GlyphPlay">&#xE768;</x:String>
+  <x:String x:Key="GlyphSync">&#xE895;</x:String>
+  <x:String x:Key="GlyphHelp">&#xE897;</x:String>
+  <x:String x:Key="GlyphImportant">&#xE8C9;</x:String>
+  <x:String x:Key="GlyphFlag">&#xE7C1;</x:String>
+  <x:String x:Key="GlyphSwitchUser">&#xE748;</x:String>
+  <x:String x:Key="GlyphBlocked">&#xE733;</x:String>
+  <x:String x:Key="GlyphUnlock">&#xE785;</x:String>
+  <x:String x:Key="GlyphDrive">&#xEDA2;</x:String>
+  <x:String x:Key="GlyphGears">&#xE9F5;</x:String>
+  <x:String x:Key="GlyphCode">&#xE943;</x:String>
+  <x:String x:Key="GlyphTaskView">&#xE7C4;</x:String>
+  <x:String x:Key="GlyphRepair">&#xE90F;</x:String>
+  <x:String x:Key="GlyphTag">&#xE8EC;</x:String>
+  <x:String x:Key="GlyphFolder">&#xE8B7;</x:String>
+  <x:String x:Key="GlyphSettings">&#xE713;</x:String>
+  <x:String x:Key="GlyphMonitor">&#xE7F4;</x:String>
+  <x:String x:Key="GlyphIdCard">&#xE8D4;</x:String>
+  <x:String x:Key="GlyphCopy">&#xE8C8;</x:String>
+  <x:String x:Key="GlyphChecklist">&#xE762;</x:String>
+  <x:String x:Key="GlyphPower">&#xE7E8;</x:String>
+  <x:String x:Key="GlyphHeart">&#xEB51;</x:String>
+  <x:String x:Key="GlyphWindow">&#xE8A1;</x:String>
+  <x:String x:Key="GlyphMinimize">&#xE921;</x:String>
+  <x:String x:Key="GlyphMaximize">&#xE922;</x:String>
+
+</ResourceDictionary>

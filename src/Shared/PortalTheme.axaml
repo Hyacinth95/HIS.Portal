@@ -1,0 +1,1081 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:fui="using:AvaloniaFluentUI.Controls"
+    xmlns:wnd="using:AvaloniaFluentUI.Windowing"
+    xmlns:shared="using:HIS.Portal.Shared">
+
+  <!--
+    S0 · 青瓷 Fluent Compact shared styles.
+    Geometry: 40 title bar, 220/44 navigation, 32 navigation item, 30 location, 32 tab strip,
+    30 tab, 24 status bar, 28 control, 30 table row. Radii 4/6/8.
+    Colour semantics: celadon = real and operable; plum hatch = synthetic preview only;
+    green/amber/red = real success/attention/critical status. They are never interchanged.
+  -->
+
+  <Style Selector="wnd|FluentWindow">
+    <Setter Property="Background" Value="{DynamicResource PortalWindowBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource PortalFontFamily}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalTextBrush}" />
+  </Style>
+
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource PortalWindowBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource PortalFontFamily}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalTextBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource PortalTextBrush}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="TextWrapping" Value="NoWrap" />
+  </Style>
+
+  <Style Selector="TextBlock.H1">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalDisplayFontFamily}" />
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="LineHeight" Value="24" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="TextBlock.H1Large">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalDisplayFontFamily}" />
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="LineHeight" Value="28" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="TextBlock.H2">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="LineHeight" Value="20" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="TextBlock.CardTitle">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="TextBlock.Caption">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="LineHeight" Value="16" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalText3Brush}" />
+  </Style>
+
+  <Style Selector="TextBlock.Annotation">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+  </Style>
+
+  <Style Selector="TextBlock.Secondary">
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+  </Style>
+
+  <Style Selector="TextBlock.Tertiary">
+    <Setter Property="Foreground" Value="{DynamicResource PortalText3Brush}" />
+  </Style>
+
+  <Style Selector="TextBlock.Accent">
+    <Setter Property="Foreground" Value="{DynamicResource PortalAccentBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.Syn">
+    <Setter Property="Foreground" Value="{DynamicResource PortalSynBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.Ok">
+    <Setter Property="Foreground" Value="{DynamicResource PortalOkBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.Warn">
+    <Setter Property="Foreground" Value="{DynamicResource PortalWarnBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.Crit">
+    <Setter Property="Foreground" Value="{DynamicResource PortalCritBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.Mono">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalMonoFontFamily}" />
+  </Style>
+
+  <Style Selector="TextBlock.MonoStrong">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalMonoFontFamily}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="TextBlock.Icon">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalIconFontFamily}" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.Icon10">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalIconFontFamily}" />
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.Icon12">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalIconFontFamily}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.Icon13">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalIconFontFamily}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.Icon14">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalIconFontFamily}" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.Icon15">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalIconFontFamily}" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.Icon16">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalIconFontFamily}" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.Icon18">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalIconFontFamily}" />
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.Icon20">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalIconFontFamily}" />
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.Wrap">
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- Buttons -->
+
+  <Style Selector="Button">
+    <Setter Property="Height" Value="28" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="11,0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontFamily" Value="{DynamicResource PortalFontFamily}" />
+    <Setter Property="Background" Value="{DynamicResource PortalCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalTextBrush}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#F4F8F7" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStroke2Brush}" />
+  </Style>
+
+  <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#E9F0EE" />
+  </Style>
+
+  <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PortalSunkenBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalTextDisabledBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+
+  <Style Selector="Button.PrimaryButton">
+    <Setter Property="Background" Value="{DynamicResource PortalAccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalAccentBrush}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="Button.PrimaryButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PortalAccentDarkBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalAccentDarkBrush}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+
+  <Style Selector="Button.PrimaryButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#064646" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+
+  <Style Selector="Button.PrimaryButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#B9CCCB" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+
+  <Style Selector="Button.PrimaryButton TextBlock">
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+
+  <Style Selector="Button.SubButton">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+  </Style>
+
+  <Style Selector="Button.SubButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PortalHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalTextBrush}" />
+  </Style>
+
+  <Style Selector="Button.SubButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalTextDisabledBrush}" />
+  </Style>
+
+  <Style Selector="Button.SmallButton">
+    <Setter Property="Height" Value="24" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+
+  <Style Selector="Button.IconButton">
+    <Setter Property="Width" Value="28" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+
+  <Style Selector="Button.IconButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PortalHoverBrush}" />
+  </Style>
+
+  <Style Selector="Button.TitleBarButton">
+    <Setter Property="Height" Value="28" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalTextBrush}" />
+  </Style>
+
+  <Style Selector="Button.TitleBarButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PortalHoverBrush}" />
+  </Style>
+
+  <Style Selector="Button.NavItem">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Padding" Value="12,0,8,0" />
+    <Setter Property="Margin" Value="6,1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalTextBrush}" />
+  </Style>
+
+  <Style Selector="Button.NavItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PortalHoverBrush}" />
+  </Style>
+
+  <Style Selector="Button.NavItem.active">
+    <Setter Property="Background" Value="{DynamicResource PortalSelectedBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="Button.NavItem.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PortalSelectedBrush}" />
+  </Style>
+
+  <Style Selector="Button.NavItem Border.NavRail">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="Button.NavItem.active Border.NavRail">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+
+  <Style Selector="Button.NavItem.small">
+    <Setter Property="Height" Value="28" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Margin" Value="6,1" />
+  </Style>
+
+  <Style Selector="Button.NavGroupHeader">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Margin" Value="4,6,6,0" />
+    <Setter Property="Padding" Value="10,0,8,0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+  </Style>
+
+  <Style Selector="Button.NavGroupHeader:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PortalHoverBrush}" />
+  </Style>
+
+  <Style Selector="Button.LinkButton">
+    <Setter Property="Height" Value="20" />
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalAccentBrush}" />
+  </Style>
+
+  <Style Selector="Button.LinkButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalAccentDarkBrush}" />
+  </Style>
+
+  <Style Selector="Button.SegButton">
+    <Setter Property="Height" Value="24" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="11,0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+  </Style>
+
+  <Style Selector="Button.SegButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#66FFFFFF" />
+  </Style>
+
+  <Style Selector="Button.SegButton.active">
+    <Setter Property="Background" Value="White" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalTextBrush}" />
+  </Style>
+
+  <Style Selector="Button.SegButton.active /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="White" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStroke2Brush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BoxShadow" Value="0 1 2 #14000000" />
+  </Style>
+
+  <Style Selector="Border.SegRail">
+    <Setter Property="Width" Value="3" />
+    <Setter Property="Height" Value="10" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource PortalAccentBrush}" />
+    <Setter Property="CornerRadius" Value="2" />
+  </Style>
+
+  <Style Selector="Button.SegButton Border.SegRail">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="Button.SegButton.active Border.SegRail">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+
+  <Style Selector="Button.SearchResultItem">
+    <Setter Property="Height" Value="34" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Padding" Value="4,0,6,0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+
+  <Style Selector="Button.SearchResultItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PortalHoverBrush}" />
+  </Style>
+
+  <Style Selector="Button.SearchResultItem.selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PortalSelectedBrush}" />
+  </Style>
+
+  <Style Selector="Button.SearchResultItem Border.SearchRail">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="Button.SearchResultItem.selected Border.SearchRail">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+
+  <Style Selector="Border.Fact">
+    <Setter Property="Background" Value="{DynamicResource PortalSunkenBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="8,5" />
+  </Style>
+
+  <Style Selector="Border.Fact TextBlock.FactLabel">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="Border.Fact TextBlock.FactValue">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- Tabs -->
+
+  <Style Selector="fui|TabView#BusinessTabs">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+  </Style>
+
+  <Style Selector="fui|TabView#BusinessTabs /template/ ContentPresenter#TabContentPresenter">
+    <Setter Property="IsVisible" Value="False" />
+    <Setter Property="Height" Value="0" />
+  </Style>
+
+  <Style Selector="fui|TabView#BusinessTabs fui|TabViewItem">
+    <Setter Property="Height" Value="30" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="MaxHeight" Value="30" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="6,6,0,0" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+  </Style>
+
+  <Style Selector="fui|TabView#BusinessTabs fui|TabViewItem /template/ Border#TabContainerBorder">
+    <Setter Property="Padding" Value="12,0,6,0" />
+    <Setter Property="CornerRadius" Value="6,6,0,0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <Style Selector="fui|TabView#BusinessTabs fui|TabViewItem:selected /template/ Border#TabContainerBorder">
+    <Setter Property="Background" Value="White" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1,1,1,0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="Padding" Value="12,0,6,0" />
+  </Style>
+
+  <Style Selector="fui|TabView#BusinessTabs fui|TabViewItem:selected /template/ Path#LeftRadiusRenderArc">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="fui|TabView#BusinessTabs fui|TabViewItem:selected /template/ Path#RightRadiusRenderArc">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="fui|TabView#BusinessTabs fui|TabViewItem:selected /template/ Path#SelectedBackgroundPath">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="fui|TabView#BusinessTabs fui|TabViewItem /template/ Border#BottomBorderLine">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="fui|TabView#BusinessTabs fui|TabViewItem /template/ Border#TabSeparator">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="fui|TabView#BusinessTabs fui|TabViewItem /template/ ContentPresenter#ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+
+  <Style Selector="fui|TabView#BusinessTabs fui|TabViewItem:selected /template/ ContentPresenter#ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource PortalTextBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="fui|TabView#BusinessTabs fui|TabViewItem /template/ fui|ToolButton#CloseButton">
+    <Setter Property="Width" Value="20" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="MinWidth" Value="20" />
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="Margin" Value="4,0,0,0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalText3Brush}" />
+  </Style>
+
+  <!-- Inputs -->
+
+  <Style Selector="TextBox">
+    <Setter Property="Height" Value="28" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="9,0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontFamily" Value="{DynamicResource PortalFontFamily}" />
+    <Setter Property="Background" Value="White" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBox /template/ Border#PART_BorderElement">
+    <Setter Property="BorderThickness" Value="1,1,1,1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStrokeBrush}" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+
+  <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStroke2Brush}" />
+  </Style>
+
+  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalAccentBrush}" />
+    <Setter Property="BorderThickness" Value="1,1,1,2" />
+    <Setter Property="Background" Value="White" />
+  </Style>
+
+  <Style Selector="TextBox.ReadOnlyInput">
+    <Setter Property="Background" Value="{DynamicResource PortalSunkenBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+  </Style>
+
+  <Style Selector="TextBox.ReadOnlyInput /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource PortalSunkenBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStrokeBrush}" />
+  </Style>
+
+  <Style Selector="TextBox.MultilineInput">
+    <Setter Property="Height" Value="NaN" />
+    <Setter Property="MinHeight" Value="60" />
+    <Setter Property="Padding" Value="9,6" />
+    <Setter Property="VerticalContentAlignment" Value="Top" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="AcceptsReturn" Value="True" />
+  </Style>
+
+  <Style Selector="TextBox.MultilineInput /template/ Border#PART_BorderElement">
+    <Setter Property="BorderThickness" Value="1,1,1,1" />
+  </Style>
+
+  <Style Selector="TextBox.SearchInline">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+
+  <Style Selector="TextBox.SearchInline /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <Style Selector="TextBox.SearchInline:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <Style Selector="ComboBox">
+    <Setter Property="Height" Value="28" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="9,0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Background" Value="White" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStrokeBrush}" />
+  </Style>
+
+  <Style Selector="CheckBox">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalTextBrush}" />
+    <Setter Property="MinHeight" Value="22" />
+  </Style>
+
+  <!-- Surfaces -->
+
+  <Style Selector="Border.Card">
+    <Setter Property="Background" Value="{DynamicResource PortalCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+
+  <Style Selector="Border.SoftPanel">
+    <Setter Property="Background" Value="{DynamicResource PortalSunkenBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+
+  <Style Selector="Border.FieldGroup">
+    <Setter Property="Background" Value="{DynamicResource PortalSunkenBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="10,7" />
+  </Style>
+
+  <Style Selector="Border.Rail">
+    <Setter Property="Width" Value="3" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="Background" Value="{DynamicResource PortalAccentBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.RailSyn">
+    <Setter Property="Width" Value="9" />
+    <Setter Property="Height" Value="9" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalSynStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.SegmentHost">
+    <Setter Property="Background" Value="{DynamicResource PortalHoverBrush}" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Padding" Value="2" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <Style Selector="Border.Keycap">
+    <Setter Property="Background" Value="White" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStroke2Brush}" />
+    <Setter Property="BorderThickness" Value="1,1,1,2" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Padding" Value="5,0" />
+    <Setter Property="MinWidth" Value="18" />
+    <Setter Property="Height" Value="18" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.Keycap TextBlock">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalMonoFontFamily}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.Avatar">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="CornerRadius" Value="11" />
+    <Setter Property="Background" Value="{DynamicResource PortalAccentSoftBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.Avatar TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalAccentBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.Avatar.Large">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="CornerRadius" Value="20" />
+  </Style>
+
+  <Style Selector="Border.Avatar.Large TextBlock">
+    <Setter Property="FontSize" Value="17" />
+  </Style>
+
+  <Style Selector="Border.AvatarSyn">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="CornerRadius" Value="11" />
+    <Setter Property="Background" Value="{DynamicResource PortalSynSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalSynStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.AvatarSyn TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalSynBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.IconBox">
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Background" Value="{DynamicResource PortalAccentSoftBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.IconBox TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource PortalAccentBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.IconBox.Syn">
+    <Setter Property="Background" Value="{DynamicResource PortalSynSoftBrush}" />
+  </Style>
+
+  <Style Selector="Border.IconBox.Syn TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource PortalSynBrush}" />
+  </Style>
+
+  <Style Selector="Border.IconBox.Neutral">
+    <Setter Property="Background" Value="{DynamicResource PortalHoverBrush}" />
+  </Style>
+
+  <Style Selector="Border.IconBox.Neutral TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource PortalText3Brush}" />
+  </Style>
+
+  <Style Selector="Border.IconBox.Small">
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+
+  <!-- Tags -->
+
+  <Style Selector="Border.Tag">
+    <Setter Property="Height" Value="18" />
+    <Setter Property="Padding" Value="6,0" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Background" Value="{DynamicResource PortalHoverBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.Tag TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="LineHeight" Value="16" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.Tag.Accent">
+    <Setter Property="Background" Value="{DynamicResource PortalAccentSoftBrush}" />
+  </Style>
+
+  <Style Selector="Border.Tag.Accent TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource PortalAccentBrush}" />
+  </Style>
+
+  <Style Selector="Border.Tag.Line">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStroke2Brush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
+  <Style Selector="Border.Tag.Ok">
+    <Setter Property="Background" Value="{DynamicResource PortalOkBgBrush}" />
+  </Style>
+
+  <Style Selector="Border.Tag.Ok TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource PortalOkBrush}" />
+  </Style>
+
+  <Style Selector="Border.Tag.Warn">
+    <Setter Property="Background" Value="{DynamicResource PortalWarnBgBrush}" />
+  </Style>
+
+  <Style Selector="Border.Tag.Warn TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource PortalWarnBrush}" />
+  </Style>
+
+  <Style Selector="Border.Tag.Crit">
+    <Setter Property="Background" Value="{DynamicResource PortalCritBgBrush}" />
+  </Style>
+
+  <Style Selector="Border.Tag.Crit TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource PortalCritBrush}" />
+  </Style>
+
+  <Style Selector="shared|DashedBorder.Tag">
+    <Setter Property="Height" Value="18" />
+    <Setter Property="Padding" Value="5,0" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Background" Value="{DynamicResource PortalSynSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalSynStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="shared|DashedBorder.Tag TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="LineHeight" Value="16" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalSynBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="shared|DashedBorder.Tag.Crit">
+    <Setter Property="Background" Value="{DynamicResource PortalCritBgBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalCritBrush}" />
+  </Style>
+
+  <Style Selector="shared|DashedBorder.Tag.Crit TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource PortalCritBrush}" />
+  </Style>
+
+  <!-- Info rows -->
+
+  <Style Selector="Border.Info">
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="{DynamicResource PortalSunkenBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
+  <Style Selector="Border.Info TextBlock">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+  </Style>
+
+  <Style Selector="Border.Info.Accent">
+    <Setter Property="Background" Value="{DynamicResource PortalAccentSofterBrush}" />
+    <Setter Property="BorderBrush" Value="#380B6E6E" />
+  </Style>
+
+  <Style Selector="Border.Info.Ok">
+    <Setter Property="Background" Value="{DynamicResource PortalOkBgBrush}" />
+    <Setter Property="BorderBrush" Value="#380F7B0F" />
+  </Style>
+
+  <Style Selector="Border.Info.Ok TextBlock">
+    <Setter Property="Foreground" Value="#0B5A0B" />
+  </Style>
+
+  <Style Selector="Border.Info.Warn">
+    <Setter Property="Background" Value="{DynamicResource PortalWarnBgBrush}" />
+    <Setter Property="BorderBrush" Value="#409D5D00" />
+  </Style>
+
+  <Style Selector="Border.Info.Warn TextBlock">
+    <Setter Property="Foreground" Value="#6B4000" />
+  </Style>
+
+  <Style Selector="Border.Info.Crit">
+    <Setter Property="Background" Value="{DynamicResource PortalCritBgBrush}" />
+    <Setter Property="BorderBrush" Value="#40C42B1C" />
+  </Style>
+
+  <Style Selector="Border.Info.Crit TextBlock">
+    <Setter Property="Foreground" Value="#8E1F14" />
+  </Style>
+
+  <Style Selector="shared|DashedBorder.Info">
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="{DynamicResource PortalSunkenBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStroke2Brush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
+  <Style Selector="shared|DashedBorder.Info TextBlock">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+  </Style>
+
+  <Style Selector="shared|DashedBorder.Info.Syn">
+    <Setter Property="Background" Value="{DynamicResource PortalSynSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalSynStrokeBrush}" />
+  </Style>
+
+  <Style Selector="shared|DashedBorder.Info.Syn TextBlock">
+    <Setter Property="Foreground" Value="#5B3570" />
+  </Style>
+
+  <Style Selector="shared|DashedBorder.CardSyn">
+    <Setter Property="Background" Value="{DynamicResource PortalCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalSynStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+
+  <Style Selector="shared|DashedBorder.CardSyn:pointerover">
+    <Setter Property="Background" Value="#FDFAFE" />
+  </Style>
+
+  <Style Selector="shared|DashedBorder.CardSyn:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalSynBrush}" />
+  </Style>
+
+  <Style Selector="shared|DashedBorder.CardVoid">
+    <Setter Property="Background" Value="{DynamicResource PortalSunkenBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStroke2Brush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+
+  <!-- Data grid -->
+
+  <Style Selector="DataGrid">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="RowHeight" Value="30" />
+    <Setter Property="ColumnHeaderHeight" Value="30" />
+    <Setter Property="GridLinesVisibility" Value="Horizontal" />
+    <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource PortalRowSeparatorBrush}" />
+    <Setter Property="VerticalGridLinesBrush" Value="Transparent" />
+    <Setter Property="HeadersVisibility" Value="Column" />
+    <Setter Property="SelectionMode" Value="Single" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="CanUserReorderColumns" Value="False" />
+    <Setter Property="CanUserResizeColumns" Value="False" />
+    <Setter Property="CanUserSortColumns" Value="False" />
+  </Style>
+
+  <Style Selector="DataGridColumnHeader">
+    <Setter Property="Background" Value="{DynamicResource PortalSunkenBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PortalStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="DataGridCell">
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FontSize" Value="12.5" />
+  </Style>
+
+  <Style Selector="DataGridCell:focus /template/ Grid#FocusVisual">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="DataGridRow:selected TextBlock.PatientName">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="DataGridRow">
+    <Setter Property="Background" Value="White" />
+    <Setter Property="MinHeight" Value="30" />
+  </Style>
+
+  <Style Selector="DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
+    <Setter Property="Fill" Value="{DynamicResource PortalRowHoverBrush}" />
+  </Style>
+
+  <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
+    <Setter Property="Fill" Value="{DynamicResource PortalAccentSofterBrush}" />
+  </Style>
+
+  <Style Selector="DataGridRow Border.RowRail">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="DataGridRow:selected Border.RowRail">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+
+  <Style Selector="DataGridRow:selected TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource PortalTextBrush}" />
+  </Style>
+
+  <Style Selector="wnd|FluentWindow.nav-collapsed TextBlock.NavLabel">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="wnd|FluentWindow.nav-collapsed Border.NavAux">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="wnd|FluentWindow.nav-collapsed shared|HatchSurface">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="wnd|FluentWindow.nav-collapsed Button.NavGroupHeader">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="wnd|FluentWindow.nav-collapsed Button.NavItem">
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="1,6,0,6" />
+  </Style>
+  <Style Selector="wnd|FluentWindow.nav-collapsed Button.NavItem Grid">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="wnd|FluentWindow.nav-collapsed StackPanel.NavBottom">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="wnd|FluentWindow.nav-collapsed Grid.NavSection">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="wnd|FluentWindow.nav-collapsed TextBlock.NavSection">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="wnd|FluentWindow.nav-collapsed ItemsControl.NavHide">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="wnd|FluentWindow.nav-collapsed Button.NavHide">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="wnd|FluentWindow.session-locked Border#NavHost">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
+  <!-- FluentWindow caption buttons: keep native behaviour, align to the 40 px bar -->
+
+  <Style Selector="wnd|FluentWindow /template/ Button#PART_MinimizeButton">
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+
+  <Style Selector="wnd|FluentWindow /template/ Button#PART_MaximizeButton">
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+
+  <Style Selector="wnd|FluentWindow /template/ Button#PART_CloseButton">
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+
+</Styles>
