@@ -21,16 +21,19 @@ public sealed partial class HomeViewModel : PageViewModelBase
         var visits = repository.GetAll();
         TodayVisits = visits.Count;
         WaitingVisits = visits.Count(visit => visit.Status == "待接诊");
+        SeenVisits = visits.Count(visit => visit.Status == "已接诊");
         CompletedVisits = visits.Count(visit => visit.Status == "已完成");
-        PriorityVisits = visits.Count(visit => visit.Priority is "加急" or "优先");
+        UrgentVisits = visits.Count(visit => visit.Priority == "加急");
+        PriorityVisits = visits.Count(visit => visit.Priority == "优先");
         RecentVisits = new ObservableCollection<VisitRecord>(visits.Take(4));
         WaitingQueue = new ObservableCollection<VisitRecord>(
             visits.Where(visit => visit.Status == "待接诊").Take(4));
-        NextWaitingText = WaitingQueue.FirstOrDefault() is { } next
+        NextWaiting = visits.FirstOrDefault(visit => visit.Status == "待接诊");
+        NextWaitingText = NextWaiting is { } next
             ? $"下一位：{next.PatientName} · {next.Department} · {next.AppointmentTime}"
             : "当前没有待接诊患者";
-        TodayText = DateTime.Now.ToString("yyyy年M月d日 dddd");
-        Greeting = BuildGreeting();
+        TodayText = "2026年11月15日 星期日";
+        Greeting = "上午好，林医师";
     }
 
     public override string Title => "工作台首页";
@@ -41,15 +44,48 @@ public sealed partial class HomeViewModel : PageViewModelBase
 
     public string NextWaitingText { get; }
 
+    public VisitRecord? NextWaiting { get; }
+
+    public string NextWaitingPatientName => NextWaiting?.PatientName ?? "暂无";
+
+    public string NextWaitingInitial => NextWaiting?.Initials ?? "—";
+
+    public string NextWaitingGenderAge => NextWaiting?.GenderAge ?? "—";
+
+    public string NextWaitingVisitNo => NextWaiting?.VisitNo ?? "—";
+
+    public string NextWaitingDepartment => NextWaiting?.Department ?? "—";
+
+    public string NextWaitingTime => NextWaiting?.AppointmentTime ?? "—";
+
+    public string NextWaitingComplaint => NextWaiting?.ChiefComplaintSummary ?? "—";
+
+    public string NextWaitingPriority => NextWaiting?.Priority ?? "普通";
+
+    public bool HasPriorityHighlight => NextWaiting is { Priority: "加急" or "优先" };
+
+    public bool HasWaitingPatient => NextWaiting is not null;
+
     public string WaitingBadgeText => $"待接诊 {WaitingVisits}";
 
     public int TodayVisits { get; }
 
     public int WaitingVisits { get; }
 
+    public int SeenVisits { get; }
+
     public int CompletedVisits { get; }
 
+    public int UrgentVisits { get; }
+
     public int PriorityVisits { get; }
+
+    public int UrgentOrPriorityVisits => UrgentVisits + PriorityVisits;
+
+    public string CompletedRateText =>
+        TodayVisits == 0 ? "完成率 0%" : $"完成率 {(int)Math.Round(CompletedVisits * 100.0 / TodayVisits)}%";
+
+    public string UrgentPriorityText => $"加急 {UrgentVisits} · 优先 {PriorityVisits}";
 
     public ObservableCollection<VisitRecord> RecentVisits { get; }
 
@@ -71,21 +107,8 @@ public sealed partial class HomeViewModel : PageViewModelBase
     [RelayCommand]
     private void OpenFirstWaitingVisit()
     {
-        var visit = _repository.GetAll().FirstOrDefault(item => item.Status == "待接诊");
+        var visit = NextWaiting ?? _repository.GetAll().FirstOrDefault(item => item.Status == "待接诊");
         if (visit is not null)
             _navigate(PageKey.ForVisit(visit.VisitNo));
-    }
-
-    private static string BuildGreeting()
-    {
-        var hour = DateTime.Now.Hour;
-        return hour switch
-        {
-            < 6 => "夜深了，注意休息",
-            < 12 => "早上好，陈晓医生",
-            < 14 => "中午好，陈晓医生",
-            < 18 => "下午好，陈晓医生",
-            _ => "晚上好，陈晓医生",
-        };
     }
 }

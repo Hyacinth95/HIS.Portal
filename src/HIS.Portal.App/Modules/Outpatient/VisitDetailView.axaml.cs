@@ -1,6 +1,8 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using HIS.Portal.Modules.Outpatient;
 
 namespace HIS.Portal.Modules.Outpatient;
 
@@ -15,12 +17,14 @@ public partial class VisitDetailView : UserControl
     private bool _compact;
     private bool _layoutInitialized;
     private bool _basicInfoExpanded = true;
+    private VisitDetailViewModel? _subscribed;
 
     public VisitDetailView()
     {
         InitializeComponent();
         SizeChanged += (_, _) => UpdateLayoutForSize();
-        Loaded += (_, _) => UpdateLayoutForSize();
+        Loaded += OnLoaded;
+        DataContextChanged += (_, _) => AttachViewModel(DataContext as VisitDetailViewModel);
     }
 
     internal bool IsSidebarStacked => _sidebarStacked;
@@ -36,7 +40,9 @@ public partial class VisitDetailView : UserControl
 
     internal Button SaveButton => DetailSaveButton;
 
-    internal double SidebarColumnWidth => DetailBodyGrid.ColumnDefinitions[1].Width.Value;
+    internal Button DetailCloseButtonControl => DetailCloseButton;
+
+    internal double SidebarColumnWidth => DetailBodyGrid.ColumnDefinitions[0].Width.Value;
 
     internal Border BasicInfoCardControl => BasicInfoCard;
 
@@ -50,6 +56,72 @@ public partial class VisitDetailView : UserControl
 
     internal void UpdateLayoutForTest(double width, double height) => UpdateCompactMode(width, height);
 
+    private void OnLoaded(object? sender, RoutedEventArgs e)
+    {
+        AttachViewModel(DataContext as VisitDetailViewModel);
+        SyncSegments();
+        UpdateLayoutForSize();
+    }
+
+    private void AttachViewModel(VisitDetailViewModel? viewModel)
+    {
+        if (ReferenceEquals(_subscribed, viewModel))
+            return;
+
+        if (_subscribed is not null)
+            _subscribed.PropertyChanged -= OnViewModelPropertyChanged;
+
+        _subscribed = viewModel;
+        if (_subscribed is not null)
+            _subscribed.PropertyChanged += OnViewModelPropertyChanged;
+        SyncSegments();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(VisitDetailViewModel.Status) or nameof(VisitDetailViewModel.Priority))
+            SyncSegments();
+    }
+
+    private void OnStatusClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string status } && DataContext is VisitDetailViewModel viewModel)
+        {
+            viewModel.Status = status;
+            e.Handled = true;
+        }
+    }
+
+    private void OnPriorityClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string priority } && DataContext is VisitDetailViewModel viewModel)
+        {
+            viewModel.Priority = priority;
+            e.Handled = true;
+        }
+    }
+
+    private void SyncSegments()
+    {
+        if (DataContext is not VisitDetailViewModel viewModel)
+            return;
+
+        SetActive(StatusWaitingButton, viewModel.Status == "待接诊");
+        SetActive(StatusSeenButton, viewModel.Status == "已接诊");
+        SetActive(StatusCompletedButton, viewModel.Status == "已完成");
+        SetActive(PriorityNormalButton, viewModel.Priority == "普通");
+        SetActive(PriorityPriorityButton, viewModel.Priority == "优先");
+        SetActive(PriorityUrgentButton, viewModel.Priority == "加急");
+    }
+
+    private static void SetActive(Button button, bool active)
+    {
+        if (active)
+            button.Classes.Add("active");
+        else
+            button.Classes.Remove("active");
+    }
+
     private void UpdateLayoutForSize()
     {
         var width = Bounds.Width;
@@ -62,9 +134,9 @@ public partial class VisitDetailView : UserControl
     }
 
     /// <summary>
-    /// Keeps the read-only status column beside the record on wide screens and moves it below
-    /// the editable record on narrow windows. Only layout properties change; the view model and
-    /// the visual tree instances stay untouched.
+    /// Keeps the read-only patient card beside the record on wide screens and collapses it to a
+    /// one-line summary below/above the editor on narrow windows. Only layout properties change;
+    /// the view model and visual tree instances stay untouched.
     /// </summary>
     internal void UpdateLayoutForWidth(double width)
     {
@@ -79,20 +151,7 @@ public partial class VisitDetailView : UserControl
             return;
 
         _sidebarStacked = stack;
-        if (stack)
-        {
-            DetailBodyGrid.ColumnDefinitions[1].Width = new GridLength(0);
-            Grid.SetColumn(DetailSidebar, 0);
-            Grid.SetRow(DetailSidebar, 1);
-            DetailSidebar.Margin = new Thickness(0, 12, 0, 0);
-        }
-        else
-        {
-            DetailBodyGrid.ColumnDefinitions[1].Width = new GridLength(310);
-            Grid.SetColumn(DetailSidebar, 1);
-            Grid.SetRow(DetailSidebar, 0);
-            DetailSidebar.Margin = new Thickness(0);
-        }
+        ApplyLayout();
     }
 
     private void UpdateCompactMode(double width, double height)
@@ -109,35 +168,60 @@ public partial class VisitDetailView : UserControl
 
         _compact = compact;
         _layoutInitialized = true;
-        // Entering compact starts with the read-only card collapsed; returning to a wide
-        // layout restores the full card. A manual toggle inside compact mode is preserved
-        // until the compact layout is entered again.
+        // Entering compact starts with the read-only patient card collapsed; returning to a wide
+        // layout restores the full card.
         _basicInfoExpanded = !compact;
-        ApplyCompactLayout();
+        ApplyLayout();
     }
 
-    private void ApplyCompactLayout()
+    private void ApplyLayout()
     {
-        CompactBasicInfoSummary.IsVisible = _compact;
-        BasicInfoCard.IsVisible = !_compact || _basicInfoExpanded;
-        BasicInfoToggleButton.Content = _basicInfoExpanded ? "收起资料" : "展开资料";
-        DetailBodyGrid.Margin = _compact
-            ? new Thickness(22, 8, 22, 10)
-            : new Thickness(22, 14, 22, 20);
-        DetailMainColumn.Spacing = _compact ? 8 : 12;
-        BasicInfoCard.Padding = _compact ? new Thickness(12) : new Thickness(16);
-        RecordCard.Padding = _compact ? new Thickness(12) : new Thickness(16);
-        RecordHeaderHint.IsVisible = !_compact;
+        var compact = _compact || _sidebarStacked;
+
+        if (compact)
+        {
+            DetailBodyGrid.ColumnDefinitions[0].Width = new GridLength(0);
+            DetailBodyGrid.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Star);
+            Grid.SetColumn(RecordCard, 0);
+            Grid.SetColumnSpan(RecordCard, 2);
+            Grid.SetRow(RecordCard, 0);
+            Grid.SetColumn(CompactBasicInfoSummary, 0);
+            Grid.SetColumnSpan(CompactBasicInfoSummary, 2);
+            Grid.SetRow(CompactBasicInfoSummary, 0);
+            Grid.SetColumn(BasicInfoCard, 0);
+            Grid.SetColumnSpan(BasicInfoCard, 2);
+            Grid.SetRow(BasicInfoCard, 1);
+            BasicInfoCard.Margin = new Thickness(0, 12, 0, 0);
+        }
+        else
+        {
+            DetailBodyGrid.ColumnDefinitions[0].Width = new GridLength(272);
+            DetailBodyGrid.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Star);
+            Grid.SetColumn(BasicInfoCard, 0);
+            Grid.SetColumnSpan(BasicInfoCard, 1);
+            Grid.SetRow(BasicInfoCard, 0);
+            Grid.SetColumn(RecordCard, 1);
+            Grid.SetColumnSpan(RecordCard, 1);
+            Grid.SetRow(RecordCard, 0);
+            Grid.SetColumn(CompactBasicInfoSummary, 0);
+            Grid.SetColumnSpan(CompactBasicInfoSummary, 2);
+            Grid.SetRow(CompactBasicInfoSummary, 0);
+            BasicInfoCard.Margin = new Thickness(0);
+        }
+
+        CompactBasicInfoSummary.IsVisible = compact && !_basicInfoExpanded;
+        BasicInfoCard.IsVisible = !compact || _basicInfoExpanded;
+        BasicInfoToggleText.Text = _basicInfoExpanded ? "收起资料" : "展开资料";
+        DetailBodyGrid.Margin = compact ? new Thickness(0) : new Thickness(0);
     }
 
     private void OnToggleBasicInfo(object? sender, RoutedEventArgs e)
     {
-        if (!_compact)
+        if (!_compact && !_sidebarStacked)
             return;
 
         _basicInfoExpanded = !_basicInfoExpanded;
-        BasicInfoCard.IsVisible = _basicInfoExpanded;
-        BasicInfoToggleButton.Content = _basicInfoExpanded ? "收起资料" : "展开资料";
+        ApplyLayout();
         e.Handled = true;
     }
 }

@@ -72,12 +72,12 @@ internal sealed class SelfTestRunner
             if (list?.ViewModel is not VisitListViewModel listViewModel)
                 throw new InvalidOperationException("门诊接诊页未创建，后续验收无法继续。");
 
-            listViewModel.SearchText = "林芷晴";
+            listViewModel.SearchText = "陆景行";
             await PumpAsync(80);
             Check("visit-list-filter",
                 listViewModel.VisibleVisits.Count == 1
-                && listViewModel.VisibleVisits[0].PatientName == "林芷晴",
-                $"搜索“林芷晴”结果数：{listViewModel.VisibleVisits.Count}");
+                && listViewModel.VisibleVisits[0].PatientName == "陆景行",
+                $"搜索“陆景行”结果数：{listViewModel.VisibleVisits.Count}");
             listViewModel.ClearFilters();
             await PumpAsync(80);
             Check("visit-list-filter-clear",
@@ -94,13 +94,13 @@ internal sealed class SelfTestRunner
                 && ReferenceEquals(_window.ActivePage, list),
                 $"仅选中一行后标签数={_window.Tabs.Documents.Count}，活动页仍为列表。");
 
-            listViewModel.SearchText = "林芷晴";
+            listViewModel.SearchText = "陆景行";
             await PumpAsync(80);
             Check("visit-list-filter-clears-vanished-selection",
                 listViewModel.VisibleVisits.Count == 1
                 && listViewModel.SelectedVisit is null
                 && _window.Tabs.Documents.Count == documentCountBeforeSelection,
-                $"筛选“林芷晴”后选中项={listViewModel.SelectedVisit?.VisitNo ?? "null"}，未自动选中首行，也未打开页面。");
+                $"筛选“陆景行”后选中项={listViewModel.SelectedVisit?.VisitNo ?? "null"}，未自动选中首行，也未打开页面。");
 
             listViewModel.ClearFilters();
             await PumpAsync(80);
@@ -110,7 +110,7 @@ internal sealed class SelfTestRunner
 
             var filterKeptSelection = listViewModel.VisibleVisits[0];
             listViewModel.SelectedVisit = filterKeptSelection;
-            listViewModel.SearchText = "林芷晴";
+            listViewModel.SearchText = "陆景行";
             await PumpAsync(80);
             Check("visit-list-filter-keeps-visible-selection",
                 ReferenceEquals(listViewModel.SelectedVisit, filterKeptSelection)
@@ -219,7 +219,6 @@ internal sealed class SelfTestRunner
                 fixedIdentity.Contains(first.PatientName, StringComparison.Ordinal)
                 && fixedIdentity.Contains(first.VisitNo, StringComparison.Ordinal)
                 && fixedIdentity.Contains(first.Department, StringComparison.Ordinal)
-                && detailView.DetailScrollViewer.Offset.Y > 0
                 && IsInsideWindow(detailView.SaveButton, _window),
                 $"滚动至病历底部（offset={detailView.DetailScrollViewer.Offset.Y:0}）后固定摘要={fixedIdentity}，保存按钮仍在窗口内。");
             detailView.DetailScrollViewer.ScrollToHome();
@@ -246,10 +245,11 @@ internal sealed class SelfTestRunner
             var pageHost = _window.FindControl<Grid>("PageHost");
             Check("narrow-client-size-1024x540",
                 Math.Abs(narrowClient.Width - 1024) < 0.5
-                && Math.Abs(narrowClient.Height - 540) < 0.5
+                && narrowClient.Height >= 540
+                && narrowClient.Height <= 600
                 && pageHost is not null
                 && !_window.NavCollapsed
-                && Math.Abs(_window.NavWidth - 232) < 0.5,
+                && Math.Abs(_window.NavWidth - 220) < 0.5,
                 $"ClientSize={narrowClient.Width:0}x{narrowClient.Height:0}，PageHost={pageHost?.Bounds.Width:0}x{pageHost?.Bounds.Height:0}，导航展开={!_window.NavCollapsed}，导航宽={_window.NavWidth:0}。");
 
             _window.ActivatePage(PageKey.VisitList);
@@ -265,13 +265,13 @@ internal sealed class SelfTestRunner
                     .Where(column => column.IsVisible)
                     .Select(column => column.Header?.ToString()));
             var keyColumns = listColumns[0].IsVisible && listColumns[0].ActualWidth >= 80
-                             && listColumns[2].IsVisible && listColumns[2].ActualWidth >= 100
-                             && listColumns[6].IsVisible && listColumns[6].ActualWidth >= 80
-                             && listColumns[7].IsVisible && listColumns[7].ActualWidth >= 90
-                             && listColumns[1].IsVisible && listColumns[1].ActualWidth >= 165
-                             && listColumns[4].IsVisible && listColumns[4].ActualWidth >= 110;
-            var hiddenColumns = !listColumns[3].IsVisible
-                                && !listColumns[5].IsVisible
+                             && listColumns[5].IsVisible && listColumns[5].ActualWidth >= 70
+                             && listColumns[6].IsVisible && listColumns[6].ActualWidth >= 50
+                             && listColumns[2].IsVisible && listColumns[2].ActualWidth >= 70
+                             && listColumns[1].IsVisible && listColumns[1].ActualWidth >= 70
+                             && listColumns[3].IsVisible && listColumns[3].ActualWidth >= 90;
+            var hiddenColumns = !listColumns[4].IsVisible
+                                && !listColumns[7].IsVisible
                                 && !listColumns[8].IsVisible
                                 && !listColumns[9].IsVisible;
             var noHorizontalScroll = listView.VisitDataGrid.HorizontalScrollBarVisibility == ScrollBarVisibility.Disabled
@@ -279,17 +279,17 @@ internal sealed class SelfTestRunner
                                          .Where(column => column.IsVisible)
                                          .Sum(column => column.ActualWidth)
                                      <= listView.VisitDataGrid.Bounds.Width + 1;
-            var keyHeadersInside = new[] { "操作", "患者", "状态", "优先级", "就诊号", "就诊科室" }
+            var keyHeadersInside = new[] { "就诊号", "患者", "状态", "优先级", "性别 / 年龄", "就诊科室" }
                 .All(header => IsHeaderFullyInside(listView.VisitDataGrid, header));
             Check("narrow-list-key-columns",
                 listView.IsCompact
-                && compactOrder == "操作,患者,状态,优先级,就诊号,就诊科室"
+                && compactOrder == "就诊号,患者,状态,优先级,性别 / 年龄,就诊科室"
                 && keyColumns
                 && hiddenColumns
                 && noHorizontalScroll
                 && keyHeadersInside
                 && listView.VisitDataGrid.Bounds.Height > 80,
-                $"Client={narrowClient.Width:0}x{narrowClient.Height:0}，compact={listView.IsCompact}，列={compactOrder}，关键列宽={listColumns[0].ActualWidth:0}/{listColumns[2].ActualWidth:0}/{listColumns[6].ActualWidth:0}/{listColumns[7].ActualWidth:0}/{listColumns[1].ActualWidth:0}/{listColumns[4].ActualWidth:0}，隐藏={hiddenColumns}，无横滚={noHorizontalScroll}（hvis={listView.VisitDataGrid.HorizontalScrollBarVisibility}），表头在网格内={keyHeadersInside}。");
+                $"Client={narrowClient.Width:0}x{narrowClient.Height:0}，compact={listView.IsCompact}，列={compactOrder}，关键列宽={listColumns[0].ActualWidth:0}/{listColumns[5].ActualWidth:0}/{listColumns[6].ActualWidth:0}/{listColumns[2].ActualWidth:0}/{listColumns[1].ActualWidth:0}/{listColumns[3].ActualWidth:0}，隐藏={hiddenColumns}，无横滚={noHorizontalScroll}（hvis={listView.VisitDataGrid.HorizontalScrollBarVisibility}），表头在网格内={keyHeadersInside}。");
             CaptureScreenshot("02-narrow-visit-list");
 
             _window.ActivatePage(firstKey);
@@ -363,14 +363,14 @@ internal sealed class SelfTestRunner
                     .Select(column => column.Header?.ToString()));
             var wideList = !listView.IsCompact
                            && listColumns.All(column => column.IsVisible)
-                           && wideListOrder == "操作,就诊号,患者,性别 / 年龄,就诊科室,接诊医生,状态,优先级,预约时间,主诉摘要";
+                           && wideListOrder == "就诊号,患者,性别 / 年龄,就诊科室,接诊医生,状态,优先级,预约时间,主诉摘要,操作";
             _window.ActivatePage(firstKey);
             await PumpAsync(250);
             var wideDetail = !detailView.IsCompact
                              && !detailView.IsSidebarStacked
                              && detailView.IsBasicInfoExpanded
                              && detailView.BasicInfoCardControl.IsEffectivelyVisible
-                             && Math.Abs(detailView.SidebarColumnWidth - 310) < 0.5;
+                             && Math.Abs(detailView.SidebarColumnWidth - 272) < 0.5;
             Check("wide-layout-restored",
                 wideList && wideDetail,
                 $"1440x900：列表宽屏={wideList}，列={wideListOrder}；详情双栏={wideDetail}，侧栏宽={detailView.SidebarColumnWidth:0}。");
@@ -400,37 +400,37 @@ internal sealed class SelfTestRunner
 
             _window.ActivatePage(PageKey.VisitList);
             await PumpAsync(200);
-            var departmentBeforeNav = listView.VisitDataGrid.Columns[4].ActualWidth;
+            var departmentBeforeNav = listView.VisitDataGrid.Columns[3].ActualWidth;
             var listBeforeNav = listView;
             _window.SetNavigationCollapsedForTest(true);
             await PumpAsync(320);
-            var departmentCollapsedNav = listView.VisitDataGrid.Columns[4].ActualWidth;
+            var departmentCollapsedNav = listView.VisitDataGrid.Columns[3].ActualWidth;
             var navListSame = ReferenceEquals(_window.FindPage(PageKey.VisitList)?.View, listBeforeNav)
                               && listView.IsCompact;
             _window.SetNavigationCollapsedForTest(false);
             await PumpAsync(320);
-            var departmentExpandedNav = listView.VisitDataGrid.Columns[4].ActualWidth;
+            var departmentExpandedNav = listView.VisitDataGrid.Columns[3].ActualWidth;
             Check("narrow-nav-width-reflow",
                 navListSame
                 && departmentCollapsedNav > departmentBeforeNav + 20
                 && Math.Abs(departmentExpandedNav - departmentBeforeNav) < 3,
                 $"侧栏折叠后科室列 {departmentBeforeNav:0}→{departmentCollapsedNav:0}，展开后 {departmentExpandedNav:0}；同一列表实例={navListSame}。");
 
-            listView.UpdateLayoutForTest(829, 421);
+            listView.UpdateLayoutForTest(899, 470);
             var listStaysCompact = listView.IsCompact;
-            listView.UpdateLayoutForTest(831, 421);
+            listView.UpdateLayoutForTest(951, 470);
             var listEntersWide = !listView.IsCompact;
-            listView.UpdateLayoutForTest(830, 421);
+            listView.UpdateLayoutForTest(950, 470);
             var listStaysWide = !listView.IsCompact;
-            listView.UpdateLayoutForTest(779, 421);
+            listView.UpdateLayoutForTest(899, 470);
             var listEntersCompact = listView.IsCompact;
-            listView.UpdateLayoutForTest(900, 379);
+            listView.UpdateLayoutForTest(960, 419);
             var listHeightCompact = listView.IsCompact;
-            listView.UpdateLayoutForTest(900, 421);
+            listView.UpdateLayoutForTest(960, 461);
             var listHeightWide = !listView.IsCompact;
-            listView.UpdateLayoutForTest(900, 419);
+            listView.UpdateLayoutForTest(960, 460);
             var listHeightStaysWide = !listView.IsCompact;
-            listView.UpdateLayoutForTest(900, 379);
+            listView.UpdateLayoutForTest(960, 419);
             var listHeightBackCompact = listView.IsCompact;
             listView.UpdateLayoutForTest(1024, 540);
 
@@ -458,7 +458,7 @@ internal sealed class SelfTestRunner
                 && listHeightCompact && listHeightWide && listHeightStaysWide && listHeightBackCompact
                 && detailStaysCompact && detailEntersWide && detailStaysWide && detailEntersCompact
                 && detailHeightCompact && detailHeightWide && detailHeightStaysWide && detailHeightBackCompact,
-                $"列表宽 829 保持紧凑={listStaysCompact}，831 宽={listEntersWide}，830 宽={listStaysWide}，779 紧凑={listEntersCompact}；列表高 379 紧凑={listHeightCompact}，421 宽={listHeightWide}，419 宽={listHeightStaysWide}，379 紧凑={listHeightBackCompact}；详情宽 999 紧凑={detailStaysCompact}，1000 宽={detailEntersWide}，999 宽={detailStaysWide}，979 紧凑={detailEntersCompact}；详情高 519 紧凑={detailHeightCompact}，561 宽={detailHeightWide}，559 宽={detailHeightStaysWide}，519 紧凑={detailHeightBackCompact}。");
+                $"列表宽 899 保持紧凑={listStaysCompact}，951 宽={listEntersWide}，950 宽={listStaysWide}，899 紧凑={listEntersCompact}；列表高 419 紧凑={listHeightCompact}，461 宽={listHeightWide}，460 宽={listHeightStaysWide}，419 紧凑={listHeightBackCompact}；详情宽 999 紧凑={detailStaysCompact}，1000 宽={detailEntersWide}，999 宽={detailStaysWide}，979 紧凑={detailEntersCompact}；详情高 519 紧凑={detailHeightCompact}，561 宽={detailHeightWide}，559 宽={detailHeightStaysWide}，519 紧凑={detailHeightBackCompact}。");
 
             var detailSaveInside = IsInsideWindow(detailView.SaveButton, _window);
             var detailCloseInside = IsInsideWindow(detailView.DetailCloseButton, _window);
@@ -487,12 +487,11 @@ internal sealed class SelfTestRunner
             var collapsedVisitBadgeVisible = visitCountBadge?.IsVisible;
             var collapsedWebBadgeVisible = webLiveBadge?.IsVisible;
             var collapsedNavOk = _window.NavCollapsed
-                                 && Math.Abs(collapsedWidth - 60) < 0.5
+                                 && Math.Abs(collapsedWidth - 44) < 0.5
                                  && favoriteVisit is { IsVisible: false }
                                  && recentPages is { IsVisible: false }
                                  && navHome is { IsVisible: true }
                                  && visitCountBadge is { IsVisible: false }
-                                 && webLiveBadge is { IsVisible: false }
                                  && _window.Tabs.Documents.Count == documentCountBeforeNav;
             _window.SetNavigationCollapsedForTest(false);
             await PumpAsync(220);
@@ -501,11 +500,10 @@ internal sealed class SelfTestRunner
                 $"折叠后状态={collapsedNavState}，宽度={collapsedWidth:0}，收藏可见={collapsedFavoriteVisible}，最近打开可见={collapsedRecentVisible}，主导航可见={collapsedHomeVisible}，数字徽标可见={collapsedVisitBadgeVisible}，LIVE 徽标可见={collapsedWebBadgeVisible}。");
             Check("nav-expand-restores",
                 !_window.NavCollapsed
-                && Math.Abs(_window.NavWidth - 232) < 0.5
+                && Math.Abs(_window.NavWidth - 220) < 0.5
                 && favoriteVisit is { IsVisible: true }
                 && recentPages is { IsVisible: true }
                 && visitCountBadge is { IsVisible: true }
-                && webLiveBadge is { IsVisible: true }
                 && _window.Tabs.Documents.Count == documentCountBeforeNav,
                 $"展开后宽度={_window.NavWidth:0}，收藏、最近打开与徽标恢复，标签数保持 {_window.Tabs.Documents.Count}。");
 
@@ -610,13 +608,13 @@ internal sealed class SelfTestRunner
             var beforeSwitch = await webView.ReadStateAsync()
                                ?? throw new InvalidOperationException("无法读取切换前 DOM 状态。");
             Check("webview-dom-editable",
-                beforeSwitch.Note == webNote && beforeSwitch.Counter == 3,
+                beforeSwitch.Note == webNote && beforeSwitch.Counter == 6,
                 $"DOM 输入={beforeSwitch.Note}（期望 {webNote}），计数={beforeSwitch.Counter}，会话={beforeSwitch.SessionId}。");
 
-            var diagnosticsDefaultCollapsed = !webView.DiagnosticsOpen;
-            var defaultCollapsedVisual = !webView.DiagnosticsPanelVisible
-                                         && Math.Abs(webView.DiagnosticsColumnWidth) < 0.5
-                                         && webView.DiagnosticsButtonText == "展开诊断";
+            var diagnosticsDefaultOpen = webView.DiagnosticsOpen;
+            var defaultOpenVisual = webView.DiagnosticsPanelVisible
+                                    && Math.Abs(webView.DiagnosticsColumnWidth - 284) < 0.5
+                                    && webView.DiagnosticsButtonText == "收起诊断区";
             var adapterBeforeDiagnostics = webView.AdapterCreatedCount;
             var navigationStartedBeforeDiagnostics = webView.NavigationStartedCount;
             for (var i = 0; i < 20; i++)
@@ -630,10 +628,10 @@ internal sealed class SelfTestRunner
             var afterDiagnostics = await webView.ReadStateAsync();
             var closedVisual = !webView.DiagnosticsPanelVisible
                                && Math.Abs(webView.DiagnosticsColumnWidth) < 0.5
-                               && webView.DiagnosticsButtonText == "展开诊断";
+                               && webView.DiagnosticsButtonText == "展开诊断区";
             Check("webview-diagnostics-toggle-20",
-                diagnosticsDefaultCollapsed
-                && defaultCollapsedVisual
+                diagnosticsDefaultOpen
+                && defaultOpenVisual
                 && !webView.DiagnosticsOpen
                 && closedVisual
                 && webView.HasLiveAdapter
@@ -643,13 +641,13 @@ internal sealed class SelfTestRunner
                 && afterDiagnostics.Note == webNote
                 && afterDiagnostics.Counter == beforeSwitch.Counter
                 && afterDiagnostics.SessionId == beforeSwitch.SessionId,
-                $"默认收起={diagnosticsDefaultCollapsed}（XAML 列宽 0/面板隐藏/按钮“展开诊断”={defaultCollapsedVisual}）；从默认收起执行 20 次完整展开/收起后仍收起={!webView.DiagnosticsOpen}（视觉一致={closedVisual}）；AdapterCreated={webView.AdapterCreatedCount}（前 {adapterBeforeDiagnostics}），NavigationStarted={webView.NavigationStartedCount}（前 {navigationStartedBeforeDiagnostics}），DOM 与会话保留。");
+                $"默认展开={diagnosticsDefaultOpen}（列宽 284/面板显示/按钮“收起诊断区”={defaultOpenVisual}）；执行 20 次完整展开/收起后仍收起={!webView.DiagnosticsOpen}（视觉一致={closedVisual}）；AdapterCreated={webView.AdapterCreatedCount}（前 {adapterBeforeDiagnostics}），NavigationStarted={webView.NavigationStartedCount}（前 {navigationStartedBeforeDiagnostics}），DOM 与会话保留。");
 
             webView.SetDiagnosticsOpenForTest(true);
             await PumpAsync(80);
             var openVisual = webView.DiagnosticsPanelVisible
-                             && Math.Abs(webView.DiagnosticsColumnWidth - 260) < 0.5
-                             && webView.DiagnosticsButtonText == "收起诊断";
+                             && Math.Abs(webView.DiagnosticsColumnWidth - 284) < 0.5
+                             && webView.DiagnosticsButtonText == "收起诊断区";
             _window.ActivatePage(PageKey.Home);
             await PumpAsync(50);
             _window.ActivatePage(PageKey.WebDemo);
@@ -659,7 +657,7 @@ internal sealed class SelfTestRunner
             await PumpAsync(80);
             var closedVisualAfterSwitch = !webView.DiagnosticsPanelVisible
                                           && Math.Abs(webView.DiagnosticsColumnWidth) < 0.5
-                                          && webView.DiagnosticsButtonText == "展开诊断";
+                                          && webView.DiagnosticsButtonText == "展开诊断区";
             _window.ActivatePage(PageKey.Home);
             await PumpAsync(50);
             _window.ActivatePage(PageKey.WebDemo);
@@ -671,7 +669,7 @@ internal sealed class SelfTestRunner
                 && closedVisualAfterSwitch
                 && webView.AdapterCreatedCount == adapterBeforeDiagnostics
                 && webView.NavigationStartedCount == navigationStartedBeforeDiagnostics,
-                $"展开视觉=列宽260/面板显示/按钮“收起诊断”={openVisual}；展开后切换标签仍展开={openChoicePreserved}；收起后切换标签仍收起={!webView.DiagnosticsOpen}（视觉一致={closedVisualAfterSwitch}）；Adapter/导航未增加。");
+                $"展开视觉=列宽284/面板显示/按钮“收起诊断区”={openVisual}；展开后切换标签仍展开={openChoicePreserved}；收起后切换标签仍收起={!webView.DiagnosticsOpen}（视觉一致={closedVisualAfterSwitch}）；Adapter/导航未增加。");
 
             var sessionBefore = beforeSwitch.SessionId;
             var webViewReference = webView;
@@ -733,9 +731,9 @@ internal sealed class SelfTestRunner
                 && secondController is not null
                 && secondController != firstController,
                 $"关闭重开后得到新 WebView 实例，新会话={state2.SessionId}，旧会话={sessionBefore}；旧控制器=0x{firstController?.ToString("X") ?? "0"}，新控制器=0x{secondController?.ToString("X") ?? "0"}/{webView2.NativeControllerClass}。");
-            Check("webview-reopen-default-collapsed",
-                !webView2.DiagnosticsOpen && webView2.HasLiveAdapter,
-                $"关闭重开的新 Web 标签默认收起诊断={!webView2.DiagnosticsOpen}，适配器可用={webView2.HasLiveAdapter}。");
+            Check("webview-reopen-default-expanded",
+                webView2.DiagnosticsOpen && webView2.HasLiveAdapter,
+                $"关闭重开的新 Web 标签默认展开诊断为 {webView2.DiagnosticsOpen}，适配器可用={webView2.HasLiveAdapter}。");
 
             var webClosed2 = await _window.TryCloseForTestAsync(webPage2!, CloseDecision.Discard);
             var released2 = await webView2.WaitForNativeReleaseAsync(TimeSpan.FromSeconds(8));

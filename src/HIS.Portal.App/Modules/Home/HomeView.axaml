@@ -3,454 +3,383 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:contracts="using:HIS.Portal.Contracts"
+    xmlns:shared="using:HIS.Portal.Shared"
     xmlns:vm="using:HIS.Portal.Modules.Home"
     x:DataType="vm:HomeViewModel"
     Background="Transparent">
 
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-    <StackPanel Margin="24,18,24,24" Spacing="14">
+  <Grid RowDefinitions="*,Auto" Margin="20,14,20,14">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <StackPanel>
 
-      <!--  Compact task banner: keeps the primary next-patient action above the fold.  -->
-      <Border Padding="20,14" ClipToBounds="True" CornerRadius="10">
-        <Border.Background>
-          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-            <GradientStop Offset="0" Color="#0F6CBD" />
-            <GradientStop Offset="0.58" Color="#176FB8" />
-            <GradientStop Offset="1" Color="#0B4E86" />
-          </LinearGradientBrush>
-        </Border.Background>
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="18">
-          <StackPanel VerticalAlignment="Center" Spacing="6">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Border Padding="8,3" Background="#26000000" CornerRadius="10">
-                <TextBlock FontSize="11" Foreground="White" Text="M1 演示环境 · 合成数据" />
-              </Border>
-              <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="#EAF4FD" Text="{Binding TodayText}" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="12">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+          <TextBlock Classes="H1Large" Text="{Binding Greeting}" />
+          <TextBlock
+              Grid.Column="1"
+              Margin="10,0,0,0"
+              VerticalAlignment="Center"
+              FontSize="12"
+              Foreground="{DynamicResource PortalText2Brush}"
+              Text="{Binding TodayText}" />
+          <shared:DashedBorder
+              Grid.Column="3"
+              Padding="6,0"
+              Height="18"
+              Background="{DynamicResource PortalSynSoftBrush}"
+              BorderBrush="{DynamicResource PortalSynStrokeBrush}"
+              CornerRadius="3">
+            <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="演示数据 · 仅存于本机内存" />
+          </shared:DashedBorder>
+        </Grid>
+
+        <!--  Next waiting patient: the only primary action on the page.  -->
+        <Border
+            Margin="0,10,0,0"
+            Padding="12,12,16,12"
+            Background="{DynamicResource PortalAccentSofterBrush}"
+            BorderBrush="{DynamicResource PortalStrokeBrush}"
+            BorderThickness="1"
+            CornerRadius="6">
+          <Grid ColumnDefinitions="3,Auto,*,Auto">
+            <Border
+                Width="3"
+                Margin="0,2"
+                Background="{DynamicResource PortalAccentBrush}"
+                CornerRadius="2" />
+            <Border
+                Grid.Column="1"
+                Width="40"
+                Height="40"
+                Margin="14,0,0,0"
+                VerticalAlignment="Center"
+                Background="{DynamicResource PortalAccentSoftBrush}"
+                CornerRadius="20">
               <TextBlock
-                  FontSize="22"
-                  FontWeight="SemiBold"
-                  Foreground="White"
-                  Text="{Binding Greeting}" />
-              <TextBlock
-                  MaxWidth="330"
+                  HorizontalAlignment="Center"
                   VerticalAlignment="Center"
-                  FontSize="11"
-                  Foreground="#EAF4FD"
-                  Text="{Binding NextWaitingText}"
-                  TextTrimming="CharacterEllipsis" />
+                  FontSize="17"
+                  FontWeight="SemiBold"
+                  Foreground="{DynamicResource PortalAccentBrush}"
+                  Text="{Binding NextWaitingInitial}" />
+            </Border>
+            <StackPanel Grid.Column="2" Margin="12,0,16,0" Spacing="2">
+              <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource PortalAccentBrush}" Text="下一位待接诊" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock FontSize="17" LineHeight="24" FontWeight="SemiBold" Text="{Binding NextWaitingPatientName}" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Foreground="{DynamicResource PortalText2Brush}"
+                    Text="{Binding NextWaitingGenderAge}" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Classes="Mono"
+                    FontSize="12"
+                    Foreground="{DynamicResource PortalText2Brush}"
+                    Text="{Binding NextWaitingVisitNo}" />
+                <Border Classes="Tag Warn" IsVisible="{Binding HasPriorityHighlight}">
+                  <TextBlock Text="{Binding NextWaitingPriority}" />
+                </Border>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="2">
+                <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="{Binding NextWaitingDepartment}" />
+                <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="· 预约 " />
+                <TextBlock Classes="Mono" FontSize="12" Text="{Binding NextWaitingTime}" />
+                <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text=" · 主诉：" />
+                <TextBlock
+                    FontSize="12"
+                    Foreground="{DynamicResource PortalText2Brush}"
+                    Text="{Binding NextWaitingComplaint}"
+                    TextTrimming="CharacterEllipsis" />
+              </StackPanel>
             </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
               <Button
                   x:Name="NextWaitingButton"
-                  MinHeight="32"
-                  Padding="14,5"
+                  Classes="PrimaryButton"
                   AutomationProperties.AutomationId="NextWaitingButton"
                   AutomationProperties.Name="打开下一位待接诊患者"
-                  Background="White"
-                  BorderThickness="0"
                   Command="{Binding OpenFirstWaitingVisitCommand}"
-                  CornerRadius="6"
-                  Foreground="#0B5595"
-                  FontWeight="SemiBold">
+                  IsEnabled="{Binding HasWaitingPatient}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <PathIcon
-                      Width="14"
-                      Height="14"
-                      Data="{StaticResource IconArrowRight}"
-                      Foreground="#0B5595" />
-                  <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="#0B5595" Text="打开下一位待接诊患者" />
+                  <TextBlock Classes="Icon12" Foreground="White" Text="{DynamicResource GlyphPerson}" />
+                  <TextBlock Foreground="White" Text="打开下一位待接诊患者" />
                 </StackPanel>
               </Button>
-              <Button
-                  MinHeight="32"
-                  Padding="14,5"
-                  Background="#22000000"
-                  BorderBrush="#66FFFFFF"
-                  BorderThickness="1"
-                  Command="{Binding OpenWebDemoCommand}"
-                  CornerRadius="6"
-                  Foreground="White">
+              <Button Command="{Binding OpenWebDemoCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <PathIcon
-                      Width="14"
-                      Height="14"
-                      Data="{StaticResource IconWeb}"
-                      Foreground="White" />
-                  <TextBlock FontSize="12" Foreground="White" Text="检查申请 Web 演示" />
+                  <TextBlock Classes="Icon12" Text="{DynamicResource GlyphGlobe}" />
+                  <TextBlock Text="检查申请 Web 演示" />
                 </StackPanel>
               </Button>
             </StackPanel>
-          </StackPanel>
+          </Grid>
+        </Border>
 
-          <StackPanel
-              Grid.Column="1"
-              VerticalAlignment="Center"
-              Orientation="Horizontal"
-              Spacing="20">
-            <StackPanel Spacing="1">
-              <TextBlock FontSize="11" Foreground="#EAF4FD" Text="今日预约" />
-              <TextBlock FontSize="22" FontWeight="SemiBold" Foreground="White" Text="{Binding TodayVisits}" />
-            </StackPanel>
-            <StackPanel Spacing="1">
-              <TextBlock FontSize="11" Foreground="#EAF4FD" Text="待接诊" />
-              <TextBlock FontSize="22" FontWeight="SemiBold" Foreground="#FFFFFF" Text="{Binding WaitingVisits}" />
-            </StackPanel>
-            <StackPanel Spacing="1">
-              <TextBlock FontSize="11" Foreground="#EAF4FD" Text="加急 / 优先" />
-              <TextBlock FontSize="22" FontWeight="SemiBold" Foreground="White" Text="{Binding PriorityVisits}" />
-            </StackPanel>
+        <!--  Metrics derived from the 30 shared synthetic records; fixed copy is marked.  -->
+        <Border Margin="0,10,0,0" Padding="10,10,16,12" Classes="Card">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,*,*,*,*">
+              <StackPanel Grid.Column="0">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="今日预约" />
+                  <shared:DashedBorder
+                      Padding="5,0"
+                      Height="18"
+                      Background="{DynamicResource PortalSynSoftBrush}"
+                      BorderBrush="{DynamicResource PortalSynStrokeBrush}"
+                      CornerRadius="3">
+                    <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="固定文案" />
+                  </shared:DashedBorder>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="Mono" FontSize="24" LineHeight="32" Text="{Binding TodayVisits}" />
+                  <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource PortalText3Brush}" Text="较昨日 +3" />
+                </StackPanel>
+              </StackPanel>
+
+              <StackPanel Grid.Column="1">
+                <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="待接诊" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="Mono" FontSize="24" LineHeight="32" Text="{Binding WaitingVisits}" />
+                  <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource PortalText3Brush}" Text="由本地记录实时计算" />
+                </StackPanel>
+              </StackPanel>
+
+              <StackPanel Grid.Column="2">
+                <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="已完成" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="Mono" FontSize="24" LineHeight="32" Text="{Binding CompletedVisits}" />
+                  <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource PortalText3Brush}" Text="{Binding CompletedRateText}" />
+                </StackPanel>
+              </StackPanel>
+
+              <StackPanel Grid.Column="3">
+                <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="加急 / 优先" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="Mono" FontSize="24" LineHeight="32" Text="{Binding UrgentOrPriorityVisits}" />
+                  <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource PortalText3Brush}" Text="{Binding UrgentPriorityText}" />
+                </StackPanel>
+              </StackPanel>
+
+              <StackPanel Grid.Column="4">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="WebView 任务" />
+                  <shared:DashedBorder
+                      Padding="5,0"
+                      Height="18"
+                      Background="{DynamicResource PortalSynSoftBrush}"
+                      BorderBrush="{DynamicResource PortalSynStrokeBrush}"
+                      CornerRadius="3">
+                    <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="固定文案" />
+                  </shared:DashedBorder>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="Mono" FontSize="24" LineHeight="32" Text="2" />
+                  <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource PortalText3Brush}" Text="演示任务数" />
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+
+            <Grid Margin="0,8,0,0" ColumnDefinitions="Auto,*,Auto">
+              <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="今日接诊进度" />
+              <Grid Grid.Column="1" Margin="10,0" ColumnDefinitions="8*,3*,19*" Height="8">
+                <Border Grid.Column="0" Background="{DynamicResource PortalOkBrush}" CornerRadius="2" />
+                <Border Grid.Column="1" Margin="2,0" Background="{DynamicResource PortalAccentBrush}" CornerRadius="2" />
+                <Border Grid.Column="2" Background="#1F102826" CornerRadius="2" />
+              </Grid>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="{DynamicResource PortalOkBrush}" />
+                  <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="已完成" />
+                  <TextBlock Classes="Mono" FontSize="11" Text="{Binding CompletedVisits}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="{DynamicResource PortalAccentBrush}" />
+                  <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="已接诊" />
+                  <TextBlock Classes="Mono" FontSize="11" Text="{Binding SeenVisits}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <Ellipse
+                      Width="7"
+                      Height="7"
+                      VerticalAlignment="Center"
+                      Fill="Transparent"
+                      Stroke="{DynamicResource PortalText3Brush}"
+                      StrokeThickness="1.5" />
+                  <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="待接诊" />
+                  <TextBlock Classes="Mono" FontSize="11" Text="{Binding WaitingVisits}" />
+                </StackPanel>
+              </StackPanel>
+            </Grid>
           </StackPanel>
+        </Border>
+
+        <Grid Margin="0,10,0,0" ColumnDefinitions="*,*">
+          <Border Grid.Column="0" Margin="0,0,5,0" Padding="8,8,6,4" Classes="Card">
+            <StackPanel>
+              <Grid Margin="0,0,4,0" ColumnDefinitions="Auto,*,Auto">
+                <Border Classes="Rail" Height="12" />
+                <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="最近接诊" />
+                <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="前 4 条记录 · 点击打开详情" />
+              </Grid>
+              <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding RecentVisits}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="contracts:VisitRecord">
+                    <Button
+                        Height="39"
+                        Padding="8,0"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Click="OnRecentVisitClick"
+                        Tag="{Binding}">
+                      <Grid ColumnDefinitions="Auto,56,122,*,Auto,Auto">
+                        <Border Classes="Avatar">
+                          <TextBlock Text="{Binding Initials}" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding PatientName}" />
+                        <TextBlock Grid.Column="2" Margin="6,0,0,0" VerticalAlignment="Center" Classes="Mono" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="{Binding VisitNo}" />
+                        <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="{Binding Department}" />
+                        <StackPanel Grid.Column="4" VerticalAlignment="Center" Orientation="Horizontal" Spacing="5" IsVisible="{Binding IsCompleted}">
+                          <TextBlock Classes="Icon12 Ok" Text="{DynamicResource GlyphDone}" />
+                          <TextBlock FontSize="12" Foreground="{DynamicResource PortalOkBrush}" Text="已完成" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4" VerticalAlignment="Center" Orientation="Horizontal" Spacing="5" IsVisible="{Binding IsSeen}">
+                          <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="{DynamicResource PortalAccentBrush}" />
+                          <TextBlock FontSize="12" Foreground="{DynamicResource PortalAccentBrush}" Text="已接诊" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4" VerticalAlignment="Center" Orientation="Horizontal" Spacing="5" IsVisible="{Binding IsWaiting}">
+                          <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="Transparent" Stroke="{DynamicResource PortalText3Brush}" StrokeThickness="1.5" />
+                          <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="待接诊" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="5" Margin="8,0,0,0" VerticalAlignment="Center" Classes="Icon10 Tertiary" Text="{DynamicResource GlyphChevronRight}" />
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Column="1" Margin="5,0,0,0" Padding="8,8,6,4" Classes="Card">
+            <StackPanel>
+              <Grid Margin="0,0,4,0" ColumnDefinitions="Auto,*,Auto">
+                <Border Classes="Rail" Height="12" />
+                <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="待处理患者" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+                  <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="共 " />
+                  <TextBlock Classes="Mono" FontSize="12" Text="{Binding WaitingVisits}" />
+                  <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text=" 位待接诊" />
+                </StackPanel>
+              </Grid>
+              <ItemsControl x:Name="WaitingQueueList" Margin="0,4,0,0" ItemsSource="{Binding WaitingQueue}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="contracts:VisitRecord">
+                    <Button
+                        Height="39"
+                        Padding="8,0"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Click="OnRecentVisitClick"
+                        Tag="{Binding}">
+                      <Grid ColumnDefinitions="Auto,56,*,44,44,Auto">
+                        <Border Classes="Avatar">
+                          <TextBlock Text="{Binding Initials}" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding PatientName}" />
+                        <TextBlock Grid.Column="2" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="{Binding Department}" />
+                        <Border Grid.Column="3" Classes="Tag Warn" HorizontalAlignment="Left" IsVisible="{Binding IsPriority}">
+                          <TextBlock Text="优先" />
+                        </Border>
+                        <Border Grid.Column="3" Classes="Tag Crit" HorizontalAlignment="Left" IsVisible="{Binding IsUrgent}">
+                          <TextBlock Text="加急" />
+                        </Border>
+                        <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText3Brush}" Text="普通" IsVisible="{Binding IsNormalPriority}" />
+                        <TextBlock Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Right" Classes="Mono" FontSize="12" Text="{Binding AppointmentTime}" />
+                        <TextBlock Grid.Column="5" Margin="8,0,0,0" VerticalAlignment="Center" Classes="Icon10 Tertiary" Text="{DynamicResource GlyphChevronRight}" />
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
         </Grid>
-      </Border>
 
-      <!--  Compact statistics  -->
-      <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
-        <Border Padding="14,10" Classes="Card">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
-              <TextBlock Classes="Caption" Text="今日预约" />
-              <TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding TodayVisits}" />
-              <TextBlock FontSize="11" Foreground="#0B6B4F" Text="较昨日 +6" />
-            </StackPanel>
-            <Border
-                Grid.Column="1"
-                Width="30"
-                Height="30"
-                Background="#EAF4FD"
-                CornerRadius="7">
-              <PathIcon
-                  Width="15"
-                  Height="15"
-                  Data="{StaticResource IconList}"
-                  Foreground="#0F6CBD" />
-            </Border>
-          </Grid>
-        </Border>
-        <Border Grid.Column="1" Padding="14,10" Classes="Card">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
-              <TextBlock Classes="Caption" Text="待接诊" />
-              <TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding WaitingVisits}" />
-              <TextBlock FontSize="11" Foreground="#B54708" Text="请优先处理加急患者" />
-            </StackPanel>
-            <Border
-                Grid.Column="1"
-                Width="30"
-                Height="30"
-                Background="#FFF4E5"
-                CornerRadius="7">
-              <PathIcon
-                  Width="15"
-                  Height="15"
-                  Data="{StaticResource IconClock}"
-                  Foreground="#B54708" />
-            </Border>
-          </Grid>
-        </Border>
-        <Border Grid.Column="2" Padding="14,10" Classes="Card">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
-              <TextBlock Classes="Caption" Text="已完成" />
-              <TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding CompletedVisits}" />
-              <TextBlock FontSize="11" Foreground="#0B6B4F" Text="记录均写入内存仓储" />
-            </StackPanel>
-            <Border
-                Grid.Column="1"
-                Width="30"
-                Height="30"
-                Background="#E9F7F1"
-                CornerRadius="7">
-              <PathIcon
-                  Width="15"
-                  Height="15"
-                  Data="{StaticResource IconChart}"
-                  Foreground="#0B6B4F" />
-            </Border>
-          </Grid>
-        </Border>
-        <Border Grid.Column="3" Padding="14,10" Classes="Card">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
-              <TextBlock Classes="Caption" Text="WebView 任务" />
-              <TextBlock FontSize="20" FontWeight="SemiBold" Text="4" />
-              <TextBlock FontSize="11" Foreground="#0F6CBD" Text="本地 HTML · 无外部网络" />
-            </StackPanel>
-            <Border
-                Grid.Column="1"
-                Width="30"
-                Height="30"
-                Background="#EAF4FD"
-                CornerRadius="7">
-              <PathIcon
-                  Width="15"
-                  Height="15"
-                  Data="{StaticResource IconWeb}"
-                  Foreground="#0F6CBD" />
-            </Border>
-          </Grid>
-        </Border>
-      </Grid>
-
-      <!--  Task-first row: recent visits and the waiting queue are both above the fold.  -->
-      <Grid ColumnDefinitions="1.25*,1*" ColumnSpacing="14">
-        <Border Padding="16" Classes="Card">
-          <StackPanel Spacing="8">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Classes="H2" Text="最近接诊" />
-              <TextBlock
-                  Grid.Column="1"
-                  VerticalAlignment="Center"
-                  Classes="Subtle"
-                  Text="合成患者" />
-            </Grid>
-            <ItemsControl x:Name="RecentVisitsList" ItemsSource="{Binding RecentVisits}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="contracts:VisitRecord">
-                  <Button
-                      Margin="0,0"
-                      Padding="8,6"
-                      HorizontalAlignment="Stretch"
-                      HorizontalContentAlignment="Stretch"
-                      Background="Transparent"
-                      BorderThickness="0"
-                      Click="OnRecentVisitClick"
-                      Tag="{Binding}">
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-                      <Border
-                          Width="28"
-                          Height="28"
-                          Background="#EDF4FC"
-                          CornerRadius="14">
-                        <TextBlock
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            FontSize="12"
-                            FontWeight="SemiBold"
-                            Foreground="#0F6CBD"
-                            Text="{Binding Initials}" />
-                      </Border>
-                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                        <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding PatientName}" />
-                        <TextBlock Classes="Caption" Text="{Binding VisitNo}" />
-                      </StackPanel>
-                      <TextBlock
-                          Grid.Column="2"
-                          VerticalAlignment="Center"
-                          Classes="Caption"
-                          Text="{Binding Department}" />
-                      <Border
-                          Grid.Column="3"
-                          Padding="7,2"
-                          VerticalAlignment="Center"
-                          Background="#F2F4F7"
-                          CornerRadius="9">
-                        <TextBlock FontSize="11" Foreground="#475467" Text="{Binding Status}" />
-                      </Border>
-                    </Grid>
-                  </Button>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </Border>
-
-        <Border Grid.Column="1" Padding="16" Classes="Card">
-          <StackPanel Spacing="8">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Classes="H2" Text="待处理患者" />
-              <Border
-                  Grid.Column="1"
-                  Padding="7,2"
-                  Background="#FFF4E5"
-                  CornerRadius="9">
-                <TextBlock FontSize="11" Foreground="#B54708" Text="{Binding WaitingBadgeText}" />
+        <StackPanel Margin="0,12,0,0" Orientation="Horizontal" Spacing="8">
+          <Border Width="3" Height="12" VerticalAlignment="Center" Background="{DynamicResource PortalAccentBrush}" CornerRadius="2" />
+          <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="常用入口" />
+        </StackPanel>
+        <Grid Margin="0,6,0,0" ColumnDefinitions="*,*,*">
+          <Button
+              Grid.Column="0"
+              Margin="0,0,6,0"
+              Height="60"
+              Padding="14,0"
+              HorizontalContentAlignment="Stretch"
+              Command="{Binding OpenVisitListCommand}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Classes="IconBox">
+                <TextBlock Classes="Icon16" Text="{DynamicResource GlyphPeople}" />
               </Border>
-            </Grid>
-            <ItemsControl x:Name="WaitingQueueList" ItemsSource="{Binding WaitingQueue}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="contracts:VisitRecord">
-                  <Button
-                      Margin="0,0"
-                      Padding="8,6"
-                      HorizontalAlignment="Stretch"
-                      HorizontalContentAlignment="Stretch"
-                      Background="Transparent"
-                      BorderThickness="0"
-                      Click="OnRecentVisitClick"
-                      Tag="{Binding}">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
-                      <Border
-                          Width="28"
-                          Height="28"
-                          Background="#FFF4E5"
-                          CornerRadius="14">
-                        <TextBlock
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            FontSize="12"
-                            FontWeight="SemiBold"
-                            Foreground="#B54708"
-                            Text="{Binding Initials}" />
-                      </Border>
-                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                        <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding PatientName}" />
-                        <TextBlock
-                            Classes="Caption"
-                            Text="{Binding Department}"
-                            TextTrimming="CharacterEllipsis" />
-                      </StackPanel>
-                      <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
-                        <TextBlock HorizontalAlignment="Right" FontSize="11" Foreground="#B54708" Text="{Binding Priority}" />
-                        <TextBlock HorizontalAlignment="Right" Classes="Caption" Text="{Binding AppointmentTime}" />
-                      </StackPanel>
-                    </Grid>
-                  </Button>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Classes="Caption" Text="按待接诊顺序排列；打开后仍复用同一 PageKey。" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
-      </Grid>
-
-      <!--  Secondary workflow and lifecycle explanation  -->
-      <Grid ColumnDefinitions="1.35*,1*" ColumnSpacing="14">
-        <Border Padding="16" Classes="Card">
-          <StackPanel Spacing="10">
-            <Grid ColumnDefinitions="*,Auto">
-              <StackPanel Spacing="2">
-                <TextBlock Classes="H2" Text="常用入口" />
-                <TextBlock Classes="Caption" Text="点击即可在当前窗口打开业务标签" />
+              <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                <TextBlock FontWeight="SemiBold" Text="门诊接诊" />
+                <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="打开接诊列表" />
               </StackPanel>
-              <TextBlock
-                  Grid.Column="1"
-                  VerticalAlignment="Center"
-                  Classes="Subtle"
-                  Text="快捷工作流" />
+              <TextBlock Grid.Column="2" VerticalAlignment="Center" Classes="Icon10 Tertiary" Text="{DynamicResource GlyphChevronRight}" />
             </Grid>
-
-            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
-              <Button Classes="QuickCard" Command="{Binding OpenVisitListCommand}">
-                <Border Padding="12" BorderBrush="#E4EAF2" BorderThickness="1" CornerRadius="8">
-                  <StackPanel Spacing="6">
-                    <Border
-                        Width="32"
-                        Height="32"
-                        HorizontalAlignment="Left"
-                        Background="#EAF4FD"
-                        CornerRadius="7">
-                      <PathIcon
-                          Width="16"
-                          Height="16"
-                          Data="{StaticResource IconList}"
-                          Foreground="#0F6CBD" />
-                    </Border>
-                    <TextBlock FontWeight="SemiBold" Text="门诊接诊" />
-                    <TextBlock
-                        FontSize="11"
-                        Foreground="#5B6675"
-                        Text="搜索、筛选 30 条合成记录"
-                        TextWrapping="Wrap" />
-                    <TextBlock FontSize="11" Foreground="#0F6CBD" Text="打开列表 →" />
-                  </StackPanel>
-                </Border>
-              </Button>
-
-              <Button
-                  Grid.Column="1"
-                  Classes="QuickCard"
-                  Command="{Binding OpenFirstWaitingVisitCommand}">
-                <Border Padding="12" BorderBrush="#E4EAF2" BorderThickness="1" CornerRadius="8">
-                  <StackPanel Spacing="6">
-                    <Border
-                        Width="32"
-                        Height="32"
-                        HorizontalAlignment="Left"
-                        Background="#FFF4E5"
-                        CornerRadius="7">
-                      <PathIcon
-                          Width="16"
-                          Height="16"
-                          Data="{StaticResource IconPerson}"
-                          Foreground="#B54708" />
-                    </Border>
-                    <TextBlock FontWeight="SemiBold" Text="下一位患者" />
-                    <TextBlock
-                        FontSize="11"
-                        Foreground="#5B6675"
-                        Text="按业务 ID 打开唯一接诊详情"
-                        TextWrapping="Wrap" />
-                    <TextBlock FontSize="11" Foreground="#0F6CBD" Text="进入详情 →" />
-                  </StackPanel>
-                </Border>
-              </Button>
-
-              <Button
-                  Grid.Column="2"
-                  Classes="QuickCard"
-                  Command="{Binding OpenWebDemoCommand}">
-                <Border Padding="12" BorderBrush="#E4EAF2" BorderThickness="1" CornerRadius="8">
-                  <StackPanel Spacing="6">
-                    <Border
-                        Width="32"
-                        Height="32"
-                        HorizontalAlignment="Left"
-                        Background="#E9F7F1"
-                        CornerRadius="7">
-                      <PathIcon
-                          Width="16"
-                          Height="16"
-                          Data="{StaticResource IconWeb}"
-                          Foreground="#0B6B4F" />
-                    </Border>
-                    <TextBlock FontWeight="SemiBold" Text="Web 检查申请" />
-                    <TextBlock
-                        FontSize="11"
-                        Foreground="#5B6675"
-                        Text="真实 NativeWebView 加载本地表单"
-                        TextWrapping="Wrap" />
-                    <TextBlock FontSize="11" Foreground="#0F6CBD" Text="打开演示 →" />
-                  </StackPanel>
-                </Border>
-              </Button>
-            </Grid>
-          </StackPanel>
-        </Border>
-
-        <Border Grid.Column="1" Padding="16" Classes="Card">
-          <StackPanel Spacing="8">
-            <Grid ColumnDefinitions="*,Auto">
-              <StackPanel Spacing="2">
-                <TextBlock Classes="H2" Text="生命周期说明" />
-                <TextBlock Classes="Caption" Text="实现边界，不影响日常操作" />
-              </StackPanel>
-              <Border
-                  Grid.Column="1"
-                  Padding="7,2"
-                  Background="#EAF4FD"
-                  CornerRadius="9">
-                <TextBlock FontSize="11" Foreground="#0F6CBD" Text="已验证" />
+          </Button>
+          <Button
+              Grid.Column="1"
+              Margin="6,0"
+              Height="60"
+              Padding="14,0"
+              HorizontalContentAlignment="Stretch"
+              Command="{Binding OpenFirstWaitingVisitCommand}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Classes="IconBox">
+                <TextBlock Classes="Icon16" Text="{DynamicResource GlyphPerson}" />
               </Border>
+              <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                <TextBlock FontWeight="SemiBold" Text="下一位患者" />
+                <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="{Binding NextWaitingText}" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" VerticalAlignment="Center" Classes="Icon10 Tertiary" Text="{DynamicResource GlyphChevronRight}" />
             </Grid>
-            <StackPanel Spacing="6">
-              <TextBlock FontSize="11" Foreground="#475467" Text="• 单窗口标签，业务 View 常驻 PageHost" TextWrapping="Wrap" />
-              <TextBlock FontSize="11" Foreground="#475467" Text="• 同一业务 ID 仅保留一个标签" TextWrapping="Wrap" />
-              <TextBlock FontSize="11" Foreground="#475467" Text="• Web DOM 与会话随标签切换保留" TextWrapping="Wrap" />
-              <TextBlock FontSize="11" Foreground="#475467" Text="• 关闭时按保存 / 放弃 / 取消三态处理" TextWrapping="Wrap" />
-            </StackPanel>
-            <Border Padding="10" Background="#F8FAFC" CornerRadius="6">
-              <TextBlock
-                  FontSize="11"
-                  Foreground="#5B6675"
-                  Text="全部为本地合成数据，不访问 NestJS、Oracle 或旧 DLL。"
-                  TextWrapping="Wrap" />
-            </Border>
-          </StackPanel>
-        </Border>
-      </Grid>
+          </Button>
+          <Button
+              Grid.Column="2"
+              Margin="6,0,0,0"
+              Height="60"
+              Padding="14,0"
+              HorizontalContentAlignment="Stretch"
+              Command="{Binding OpenWebDemoCommand}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Classes="IconBox">
+                <TextBlock Classes="Icon16" Text="{DynamicResource GlyphGlobe}" />
+              </Border>
+              <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                <TextBlock FontWeight="SemiBold" Text="Web 检查申请" />
+                <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="打开本地检查演示" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" VerticalAlignment="Center" Classes="Icon10 Tertiary" Text="{DynamicResource GlyphChevronRight}" />
+            </Grid>
+          </Button>
+        </Grid>
+      </StackPanel>
+    </ScrollViewer>
 
-    </StackPanel>
-  </ScrollViewer>
+    <Border Grid.Row="1" Margin="0,10,0,0" Classes="Info">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock Classes="Icon12" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphInfo}" />
+        <TextBlock
+            VerticalAlignment="Center"
+            Text="演示说明：单窗口运行 · 同一就诊号只打开一个标签 · 切换标签保留草稿。此处仅为说明，不是操作入口。" />
+      </StackPanel>
+    </Border>
+  </Grid>
 </UserControl>

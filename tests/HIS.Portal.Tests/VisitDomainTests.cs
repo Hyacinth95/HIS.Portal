@@ -36,6 +36,31 @@ public class VisitDomainTests
     }
 
     [Fact]
+    public void Repository_SampleRowMatchesTheDesignBoardAndStatusCounts()
+    {
+        var repository = new DemoVisitRepository();
+        var records = repository.GetAll();
+
+        Assert.Equal(19, records.Count(record => record.IsWaiting));
+        Assert.Equal(3, records.Count(record => record.IsSeen));
+        Assert.Equal(8, records.Count(record => record.IsCompleted));
+        Assert.Equal(2, records.Count(record => record.IsUrgent));
+        Assert.Equal(4, records.Count(record => record.IsPriority));
+
+        var sample = records[11];
+        Assert.Equal("MZ20261115-012", sample.VisitNo);
+        Assert.Equal("周予安", sample.PatientName);
+        Assert.Equal("女", sample.Gender);
+        Assert.Equal(34, sample.Age);
+        Assert.Equal("初诊", sample.VisitType);
+        Assert.Equal("城镇职工医保", sample.InsuranceType);
+        Assert.Equal("活动后胸闷气短 3 天", sample.ChiefComplaintSummary);
+        Assert.Contains("上楼梯时明显", sample.ChiefComplaint, StringComparison.Ordinal);
+        Assert.Contains("心肌酶谱", sample.Diagnosis, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, sample.Notes);
+    }
+
+    [Fact]
     public async Task DetailDraft_DirtySaveAndDiscardWorkThroughInterface()
     {
         var repository = new DemoVisitRepository();
@@ -100,10 +125,10 @@ public class VisitDomainTests
         var viewModel = new VisitListViewModel(repository, key => navigated = key);
         viewModel.SelectedVisit = viewModel.VisibleVisits[1];
 
-        viewModel.SearchText = "林芷晴";
+        viewModel.SearchText = "陆景行";
 
         Assert.Single(viewModel.VisibleVisits);
-        Assert.Equal("林芷晴", viewModel.VisibleVisits[0].PatientName);
+        Assert.Equal("陆景行", viewModel.VisibleVisits[0].PatientName);
         Assert.Null(viewModel.SelectedVisit);
         Assert.Null(navigated);
 
@@ -122,7 +147,7 @@ public class VisitDomainTests
         var first = viewModel.VisibleVisits[0];
         viewModel.SelectedVisit = first;
 
-        viewModel.SearchText = "林芷晴";
+        viewModel.SearchText = "陆景行";
 
         Assert.Single(viewModel.VisibleVisits);
         Assert.Same(first, viewModel.SelectedVisit);

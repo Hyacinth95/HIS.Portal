@@ -25,7 +25,9 @@ public partial class WebDemoView : UserControl, IDisposable
     private readonly string? _userDataFolder;
     private readonly TaskCompletionSource<bool> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly DispatcherTimer _initializationTimeout;
+    private readonly DispatcherTimer _stateTimer;
     private bool _sourceLoaded;
+    private bool _probing;
     private bool _adapterSeen;
     private bool _disposed;
     private bool _nativeAdapterDisposed;
@@ -55,8 +57,11 @@ public partial class WebDemoView : UserControl, IDisposable
         _platform = platform ?? WebViewPlatform.Current;
         _userDataFolder = userDataFolder;
         InitializeComponent();
+        SetDiagnosticsOpen(true);
 
         _initializationTimeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(12) };
+        _stateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _stateTimer.Tick += OnStateTimerTick;
         _initializationTimeout.Tick += OnInitializationTimeout;
 
         Loaded += OnLoaded;
@@ -108,7 +113,7 @@ public partial class WebDemoView : UserControl, IDisposable
 
     internal bool DiagnosticsPanelVisible => DiagnosticsScroll.IsVisible && DiagnosticsPanel.IsVisible;
 
-    internal double DiagnosticsColumnWidth => WebBodyGrid.ColumnDefinitions[0].Width.Value;
+    internal double DiagnosticsColumnWidth => WebBodyGrid.ColumnDefinitions[1].Width.Value;
 
     internal string DiagnosticsButtonText => DiagnosticsToggleText.Text ?? string.Empty;
 
@@ -331,9 +336,9 @@ public partial class WebDemoView : UserControl, IDisposable
         _diagnosticsOpen = open;
         DiagnosticsScroll.IsVisible = open;
         DiagnosticsPanel.IsVisible = open;
-        WebBodyGrid.ColumnDefinitions[0].Width = new GridLength(open ? 260 : 0);
-        WebBodyGrid.ColumnSpacing = open ? 14 : 0;
-        DiagnosticsToggleText.Text = open ? "收起诊断" : "展开诊断";
+        WebBodyGrid.ColumnDefinitions[1].Width = new GridLength(open ? 284 : 0);
+        WebBodyGrid.ColumnSpacing = open ? 10 : 0;
+        DiagnosticsToggleText.Text = open ? "收起诊断区" : "展开诊断区";
         ToolTip.SetTip(
             DiagnosticsToggleButton,
             open ? "收起 WebView 诊断面板" : "展开 WebView 诊断面板");
@@ -353,6 +358,39 @@ public partial class WebDemoView : UserControl, IDisposable
             ViewModel.MarkReady($"{_platform.BuildSummary(_adapterDescription)}；已加载 Assets/Web/demo.html");
             ViewModel.DomState = "DOM 会话已就绪";
         });
+
+        _ = RefreshSessionAsync();
+        _stateTimer.Start();
+    }
+
+    private async void OnStateTimerTick(object? sender, EventArgs e) => await RefreshSessionAsync();
+
+    private async Task RefreshSessionAsync()
+    {
+        if (_probing || _disposed)
+            return;
+
+        _probing = true;
+        try
+        {
+            var state = await ReadStateAsync();
+            if (state is null || _disposed)
+                return;
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!_disposed && ViewModel is { } viewModel)
+                    viewModel.ApplySession(state.SessionId, state.Counter);
+            });
+        }
+        catch (Exception ex)
+        {
+            _diagnostics?.RecordNote($"Web demo state probe failed: {ex.GetBaseException().Message}");
+        }
+        finally
+        {
+            _probing = false;
+        }
     }
 
     private void OnInitializationTimeout(object? sender, EventArgs e)
@@ -377,6 +415,7 @@ public partial class WebDemoView : UserControl, IDisposable
             return;
 
         ViewModel?.MarkLoading();
+        ViewModel?.NoteReload();
         if (_sourceLoaded)
             WebView.Refresh();
     }
@@ -414,6 +453,8 @@ public partial class WebDemoView : UserControl, IDisposable
 
         _disposed = true;
         _initializationTimeout.Stop();
+        _stateTimer.Stop();
+        _stateTimer.Tick -= OnStateTimerTick;
         _initializationTimeout.Tick -= OnInitializationTimeout;
         Loaded -= OnLoaded;
 

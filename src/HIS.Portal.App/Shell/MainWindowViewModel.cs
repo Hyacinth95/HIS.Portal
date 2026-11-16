@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HIS.Portal.Contracts;
 using HIS.Portal.Navigation;
@@ -40,72 +39,125 @@ public sealed class RecentPageItem
     };
 }
 
-public sealed partial class MainWindowViewModel : ObservableObject
+public sealed class MainWindowViewModel : INotifyPropertyChanged
 {
     private readonly IVisitRepository _repository;
     private Action<PageKey>? _navigate;
+    private string _clockText = "09:42";
+    private string _dateText = "11-15 周日";
+    private string _searchText = string.Empty;
+    private bool _isSearchOpen;
+    private bool _hasSearchResults;
+    private string _activePageTitle = "工作台首页";
+    private string _activePageKey = "Home:home";
+    private string _breadcrumbDetail = "工作台首页";
+    private string _pageCountText = "页面 1";
+    private string _statusHint = "就绪";
+    private string _webStateText = "WebView2 待初始化";
 
     public MainWindowViewModel(IVisitRepository repository)
     {
         _repository = repository;
         OpenSearchResultCommand = new RelayCommand<SearchResultItem?>(OpenSearchResult);
         PropertyChanged += OnShellPropertyChanged;
-        ClockText = DateTime.Now.ToString("HH:mm:ss");
-        DateText = DateTime.Now.ToString("yyyy年M月d日 dddd");
+        UpdateClock(DateTime.Now);
     }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     public ObservableCollection<SearchResultItem> SearchResults { get; } = [];
 
     public ObservableCollection<RecentPageItem> RecentPages { get; } = [];
 
-    public IRelayCommand<SearchResultItem?> OpenSearchResultCommand { get; }
+    public RelayCommand<SearchResultItem?> OpenSearchResultCommand { get; }
 
-    public string DateText { get; }
+    public string DateText
+    {
+        get => _dateText;
+        private set => SetField(ref _dateText, value, nameof(DateText));
+    }
 
-    public string DataSourceNotice => _repository.DataSourceNotice;
+    public string ClockText
+    {
+        get => _clockText;
+        private set => SetField(ref _clockText, value, nameof(ClockText));
+    }
 
-    [ObservableProperty]
-    private string _clockText;
+    public string DataSourceNotice => "演示数据 · 30 条合成记录";
 
-    [ObservableProperty]
-    private string _searchText = string.Empty;
+    public string SearchText
+    {
+        get => _searchText;
+        set => SetField(ref _searchText, value, nameof(SearchText));
+    }
 
-    [ObservableProperty]
-    private bool _isSearchOpen;
+    public bool IsSearchOpen
+    {
+        get => _isSearchOpen;
+        set => SetField(ref _isSearchOpen, value, nameof(IsSearchOpen));
+    }
 
-    [ObservableProperty]
-    private bool _hasSearchResults;
+    public bool HasSearchResults
+    {
+        get => _hasSearchResults;
+        set => SetField(ref _hasSearchResults, value, nameof(HasSearchResults));
+    }
 
-    [ObservableProperty]
-    private string _activePageTitle = "工作台首页";
+    public string ActivePageTitle
+    {
+        get => _activePageTitle;
+        private set => SetField(ref _activePageTitle, value, nameof(ActivePageTitle));
+    }
 
-    [ObservableProperty]
-    private string _activePageKey = "Home:home";
+    public string ActivePageKey
+    {
+        get => _activePageKey;
+        private set => SetField(ref _activePageKey, value, nameof(ActivePageKey));
+    }
 
-    [ObservableProperty]
-    private string _pageCountText = "1 个标签页";
+    public string BreadcrumbDetail
+    {
+        get => _breadcrumbDetail;
+        private set => SetField(ref _breadcrumbDetail, value, nameof(BreadcrumbDetail));
+    }
 
-    [ObservableProperty]
-    private string _diagnosticsSummary = "页面创建 0 / 释放 0 · WebView 创建 0 / 销毁 0";
+    public string PageCountText
+    {
+        get => _pageCountText;
+        private set => SetField(ref _pageCountText, value, nameof(PageCountText));
+    }
 
-    [ObservableProperty]
-    private string _webStateText = "WebView2 待初始化";
+    public string StatusHint
+    {
+        get => _statusHint;
+        private set => SetField(ref _statusHint, value, nameof(StatusHint));
+    }
 
-    [ObservableProperty]
-    private string _statusHint = "演示模式 · 全部为合成数据";
+    public string CurrentPageText => $"当前：{ActivePageTitle}";
+
+    public string WebStateText
+    {
+        get => _webStateText;
+        set
+        {
+            if (SetField(ref _webStateText, value, nameof(WebStateText)))
+                OnPropertyChanged(nameof(DiagnosticsSummary));
+        }
+    }
+
+    public string DiagnosticsSummary =>
+        $"页面创建/释放由运行时记录 · {WebStateText}";
 
     public void SetNavigator(Action<PageKey> navigate) => _navigate = navigate;
 
     public void UpdateClock(DateTime now)
     {
-        ClockText = now.ToString("HH:mm:ss");
+        ClockText = now.ToString("HH:mm");
+        DateText = now.ToString("MM-dd ddd");
     }
 
     public void RecordRecent(IWorkspacePage page)
     {
-        if (page.Key.Kind == PageKind.Home)
-            return;
-
         var existing = RecentPages.FirstOrDefault(item => item.Key == page.Key);
         if (existing is not null)
             RecentPages.Remove(existing);
@@ -130,10 +182,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public void UpdateShellState(IWorkspacePage? active, int pageCount, RuntimeDiagnostics diagnostics)
     {
-        ActivePageTitle = active?.Title ?? "无活动页面";
+        ActivePageTitle = active?.Title ?? "工作台首页";
         ActivePageKey = active?.Key.Value ?? "-";
-        PageCountText = $"{pageCount} 个标签页";
-        DiagnosticsSummary = diagnostics.Summary;
+        BreadcrumbDetail = active?.Key.Kind == PageKind.VisitDetail
+            ? $"接诊详情 {active.Key.BusinessId}"
+            : active?.Title ?? "工作台首页";
+        PageCountText = $"页面 {pageCount}";
+    }
+
+    public void SetStatus(string text)
+    {
+        if (!string.IsNullOrWhiteSpace(text))
+            StatusHint = text;
     }
 
     public void OpenSearchResult(SearchResultItem? result)
@@ -146,10 +206,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IsSearchOpen = false;
     }
 
-    public void CloseSearch()
-    {
-        IsSearchOpen = false;
-    }
+    public void CloseSearch() => IsSearchOpen = false;
 
     public void ClearSearch()
     {
@@ -214,4 +271,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
             });
         }
     }
+
+    private bool SetField<T>(ref T field, T value, string propertyName)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value))
+            return false;
+
+        field = value;
+        OnPropertyChanged(propertyName);
+        return true;
+    }
+
+    private void OnPropertyChanged(string propertyName) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }

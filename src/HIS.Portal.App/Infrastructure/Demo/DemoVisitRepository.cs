@@ -3,9 +3,10 @@ using HIS.Portal.Contracts;
 namespace HIS.Portal.Infrastructure.Demo;
 
 /// <summary>
-/// In-memory repository with deterministic synthetic visits. No production service,
-/// database, Oracle client or legacy DLL is involved. This is the only M1 implementation of
-/// <see cref="IVisitRepository"/> and it is explicitly marked synthetic.
+/// In-memory repository with deterministic synthetic visits, aligned one-for-one with the design
+/// board's data.js (seed 20261115, 30 records). No production service, database, Oracle client or
+/// legacy DLL is involved. This is the only M1 implementation of <see cref="IVisitRepository"/>
+/// and it is explicitly marked synthetic.
 /// </summary>
 public sealed class DemoVisitRepository : IVisitRepository
 {
@@ -69,58 +70,103 @@ public sealed class DemoVisitRepository : IVisitRepository
     {
         string[] names =
         [
-            "林芷晴", "周子墨", "陈思远", "许安然", "赵明轩", "沈若溪", "王嘉树", "李知夏",
-            "吴承宇", "郑雨桐", "孙泽楷", "何静姝", "徐一鸣", "林书瑶", "高远航", "唐可心",
-            "宋予安", "顾清越", "韩沐阳", "叶书宁", "蒋欣然", "程亦辰", "苏念初", "陆星河",
-            "谢知微", "罗嘉禾", "方以宁", "白景行", "秦语棠", "江修远",
+            "陆景行", "沈清禾", "顾念慈", "江晚舟", "许知夏", "程亦凡", "苏沐阳", "叶书瑶",
+            "韩思远", "宋明哲", "唐若溪", "周予安", "方子墨", "秦朗月", "白芷晴", "温如言",
+            "贺云舟", "柏舒然", "姜一诺", "纪星河", "乔安澜", "罗景明", "邵雨桐", "魏嘉树",
+            "傅清欢", "蒋牧之", "尹初夏", "岳临风", "祁南星", "骆听雨",
         ];
 
-        string[] departments = ["心血管内科", "呼吸内科", "消化内科", "神经内科", "内分泌科"];
-        string[] doctors = ["陈晓", "顾明", "周宁", "沈岚", "赵清"];
-        string[] statuses = ["待接诊", "待接诊", "已接诊", "已完成"];
-        string[] complaints =
+        string[] departments = ["心血管内科", "呼吸内科", "消化内科", "神经内科", "内分泌科", "全科门诊"];
+        string[] doctors = ["林知远", "何清越", "钟毓秀", "谭书白"];
+        string[][] complaints =
         [
-            "反复胸闷两周，活动后加重。",
-            "咳嗽伴咽痛三天，夜间明显。",
-            "上腹隐痛一周，餐后加重。",
-            "头晕伴睡眠欠佳五天。",
-            "口干多饮两周，血糖控制欠佳。",
+            ["活动后胸闷气短 3 天", "阵发性心悸 1 周", "血压波动伴头晕 2 天", "夜间胸痛，休息后缓解", "体检发现心电图异常"],
+            ["咳嗽咳痰 5 天，夜间加重", "发热伴咽痛 2 天", "活动后气促 1 月", "反复干咳 3 周", "胸部不适伴低热"],
+            ["上腹隐痛 1 周，餐后明显", "反酸烧心 2 周", "腹胀伴食欲下降", "间断腹泻 3 天", "体检提示肝功能异常"],
+            ["反复头痛 1 月", "头晕伴行走不稳 2 天", "入睡困难 3 周", "左手麻木 1 周", "记忆力下降半年"],
+            ["口干多饮 2 周", "血糖控制不佳复诊", "甲状腺结节随访", "体重下降 1 月", "乏力怕冷 3 周"],
+            ["常规健康咨询", "慢病用药复诊", "颈肩不适 1 周", "接种前评估", "体检报告解读"],
         ];
-        string[] diagnoses =
-        [
-            "冠状动脉粥样硬化性心脏病待排",
-            "急性上呼吸道感染",
-            "慢性胃炎急性发作",
-            "紧张性头痛",
-            "2型糖尿病，血糖控制不佳",
-        ];
+        string[] insurances = ["城镇职工医保", "城乡居民医保", "自费", "商业保险"];
+        var priorities = new Dictionary<int, string>
+        {
+            [5] = "优先",
+            [11] = "优先",
+            [14] = "加急",
+            [17] = "优先",
+            [21] = "加急",
+            [25] = "优先",
+        };
 
+        var rng = new DesignRandom(20261115);
         var records = new List<VisitRecord>(30);
         for (var i = 0; i < 30; i++)
         {
-            var number = i + 1;
-            var hour = 8 + i / 4;
-            var minute = i % 4 * 15;
+            // Evaluation order is the design source's object-literal order: department, sex, age,
+            // doctor, chief complaint, visit type, insurance, telephone. Changing it would shift
+            // every later synthetic value.
+            var department = i == 11 ? departments[0] : departments[rng.Next(departments.Length)];
+            var minutes = 8 * 60 + i * 10;
+            var gender = rng.Next(2) > 0 ? "女" : "男";
+            var age = 22 + rng.Next(56);
+            var doctorIndex = i == 11 ? 0 : (rng.Next(8) < 4 ? 0 : 1 + rng.Next(3));
+            var chiefComplaint = i == 11
+                ? complaints[0][0]
+                : complaints[Array.IndexOf(departments, department)][rng.Next(5)];
+            var visitType = rng.Next(3) > 0 ? "复诊" : "初诊";
+            var insurance = insurances[rng.Next(insurances.Length)];
+            var phone = $"13{rng.Next(9)}****{1000 + rng.Next(9000)}";
+
             records.Add(new VisitRecord
             {
-                VisitNo = $"MZ20261108-{number:000}",
+                VisitNo = $"MZ20261115-{i + 1:000}",
                 PatientName = names[i],
-                Gender = i % 3 == 0 ? "男" : "女",
-                Age = 22 + (i * 7) % 53,
-                Department = departments[i % departments.Length],
-                Doctor = doctors[i % doctors.Length],
-                Status = statuses[i % statuses.Length],
-                AppointmentTime = $"{hour:00}:{minute:00}",
-                Priority = i is 3 or 11 or 23 ? "加急" : i % 5 == 0 ? "优先" : "普通",
-                ChiefComplaint = complaints[i % complaints.Length],
-                Diagnosis = i % 4 == 3 ? "待完善" : diagnoses[i % diagnoses.Length],
-                Notes = i % 3 == 0 ? "需复查心电图与心肌酶谱。" : string.Empty,
-                VisitType = i % 6 == 0 ? "专家门诊" : "普通门诊",
-                InsuranceType = i % 4 == 0 ? "城乡居民医保" : "城镇职工医保",
-                Phone = $"138****{1000 + i:0000}",
+                Gender = gender,
+                Age = age,
+                Department = department,
+                Doctor = doctors[doctorIndex],
+                Status = i < 8 ? "已完成" : i < 11 ? "已接诊" : "待接诊",
+                AppointmentTime = $"{minutes / 60:00}:{minutes % 60:00}",
+                Priority = priorities.GetValueOrDefault(i, "普通"),
+                ChiefComplaint = chiefComplaint,
+                Diagnosis = "待完善",
+                Notes = string.Empty,
+                VisitType = visitType,
+                InsuranceType = insurance,
+                Phone = phone,
             });
         }
 
+        // The single fully-authored sample that threads the home, list and detail boards.
+        records[11].Gender = "女";
+        records[11].Age = 34;
+        records[11].VisitType = "初诊";
+        records[11].InsuranceType = "城镇职工医保";
+        records[11].ChiefComplaint = "活动后胸闷气短 3 天，上楼梯时明显，休息数分钟可缓解；无夜间阵发性呼吸困难。";
+        records[11].Diagnosis = "胸闷待查：劳力性心绞痛？建议完善心电图与心肌酶谱。";
+
         return records;
+    }
+
+    /// <summary>
+    /// Exact port of data.js's LCG so the 30 synthetic records, their order and the sample row
+    /// match the design source byte-for-byte. JavaScript `&amp; 0x7fffffff` keeps the low 31 bits of
+    /// the 32-bit product, which is what the mask below reproduces.
+    /// </summary>
+    private struct DesignRandom
+    {
+        private int _state;
+
+        public DesignRandom(int seed) => _state = seed;
+
+        public int Next(int limit)
+        {
+            unchecked
+            {
+                _state = (int)(((long)_state * 1103515245L + 12345L) & 0x7FFFFFFFL);
+            }
+
+            return (_state >> 8) % limit;
+        }
     }
 }

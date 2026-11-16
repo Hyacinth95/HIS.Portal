@@ -22,7 +22,7 @@ public sealed partial class VisitListViewModel : PageViewModelBase
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         OpenVisitCommand = new RelayCommand<VisitRecord?>(OpenVisit);
         OpenSelectedCommand = new RelayCommand(OpenSelected, () => SelectedVisit is not null);
-        ClearFiltersCommand = new RelayCommand(ClearFilters);
+        ClearFiltersCommand = new RelayCommand(ClearFilters, () => HasFilters);
         Load();
         PropertyChanged += (_, args) =>
         {
@@ -52,7 +52,10 @@ public sealed partial class VisitListViewModel : PageViewModelBase
     private string _statusSummary = string.Empty;
 
     [ObservableProperty]
-    private string _lastRefreshText = "刚刚同步";
+    private string _lastRefreshText = "已刷新 09:42:18";
+
+    [ObservableProperty]
+    private bool _refreshInProgress;
 
     public ObservableCollection<VisitRecord> VisibleVisits { get; } = [];
 
@@ -66,11 +69,43 @@ public sealed partial class VisitListViewModel : PageViewModelBase
 
     public IRelayCommand ClearFiltersCommand { get; }
 
+    public bool HasFilters =>
+        !string.IsNullOrWhiteSpace(SearchText) || SelectedStatus != "全部状态";
+
+    public int TotalCount => _allVisits.Count;
+
+    public int CurrentCount => VisibleVisits.Count;
+
+    public int WaitingCount => _allVisits.Count(visit => visit.Status == "待接诊");
+
+    public int SeenCount => _allVisits.Count(visit => visit.Status == "已接诊");
+
+    public int CompletedCount => _allVisits.Count(visit => visit.Status == "已完成");
+
+    public string SelectedVisitText =>
+        SelectedVisit is { } visit ? $"已选中 {visit.VisitNo} {visit.PatientName}" : "未选中任何行";
+
+    public bool HasSelection => SelectedVisit is not null;
+
+    public void SetStatusFilter(string status)
+    {
+        if (StatusOptions.Contains(status))
+            SelectedStatus = status;
+    }
+
     public async Task RefreshAsync()
     {
-        await Task.Delay(120);
-        Load();
-        LastRefreshText = $"已刷新 {DateTime.Now:HH:mm:ss}";
+        RefreshInProgress = true;
+        try
+        {
+            await Task.Delay(160);
+            Load();
+            LastRefreshText = $"已刷新 {DateTime.Now:HH:mm:ss}";
+        }
+        finally
+        {
+            RefreshInProgress = false;
+        }
     }
 
     public void OpenSelected()
@@ -134,15 +169,24 @@ public sealed partial class VisitListViewModel : PageViewModelBase
             : VisibleVisits.FirstOrDefault(visit =>
                 string.Equals(visit.VisitNo, selectedNo, StringComparison.OrdinalIgnoreCase));
         IsEmpty = VisibleVisits.Count == 0;
-        ResultSummary = $"共 {_allVisits.Count} 条记录，当前显示 {VisibleVisits.Count} 条";
+        ResultSummary = $"共 {_allVisits.Count} 条，当前显示 {VisibleVisits.Count} 条";
         var waiting = _allVisits.Count(visit => visit.Status == "待接诊");
         var completed = _allVisits.Count(visit => visit.Status == "已完成");
         StatusSummary = $"待接诊 {waiting} · 已完成 {completed}";
         OpenSelectedCommand.NotifyCanExecuteChanged();
+        ClearFiltersCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CurrentCount));
+        OnPropertyChanged(nameof(HasFilters));
+        OnPropertyChanged(nameof(TotalCount));
+        OnPropertyChanged(nameof(WaitingCount));
+        OnPropertyChanged(nameof(SeenCount));
+        OnPropertyChanged(nameof(CompletedCount));
     }
 
     partial void OnSelectedVisitChanged(VisitRecord? value)
     {
         OpenSelectedCommand?.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(SelectedVisitText));
+        OnPropertyChanged(nameof(HasSelection));
     }
 }

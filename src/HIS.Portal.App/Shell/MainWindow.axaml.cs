@@ -10,6 +10,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaFluentUI.Controls;
 using AvaloniaFluentUI.Controls.Primitives;
+using AvaloniaFluentUI.Windowing;
 using HIS.Portal.Contracts;
 using HIS.Portal.Diagnostics;
 using HIS.Portal.Infrastructure.Demo;
@@ -19,7 +20,7 @@ using HIS.Portal.Navigation;
 
 namespace HIS.Portal.Shell;
 
-public partial class MainWindow : Window
+public partial class MainWindow : FluentWindow
 {
     private readonly string? _selfTestOutput;
     private readonly string? _selfTestRunId;
@@ -37,6 +38,8 @@ public partial class MainWindow : Window
     private TaskCompletionSource<bool>? _shutdownTestCompletion;
     private bool _syncingTabs;
     private bool _navCollapsed;
+    private double _lastResponsiveWidth;
+    private double _lastResponsiveHeight;
     private bool _selfTestStarted;
     private bool _tabDragSafetyVerified;
     private bool _shutdownApproved;
@@ -57,6 +60,15 @@ public partial class MainWindow : Window
             selfTestOutput,
             selfTestRunId);
         InitializeComponent();
+
+        // The design's 40 px title bar is content; the FluentWindow template provides only the
+        // native caption buttons, drag area and resize/maximize behaviour.
+        TitleBarTemplateSettings.Height = 40;
+        TitleBarTemplateSettings.TitleIsVisible = false;
+        TitleBarTemplateSettings.IconIsVisible = false;
+        TitleBarTemplateSettings.ContentIsVisible = true;
+        TitleBarTemplateSettings.ContentMargin = new Thickness(0);
+        TitleBarTemplateSettings.Margin = new Thickness(0);
 
         _viewModel = new MainWindowViewModel(_repository);
         DataContext = _viewModel;
@@ -96,6 +108,8 @@ public partial class MainWindow : Window
         Opened += OnWindowOpened;
         Closing += OnWindowClosing;
         Closed += OnWindowClosed;
+        SizeChanged += OnWindowSizeChanged;
+        LayoutUpdated += OnWindowLayoutUpdated;
         AddHandler(DragDrop.DragOverEvent, OnWindowDragOver);
 
         OpenPage(NavigationCatalog.Home.Key);
@@ -475,16 +489,43 @@ public partial class MainWindow : Window
             return Task.FromResult(CloseDecision.Cancel);
 
         _shutdownPromptCount += forExit ? 1 : 0;
-        CloseDialogTitle.Text = forExit ? "保存更改后退出？" : "保存更改后关闭？";
-        CloseDialogDetail.Text = page.Title;
-        CloseDialogMessage.Text = page.Key.Kind == PageKind.VisitDetail
-            ? "当前接诊详情包含未保存的草稿。保存会写入内存仓储；放弃会恢复到上次保存状态并关闭标签。"
-            : "当前页面包含未保存的更改。请选择如何处理后再关闭标签。";
+        CloseDialogTitle.Text = forExit ? "退出前确认" : "关闭页面前确认";
+        CloseDialogDetail.Text = page.Key.Kind == PageKind.VisitDetail && page.ViewModel is VisitDetailViewModel detail
+            ? $"接诊详情 · {detail.PatientName}"
+            : page.Title;
+        CloseDialogPageKey.Text = page.Key.Kind == PageKind.VisitDetail
+            ? page.Key.BusinessId
+            : page.Key.Value;
+        CloseDialogMessage.Text = "该页面有未保存的草稿。关闭后，未保存的编辑将无法恢复。";
         CloseDialogHint.Text = forExit
             ? "选择“取消”将保留窗口、所有标签、草稿和 WebView 状态；在后续标签上取消不会应用前面标签的放弃选择。"
             : "选择“取消”将保留当前标签、草稿和 WebView 状态。";
+
+        CloseDialogDraftTags.Children.Clear();
+        if (page.ViewModel is VisitDetailViewModel visitDetail)
+        {
+            CloseDialogDraftSummary.Text = visitDetail.DraftCountText;
+            CloseDialogDraftSummary.IsVisible = visitDetail.ChangedFields.Count > 0;
+            foreach (var field in visitDetail.ChangedFields)
+            {
+                CloseDialogDraftTags.Children.Add(new Border
+                {
+                    Classes = { "Tag", "Warn" },
+                    Margin = new Thickness(0, 0, 6, 0),
+                    Child = new TextBlock { Text = field },
+                });
+            }
+        }
+        else
+        {
+            CloseDialogDraftSummary.Text = "草稿包含未保存的修改";
+            CloseDialogDraftSummary.IsVisible = true;
+        }
+
         DialogSaveButton.Content = forExit ? "保存并退出" : "保存并关闭";
         CloseDialogOverlay.IsVisible = true;
+        SetShellInteractionEnabled(false);
+        _viewModel.SetStatus(forExit ? "等待确认：退出前确认" : "等待确认：关闭页面前确认");
         DialogSaveButton.Focus();
 
         _closeDialogCompletion = new TaskCompletionSource<CloseDecision>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -496,6 +537,14 @@ public partial class MainWindow : Window
         var completion = _closeDialogCompletion;
         _closeDialogCompletion = null;
         CloseDialogOverlay.IsVisible = false;
+        SetShellInteractionEnabled(true);
+        _viewModel.SetStatus(decision switch
+        {
+            CloseDecision.Cancel => "已取消关闭",
+            CloseDecision.Discard => "已放弃更改并关闭",
+            CloseDecision.Save => "保存后关闭",
+            _ => "就绪",
+        });
         completion?.TrySetResult(decision);
     }
 
@@ -523,12 +572,62 @@ public partial class MainWindow : Window
     private void SetNavigationCollapsed(bool collapsed)
     {
         _navCollapsed = collapsed;
-        NavHost.Width = collapsed ? 60 : 232;
+        NavHost.Width = collapsed ? 44 : 220;
         if (collapsed)
             Classes.Add("nav-collapsed");
         else
             Classes.Remove("nav-collapsed");
+        NavToggleGlyph.Text = collapsed ? "\uE8A0" : "\uE700";
         ToolTip.SetTip(NavToggleButton, collapsed ? "展开导航" : "收起导航");
+        NavCollapseButton.IsVisible = !collapsed;
+        NavBottom.IsVisible = !collapsed && ClientSize.Height >= 560;
+    }
+
+    private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+
+        if (e.ClickCount == 2)
+        {
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+            e.Handled = true;
+            return;
+        }
+
+        BeginMoveDrag(e);
+    }
+
+    private void OnWindowSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        ApplyResponsiveLayout(e.NewSize);
+    }
+
+    private void ApplyResponsiveLayout(Avalonia.Size size)
+    {
+        if (size.Width <= 1 || size.Height <= 1)
+            return;
+
+        ClockPanel.IsVisible = size.Width >= 1120;
+        SearchShortcutHint.IsVisible = size.Width >= 1120;
+        GlobalSearchBox.Padding = size.Width >= 1120
+            ? new Thickness(30, 0, 72, 0)
+            : new Thickness(30, 0, 10, 0);
+        NavBottom.IsVisible = !_navCollapsed && size.Height >= 560;
+        var searchWidth = Math.Max(220, Math.Min(344, size.Width - 804));
+        SearchHost.Width = searchWidth;
+        GlobalSearchBox.Width = searchWidth;
+    }
+
+    private void OnWindowLayoutUpdated(object? sender, EventArgs e)
+    {
+        if (Math.Abs(ClientSize.Width - _lastResponsiveWidth) < 0.5
+            && Math.Abs(ClientSize.Height - _lastResponsiveHeight) < 0.5)
+            return;
+
+        _lastResponsiveWidth = ClientSize.Width;
+        _lastResponsiveHeight = ClientSize.Height;
+        ApplyResponsiveLayout(ClientSize);
     }
 
     private void OnGlobalSearchKeyDown(object? sender, KeyEventArgs e)
@@ -624,6 +723,11 @@ public partial class MainWindow : Window
         _viewModel.WebStateText = GetWebStateText();
         if (_tabs.Active is PageDocument page)
             _viewModel.RecordRecent(page);
+
+        var waiting = _repository.GetAll().Count(visit => visit.Status == "待接诊");
+        var badge = VisitCountBadge.Child as TextBlock;
+        if (badge is not null)
+            badge.Text = waiting.ToString();
     }
 
     private string GetWebStateText()
@@ -662,6 +766,14 @@ public partial class MainWindow : Window
         }
 
         UpdateShell();
+    }
+
+    private void SetShellInteractionEnabled(bool enabled)
+    {
+        NavHost.IsEnabled = enabled;
+        BusinessTabs.IsEnabled = enabled;
+        PageHost.IsEnabled = enabled;
+        GlobalSearchBox.IsEnabled = enabled;
     }
 
     private void OnRepositoryChanged(object? sender, EventArgs e)

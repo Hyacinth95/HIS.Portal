@@ -7,245 +7,218 @@
   <style>
     :root {
       color-scheme: light;
-      --accent: #0f6cbd;
-      --accent-dark: #0b5595;
-      --text: #172033;
-      --muted: #667085;
-      --line: #e3e8ef;
-      --soft: #f6f9fc;
+      --ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+      --mono: "Cascadia Mono", Consolas, monospace;
+      --text: #182322;
+      --text2: #536160;
+      --text3: #7C8988;
+      --stroke: rgba(16, 40, 38, .10);
+      --stroke2: rgba(16, 40, 38, .18);
+      --accent: #0B6E6E;
+      --accent-dark: #075353;
+      --accent-soft: #DCEEEB;
+      --syn: #7B4B94;
+      --syn-soft: #F4ECF8;
+      --syn-stroke: #C7ADD5;
+      --warn: #9D5D00;
+      --warn-bg: #FFF4CE;
+      --card: #ffffff;
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; min-height: 100%; background: #f3f5f8; }
+    html, body { margin: 0; min-height: 100%; background: #fff; }
     body {
-      font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+      font-family: var(--ui);
       color: var(--text);
-      padding: 18px;
       font-size: 13px;
+      line-height: 1.45;
+      padding: 20px 24px 18px;
     }
-    .page { max-width: 1180px; margin: 0 auto; }
-    .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
-    .eyebrow { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
-    .badge-local { background: #e9f7f1; color: #0b6b4f; border-radius: 10px; padding: 3px 8px; font-size: 11px; font-weight: 600; }
-    h1 { font-size: 24px; margin: 6px 0 4px; letter-spacing: .2px; }
-    .subtitle { color: var(--muted); font-size: 12px; }
-    .session { text-align: right; font-size: 11px; color: var(--muted); }
-    .session strong { display: block; margin-top: 4px; color: var(--text); font: 600 12px "Cascadia Mono", Consolas, monospace; }
-    .grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(260px, .8fr); gap: 14px; }
-    .card { background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 15px; box-shadow: 0 1px 2px rgba(16,24,40,.03); }
-    .card h2 { font-size: 18px; margin: 0 0 3px; }
-    .card .hint { color: var(--muted); font-size: 11px; margin-bottom: 12px; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    label { display: block; color: #475467; font-size: 12px; margin-bottom: 5px; }
-    input, select, textarea {
-      width: 100%; border: 1px solid #dce4ed; background: #fbfcfe; color: var(--text);
-      border-radius: 6px; padding: 8px 10px; font: inherit; outline: none;
+    .form { max-width: 760px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+    .field { margin-bottom: 10px; }
+    label { display: block; color: var(--text2); font-size: 12px; margin: 0 0 5px; height: 18px; }
+    label b { color: var(--text); font-weight: 600; }
+    .control {
+      width: 100%; height: 28px; border: 1px solid var(--stroke2); border-radius: 4px;
+      background: #fff; color: var(--text); padding: 0 9px; font: inherit; outline: none;
+      display: flex; align-items: center; gap: 7px;
     }
-    input:focus, select:focus, textarea:focus { border-color: #6aa8de; box-shadow: 0 0 0 2px rgba(15,108,189,.10); background: #fff; }
-    input[readonly] { color: #475467; background: #f4f7fa; }
-    textarea { min-height: 76px; resize: vertical; line-height: 1.55; }
-    .field { margin-bottom: 11px; }
-    .check { display: flex; align-items: center; gap: 8px; color: #475467; font-size: 12px; margin: 2px 0 12px; }
-    .check input { width: 15px; height: 15px; }
-    .actions { display: flex; align-items: center; gap: 9px; border-top: 1px solid #eef1f5; padding-top: 12px; }
-    button {
-      border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer;
-      background: var(--accent); color: #fff; font-family: inherit; font-size: 13px; font-weight: 600;
+    .control.readonly { background: #F3F6F5; color: var(--text2); }
+    .control .lock { margin-left: auto; color: var(--text3); font-size: 12px; font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; }
+    select.control { padding: 0 6px; appearance: none; background-image: linear-gradient(45deg, transparent 50%, #536160 50%), linear-gradient(135deg, #536160 50%, transparent 50%); background-position: calc(100% - 14px) 12px, calc(100% - 9px) 12px; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+    select.control:focus, textarea:focus { border-color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+    textarea {
+      width: 100%; min-height: 100px; resize: vertical; border: 1px solid var(--stroke2);
+      border-radius: 4px; background: #fff; color: var(--text); padding: 7px 9px; font: inherit;
+      line-height: 1.5; outline: none;
     }
-    button:hover { background: var(--accent-dark); }
-    button.secondary { background: #fff; color: #344054; border: 1px solid #d7dee8; font-weight: 500; }
-    button.secondary:hover { background: #f6f9fc; }
-    .counter-card { background: linear-gradient(145deg, #0f6cbd, #0b4e86); border: 0; color: #fff; }
-    .counter-card h2 { color: #fff; }
-    .counter-card .hint { color: #eaf4fd; }
-    .counter-value { font-size: 48px; font-weight: 600; line-height: 1; margin: 11px 0 5px; }
-    .counter-label { color: #eaf4fd; font-size: 12px; }
-    .counter-btn { width: 100%; margin-top: 15px; background: #fff; color: #0b5595; }
-    .counter-btn:hover { background: #eaf4fd; }
-    .meta { margin-top: 14px; padding-top: 13px; border-top: 1px solid #2c75ad; font-size: 11px; color: #eaf4fd; word-break: break-all; }
-    .meta strong { display: block; margin-top: 4px; color: #fff; font: 600 11px "Cascadia Mono", Consolas, monospace; }
-    .queue { margin-top: 14px; }
-    .queue-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px; font-weight: 600; }
-    .queue-title span { color: var(--muted); font-size: 11px; font-weight: 400; }
-    .queue-item { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid #f0f3f7; }
-    .queue-item:last-child { border-bottom: 0; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #bcd7ef; flex: 0 0 auto; }
-    .dot.active { background: #12b76a; box-shadow: 0 0 0 3px #e9f7f1; }
-    .queue-main { flex: 1; font-size: 11px; color: #475467; }
-    .queue-main b { display: block; font-size: 12px; color: var(--text); font-weight: 600; }
-    .queue-time { color: #667085; font-size: 11px; }
-    .note-box { background: #f8fafc; border-radius: 7px; padding: 10px; color: #667085; font-size: 11px; line-height: 1.65; margin-top: 12px; }
-    .result { margin-top: 12px; border-radius: 6px; padding: 9px 10px; font-size: 11px; background: #e9f7f1; color: #0b6b4f; }
-    @media (max-width: 850px) {
-      body { padding: 14px; }
-      .grid { grid-template-columns: 1fr; }
-      .session { display: none; }
+    .seg { display: inline-flex; align-items: center; height: 28px; padding: 2px; gap: 2px; border-radius: 5px; background: rgba(16,40,38,.05); }
+    .seg button {
+      height: 24px; padding: 0 14px; border: 0; border-radius: 4px; background: transparent;
+      color: var(--text2); font: inherit; font-size: 12px; cursor: pointer;
     }
-    @media (max-width: 640px) {
-      .row { grid-template-columns: 1fr; gap: 8px; }
-      .actions { flex-wrap: wrap; }
-      .header { gap: 8px; }
+    .seg button.on { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08), inset 0 0 0 1px var(--stroke2); position: relative; }
+    .seg button.on::before { content: ""; position: absolute; left: 3px; top: 6px; width: 3px; height: 11px; border-radius: 2px; background: var(--accent); }
+    .check { display: flex; align-items: center; gap: 8px; color: var(--text2); font-size: 12px; margin: 4px 0 12px; }
+    .check input { width: 15px; height: 15px; accent-color: var(--accent); }
+    .actions { display: flex; align-items: center; gap: 8px; padding-top: 2px; }
+    button { font: inherit; }
+    .btn { height: 28px; padding: 0 12px; border-radius: 4px; border: 1px solid var(--stroke2); background: #fff; color: var(--text); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { background: #F4F8F7; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .btn.primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+    .btn.ghost { border-color: transparent; background: transparent; color: var(--text2); }
+    .btn.ghost:hover { background: rgba(16,40,38,.05); }
+    .sep { width: 1px; height: 18px; background: var(--stroke2); margin: 0 2px; }
+    .counter { font-family: var(--mono); font-size: 12px; color: var(--text); }
+    .counter-label { font-size: 12px; color: var(--text2); }
+    .feedback {
+      margin-top: 12px; border: 1px dashed var(--syn-stroke); background: var(--syn-soft);
+      border-radius: 4px; padding: 7px 10px; color: #5B3570; font-size: 12px; min-height: 44px;
     }
+    .feedback .head { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+    .feedback .hatch { width: 9px; height: 9px; background: repeating-linear-gradient(135deg, rgba(123,75,148,.34) 0 1.5px, transparent 1.5px 5px); }
+    .feedback .body { margin-top: 3px; }
+    .feedback.warn { border-style: solid; border-color: #E6C36A; background: var(--warn-bg); color: #6B4000; }
+    .muted { color: var(--text3); font-size: 11px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; }
   </style>
 </head>
 <body>
-  <main class="page">
-    <header class="header">
-      <div>
-        <div class="eyebrow"><span>仁和医院 · 门诊医生站</span><span class="badge-local">本地 HTML · 离线</span></div>
-        <h1>检查申请单</h1>
-        <div class="subtitle">此表单由官方 NativeWebView 加载，仅用于验证真实浏览器控件与会话状态。</div>
+  <div class="form" id="form">
+    <div class="grid2">
+      <div class="field">
+        <label>患者姓名</label>
+        <div class="control readonly" id="patient">周予安<span class="lock">&#xE72E;</span></div>
       </div>
-      <div class="session">
-        当前 Web 会话
-        <strong id="sessionTop">SID-...</strong>
+      <div class="field">
+        <label>就诊号</label>
+        <div class="control readonly" id="visitNo">MZ20261115-012<span class="lock">&#xE72E;</span></div>
       </div>
-    </header>
+    </div>
 
-    <section class="grid">
-      <div class="card">
-        <h2>申请信息</h2>
-        <div class="hint">修改内容后切换业务标签，再回到本页应保持原值。</div>
-
-        <div class="row">
-          <div class="field">
-            <label for="patient">患者姓名</label>
-            <input id="patient" value="林芷晴" readonly />
-          </div>
-          <div class="field">
-            <label for="visitNo">就诊号</label>
-            <input id="visitNo" value="MZ20261108-001" readonly />
-          </div>
-        </div>
-
-        <div class="row">
-          <div class="field">
-            <label for="exam">检查项目</label>
-            <select id="exam">
-              <option>胸部 CT 平扫</option>
-              <option>心电图检查</option>
-              <option>腹部彩色多普勒超声</option>
-              <option>血常规 + 心肌酶谱</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="priority">申请优先级</label>
-            <select id="priority">
-              <option>常规</option>
-              <option>优先</option>
-              <option>加急</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="note">临床备注</label>
-          <textarea id="note" placeholder="输入检查目的、注意事项或随访要求…"></textarea>
-        </div>
-
-        <label class="check"><input id="agree" type="checkbox" checked /> 已向患者说明检查注意事项</label>
-
-        <div class="actions">
-          <button id="submitBtn" type="button">提交演示申请</button>
-          <button id="resetBtn" class="secondary" type="button">清空备注</button>
-          <span id="result" style="color:#667085;font-size:11px;margin-left:auto">尚未提交</span>
-        </div>
-        <div id="resultBox" class="result" hidden></div>
+    <div class="grid2">
+      <div class="field">
+        <label>检查项目</label>
+        <select class="control" id="exam" aria-label="检查项目">
+          <option selected>胸部 CT 平扫</option>
+          <option>胸部 CT 增强</option>
+          <option>心电图</option>
+          <option>腹部超声</option>
+        </select>
       </div>
-
-      <aside>
-        <div class="card counter-card">
-          <h2>可观察计数</h2>
-          <div class="hint">切换标签或验证 DOM 保留时，此计数应保持不变。</div>
-          <div id="counterValue" class="counter-value">0</div>
-          <div class="counter-label">本会话累计点击</div>
-          <button id="countBtn" class="counter-btn" type="button">增加一次</button>
-          <div class="meta">
-            JS 会话 ID
-            <strong id="sessionId">SID-...</strong>
-            脚本引擎：WebView2 / JavaScript
-          </div>
+      <div class="field">
+        <label>申请优先级</label>
+        <div class="seg" id="priority" role="group" aria-label="申请优先级">
+          <button type="button" data-p="常规">常规</button>
+          <button type="button" data-p="优先" class="on">优先</button>
+          <button type="button" data-p="加急">加急</button>
         </div>
+      </div>
+    </div>
 
-        <div class="card queue">
-          <div class="queue-title">今日检查队列 <span>合成数据</span></div>
-          <div class="queue-item">
-            <span class="dot active"></span>
-            <div class="queue-main"><b>林芷晴 · 胸部 CT</b>心血管内科 · 08:30</div>
-            <div class="queue-time">进行中</div>
-          </div>
-          <div class="queue-item">
-            <span class="dot"></span>
-            <div class="queue-main"><b>周子墨 · 心电图</b>呼吸内科 · 09:15</div>
-            <div class="queue-time">待检查</div>
-          </div>
-          <div class="queue-item">
-            <span class="dot"></span>
-            <div class="queue-main"><b>陈思远 · 腹部超声</b>消化内科 · 09:45</div>
-            <div class="queue-time">待检查</div>
-          </div>
-          <div class="note-box">此页面没有外部业务请求。输入、计数与下方的 JS 会话 ID 用于验证同一 WebView 实例在标签切换后仍存活。</div>
-        </div>
-      </aside>
-    </section>
-  </main>
+    <div class="field">
+      <label>临床备注</label>
+      <textarea id="note" aria-label="临床备注">活动后胸闷气短 3 天，拟行胸部 CT 平扫排除肺部病变。</textarea>
+    </div>
+
+    <label class="check">
+      <input type="checkbox" id="agree" checked />
+      <span>已向患者说明检查注意事项</span>
+      <span class="muted">本地复选框，初始已勾选</span>
+    </label>
+
+    <div class="actions">
+      <button class="btn primary" id="submit" type="button">▶ 提交演示申请</button>
+      <button class="btn ghost" id="clear" type="button">清空备注</button>
+      <span class="sep"></span>
+      <button class="btn ghost" id="increment" type="button">＋ 增加一次</button>
+      <span class="counter-label">本地计数</span>
+      <span class="counter" id="counter">3</span>
+    </div>
+
+    <div class="feedback" id="feedback">
+      <div class="head"><span class="hatch"></span><span id="feedbackTitle">本地演示反馈 · 等待提交</span></div>
+      <div class="body" id="feedbackBody">点击“提交演示申请”只会在本页产生反馈；这里没有发送任何真实申请。</div>
+    </div>
+  </div>
 
   <script>
     (() => {
-      const note = document.getElementById('note');
-      const counterValue = document.getElementById('counterValue');
-      const sessionId = 'SID-' + (crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Math.random().toString(16).slice(2, 10)).toUpperCase();
-      let counter = 0;
+      const $ = id => document.getElementById(id);
+      const note = $('note');
+      const exam = $('exam');
+      const counterEl = $('counter');
+      const feedback = $('feedback');
+      const feedbackTitle = $('feedbackTitle');
+      const feedbackBody = $('feedbackBody');
+      const sessionId = 'sess-' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
+      let counter = 3;
+      let priority = '优先';
 
-      document.getElementById('sessionId').textContent = sessionId;
-      document.getElementById('sessionTop').textContent = sessionId;
+      const renderCounter = () => { counterEl.textContent = String(counter); };
 
-      const render = () => { counterValue.textContent = String(counter); };
-
-      document.getElementById('countBtn').addEventListener('click', () => {
-        counter += 1;
-        render();
+      document.querySelectorAll('#priority button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          priority = btn.dataset.p;
+          document.querySelectorAll('#priority button').forEach(other => other.classList.toggle('on', other === btn));
+        });
       });
 
-      document.getElementById('resetBtn').addEventListener('click', () => {
-        note.value = '';
-        note.focus();
+      const now = () => new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      const setFeedback = (text, warn) => {
+        feedback.classList.toggle('warn', !!warn);
+        feedbackTitle.textContent = '本地演示反馈 · ' + now();
+        feedbackBody.textContent = text;
+      };
+
+      $('submit').addEventListener('click', () => {
+        if (!$('agree').checked) {
+          setFeedback('请先确认已说明检查注意事项；本次没有产生申请反馈。', true);
+          return;
+        }
+        const message = '已在本页记录演示申请：' + $('exam').value + ' · ' + priority +
+          '。这不是提交成功——没有发送任何真实申请。';
+        setFeedback(message, false);
       });
 
-      document.getElementById('submitBtn').addEventListener('click', () => {
-        const box = document.getElementById('resultBox');
-        const result = document.getElementById('result');
-        const pending = document.getElementById('agree').checked ? '演示申请已生成' : '请先确认已说明注意事项';
-        result.textContent = pending;
-        result.style.color = document.getElementById('agree').checked ? '#0b6b4f' : '#b54708';
-        box.hidden = false;
-        box.textContent = `检查申请「${document.getElementById('exam').value}」已保存到本页会话；会话 ${sessionId}。`;
-      });
+      $('clear').addEventListener('click', () => { note.value = ''; note.focus(); });
 
+      $('increment').addEventListener('click', () => { counter += 1; renderCounter(); setFeedback('本页本地计数已增加到 ' + counter + '；未写入任何真实记录。', false); });
+
+      renderCounter();
+
+      // Test/automation bridge retained from the original page; all calls are local.
       window.portalDemo = {
         getState: () => ({
           note: note.value,
           counter,
           sessionId,
-          patient: document.getElementById('patient').value,
-          exam: document.getElementById('exam').value,
-          priority: document.getElementById('priority').value,
-          agreed: document.getElementById('agree').checked
+          patient: '周予安',
+          exam: exam.value,
+          priority,
+          agreed: $('agree').checked
         }),
         setState: (state) => {
           if (!state) return;
           if (typeof state.note === 'string') note.value = state.note;
-          if (Number.isInteger(state.counter)) { counter = state.counter; render(); }
-          if (typeof state.exam === 'string') document.getElementById('exam').value = state.exam;
-          if (typeof state.priority === 'string') document.getElementById('priority').value = state.priority;
-          if (typeof state.agreed === 'boolean') document.getElementById('agree').checked = state.agreed;
+          if (Number.isInteger(state.counter)) { counter = state.counter; renderCounter(); }
+          if (typeof state.exam === 'string') exam.value = state.exam;
+          if (typeof state.priority === 'string') {
+            priority = state.priority;
+            document.querySelectorAll('#priority button').forEach(btn => btn.classList.toggle('on', btn.dataset.p === priority));
+          }
+          if (typeof state.agreed === 'boolean') $('agree').checked = state.agreed;
           return window.portalDemo.getState();
         },
-        increment: () => { counter += 1; render(); return counter; },
-        getSessionId: () => sessionId
+        increment: () => { counter += 1; renderCounter(); return counter; },
+        getSessionId: () => sessionId,
+        submit: () => { $('submit').click(); return feedbackBody.textContent; }
       };
 
-      render();
-      document.getElementById('result').textContent = '就绪 · ' + sessionId;
+      document.getElementById('feedbackBody').textContent =
+        '点击“提交演示申请”只会在本页产生反馈；这里没有发送任何真实申请。';
+      document.title = '检查申请 · 本地演示 · ' + sessionId;
     })();
   </script>
 </body>
