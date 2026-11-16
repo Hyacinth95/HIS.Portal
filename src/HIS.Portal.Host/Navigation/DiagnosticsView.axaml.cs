@@ -35,89 +35,95 @@ public partial class DiagnosticsView : UserControl, IDisposable
 
         RefreshCount++;
         var snapshot = _diagnostics.Snapshot();
+        var openTabs = Math.Max(0, snapshot.PagesOpened - snapshot.PagesClosed);
 
-        InstanceStatusText.Text = snapshot.IsPrimaryInstance ? "主实例" : "第二实例";
-        PluginStatusText.Text = "0 个插件";
-        TabStatusText.Text = $"标签 {snapshot.PagesOpened - snapshot.PagesClosed}";
+        SnapshotTimeText.Text = DateTime.Now.ToString("HH:mm:ss");
+        StatInstanceValue.Text = snapshot.IsPrimaryInstance ? "主实例" : "第二实例";
+        StatInstanceDetail.Text = snapshot.IsPrimaryInstance ? "第二实例：未运行" : "已取得单实例锁";
+        StatPluginValue.Text = "0";
+        StatPluginDetail.Text = "暂无业务插件";
+        StatTabValue.Text = openTabs.ToString();
+        StatTabDetail.Text = "当前已打开页面";
+        StatRunValue.Text = "运行中";
+        StatRunDetail.Text = snapshot.SafeMode ? "安全模式 · 仅平台页" : "空启动 · 非安全模式";
+
         InstanceIdValue.Text = snapshot.InstanceId;
         ProcessIdValue.Text = snapshot.ProcessId.ToString();
-        StartedAtValue.Text = snapshot.StartedAtUtc.ToString("O");
-        RuntimeValue.Text = $".NET {snapshot.RuntimeVersion}";
+        StartedAtValue.Text = snapshot.StartedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+        RuntimeValue.Text = $"桌面运行时 · {System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture} · .NET {snapshot.RuntimeVersion}";
         OsValue.Text = snapshot.OperatingSystem;
-        MutexValue.Text = snapshot.MutexName;
-        MutexRecoveredValue.Text = snapshot.AbandonedMutexRecovered ? "是（已接管）" : "否";
+        MutexValue.Text = snapshot.IsPrimaryInstance ? "已持有单实例锁" : "未持有单实例锁";
+        ToolTip.SetTip(MutexValue, snapshot.MutexName);
+        MutexRecoveredValue.Text = snapshot.AbandonedMutexRecovered ? "是 · 已接管" : "无 · 上次正常退出";
+
         StoreRootValue.Text = snapshot.StoreRoot;
         DiagnosticsDirectoryValue.Text = snapshot.DiagnosticsDirectory;
-        StoreWriteValue.Text = "未实现（S0 不写 store）";
-        PluginLoaderValue.Text = snapshot.PluginLoadingImplemented ? "已实现" : "未实现（无加载器）";
-        NoPluginsValue.Text = snapshot.NoPlugins ? "已请求（空启动）" : "未请求";
-        SafeModeValue.Text = snapshot.SafeMode ? "已请求（已记录）" : "未请求";
+        ToolTip.SetTip(StoreRootValue, snapshot.StoreRoot);
+        ToolTip.SetTip(DiagnosticsDirectoryValue, snapshot.DiagnosticsDirectory);
+        StoreWriteValue.Text = "只读展示（本页不写 store）";
+
+        PluginLoaderValue.Text = snapshot.PluginLoadingImplemented ? "已加载" : "未加载（没有可用插件）";
+        NoPluginsValue.Text = snapshot.NoPlugins ? "空启动" : "普通启动";
+        SafeModeValue.Text = snapshot.SafeMode ? "安全模式" : "非安全模式";
+
         OpenedCountValue.Text = snapshot.PagesOpened.ToString();
         ClosedCountValue.Text = snapshot.PagesClosed.ToString();
         ReleasedCountValue.Text = snapshot.PagesReleased.ToString();
         ActivationCountValue.Text = snapshot.ActivationRequestCount.ToString();
 
         var events = snapshot.Events.TakeLast(40).Reverse().ToArray();
-        EventCountText.Text = $"显示 {events.Length} / 共 {snapshot.Events.Count} 条";
+        EventCountText.Text = $"显示 {events.Length} 条 · 最多保留 40 条";
         EventListPanel.Children.Clear();
+        EventEmptyState.IsVisible = events.Length == 0;
+        EventListPanel.IsVisible = events.Length > 0;
         if (events.Length == 0)
-        {
-            EventListPanel.Children.Add(new TextBlock
-            {
-                Text = "暂无事件。",
-                FontSize = 11,
-                Foreground = new SolidColorBrush(Color.Parse("#667085")),
-                Margin = new Thickness(4, 8),
-            });
             return;
-        }
 
         foreach (var item in events)
         {
             var row = new Grid
             {
-                ColumnDefinitions = new ColumnDefinitions("78,86,*"),
-                Margin = new Thickness(2, 3),
+                Height = 30,
+                Margin = new Thickness(10, 0),
+                ColumnDefinitions = new ColumnDefinitions("84,78,*"),
             };
             row.Children.Add(new TextBlock
             {
-                Text = item.TimestampUtc.ToLocalTime().ToString("HH:mm:ss.fff"),
+                Text = item.TimestampUtc.ToLocalTime().ToString("HH:mm:ss"),
                 FontFamily = new FontFamily("Cascadia Mono, Consolas, monospace"),
-                FontSize = 10,
-                Foreground = new SolidColorBrush(Color.Parse("#667085")),
+                FontSize = 11,
+                Foreground = new SolidColorBrush(Color.Parse("#536160")),
+                VerticalAlignment = VerticalAlignment.Center,
             });
+
             var category = new Border
             {
-                Background = new SolidColorBrush(Color.Parse("#F2F4F7")),
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(5, 0),
+                Classes = { "Tag" },
+                VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Left,
-                Child = new TextBlock
-                {
-                    Text = item.Category,
-                    FontSize = 9,
-                    Foreground = new SolidColorBrush(Color.Parse("#475467")),
-                },
+                Child = new TextBlock { Text = item.Category, FontSize = 11 },
             };
+            if (string.Equals(item.Category, "标签", StringComparison.Ordinal))
+                category.Classes.Add("Accent");
+            else if (string.Equals(item.Category, "预览", StringComparison.Ordinal))
+                category.Classes.Add("Syn");
             Grid.SetColumn(category, 1);
             row.Children.Add(category);
+
             var message = new TextBlock
             {
                 Text = item.Message,
-                FontSize = 10,
-                Foreground = new SolidColorBrush(Color.Parse("#344054")),
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(8, 0, 0, 0),
+                FontSize = 12,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center,
             };
             Grid.SetColumn(message, 2);
             row.Children.Add(message);
 
             EventListPanel.Children.Add(new Border
             {
-                Background = new SolidColorBrush(Color.Parse("#FBFCFE")),
-                BorderBrush = new SolidColorBrush(Color.Parse("#EEF2F6")),
+                BorderBrush = new SolidColorBrush(Color.Parse("#0E102826")),
                 BorderThickness = new Thickness(0, 0, 0, 1),
-                Padding = new Thickness(4, 3),
                 Child = row,
             });
         }

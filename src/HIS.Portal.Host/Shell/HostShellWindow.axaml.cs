@@ -10,16 +10,18 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaFluentUI.Controls;
 using AvaloniaFluentUI.Controls.Primitives;
+using AvaloniaFluentUI.Windowing;
 using HIS.Portal.Host.Bootstrap;
 using HIS.Portal.Host.Diagnostics;
 using HIS.Portal.Host.Infrastructure;
 using HIS.Portal.Host.Navigation;
 using HIS.Portal.Host.Plugins;
 using HIS.Portal.SDK.Routing;
+using HIS.Portal.Shared;
 
 namespace HIS.Portal.Host.Shell;
 
-public partial class HostShellWindow : Window, IPluginViewHost
+public partial class HostShellWindow : FluentWindow, IPluginViewHost
 {
     private readonly HostBootstrapper _host;
     private readonly HostDiagnostics _diagnostics;
@@ -35,8 +37,6 @@ public partial class HostShellWindow : Window, IPluginViewHost
     private Control? _closeDialogFocusReturn;
     private Control? _searchReturnFocus;
     private Control? _demoReturnFocus;
-    private Geometry? _chevronDown;
-    private Geometry? _chevronRight;
     private bool _syncingTabs;
     private bool _shutdownApproved;
     private bool _shutdownInProgress;
@@ -69,8 +69,14 @@ public partial class HostShellWindow : Window, IPluginViewHost
         InitializeComponent();
         DataContext = _viewModel;
 
-        _chevronDown = Application.Current?.Resources["IconChevronDown"] as Geometry;
-        _chevronRight = Application.Current?.Resources["IconChevronRight"] as Geometry;
+        // The design's 40 px custom title bar is real content: the FluentWindow template
+        // supplies only the native caption buttons and the drag/resize behaviour.
+        TitleBarTemplateSettings.Height = 40;
+        TitleBarTemplateSettings.TitleIsVisible = false;
+        TitleBarTemplateSettings.IconIsVisible = false;
+        TitleBarTemplateSettings.ContentIsVisible = true;
+        TitleBarTemplateSettings.ContentMargin = new Thickness(0);
+        TitleBarTemplateSettings.Margin = new Thickness(0);
 
         _tabs.ClosePrompt = PromptCloseAsync;
         _exitCoordinator.ClosePrompt = PromptCloseAsync;
@@ -334,8 +340,12 @@ public partial class HostShellWindow : Window, IPluginViewHost
     {
         SessionMaskTitle.Text = title;
         SessionMaskDetail.Text = detail;
+        SessionMaskStateText.Text = $"当前真实会话状态：{title}";
         SessionMask.IsVisible = true;
         SessionMask.Focus();
+        Classes.Add("session-locked");
+        SetStatusDot("#9D5D00");
+        _viewModel.SetStatus("会话已冻结 · 受保护内容已封存");
         SetShellInteractionEnabled(false);
         _diagnostics.Record("s4", "Session mask shown: " + title);
     }
@@ -343,6 +353,9 @@ public partial class HostShellWindow : Window, IPluginViewHost
     private void HideSessionMask()
     {
         SessionMask.IsVisible = false;
+        Classes.Remove("session-locked");
+        SetStatusDot("#0F7B0F");
+        _viewModel.SetStatus("就绪");
         SetShellInteractionEnabled(!DemoOverlay.IsVisible && !CloseDialogOverlay.IsVisible);
         _diagnostics.Record("s4", "Session mask hidden.");
     }
@@ -495,13 +508,28 @@ public partial class HostShellWindow : Window, IPluginViewHost
             return existing;
         }
 
-        var descriptor = key == HostPageKeys.Diagnostics
-            ? _host.Pages.CreateDiagnostics()
-            : key == HostPageKeys.Workspace
-                ? _host.Pages.CreateWorkspace()
-                : throw new ArgumentOutOfRangeException(nameof(key), key, "Unknown platform page.");
+        HostPageViewDescriptor descriptor;
+        try
+        {
+            descriptor = key == HostPageKeys.Diagnostics
+                ? _host.Pages.CreateDiagnostics()
+                : key == HostPageKeys.Workspace
+                    ? _host.Pages.CreateWorkspace()
+                    : throw new ArgumentOutOfRangeException(nameof(key), key, "Unknown platform page.");
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.RecordPageOpenFailure(key.ToString(), ex.GetBaseException().Message);
+            SetStatus($"无法打开页面：{ex.GetBaseException().Message}，已保留当前页面");
+            ShowPageError($"无法打开页面 · 未找到该页面，已保留当前页面");
+            return null;
+        }
 
         _views[descriptor.Page] = descriptor.View;
+        if (descriptor.View is WorkspaceView workspaceView)
+        {
+            workspaceView.OpenDiagnosticsRequested += OnWorkspaceOpenDiagnosticsRequested;
+        }
         try
         {
             var result = await _tabs.OpenAsync(descriptor.Page).ConfigureAwait(true);
@@ -518,6 +546,7 @@ public partial class HostShellWindow : Window, IPluginViewHost
             (descriptor.View as IDisposable)?.Dispose();
             _diagnostics.RecordPageOpenFailure(key.ToString(), ex.GetBaseException().Message);
             SetStatus($"打开页面失败：{ex.GetBaseException().Message}");
+            ShowPageError($"无法打开页面 · {ex.GetBaseException().Message}，已保留当前页面");
 
             var opened = _tabs.Find(key);
             if (opened is not null)
@@ -644,6 +673,21 @@ public partial class HostShellWindow : Window, IPluginViewHost
             (int)Math.Round(top * scale));
     }
 
+    private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+
+        if (e.ClickCount == 2)
+        {
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+            e.Handled = true;
+            return;
+        }
+
+        BeginMoveDrag(e);
+    }
+
     private void OnWindowSizeChanged(object? sender, SizeChangedEventArgs e)
     {
         if (e.NewSize.Width > 1 && e.NewSize.Height > 1)
@@ -652,21 +696,25 @@ public partial class HostShellWindow : Window, IPluginViewHost
 
     private void ApplyResponsiveLayout(double width, double height)
     {
-        ClockPanel.IsVisible = width >= 1180;
-        NavBottom.IsVisible = height >= 620;
+        ClockPanel.IsVisible = width >= 1120;
+        NavBottom.IsVisible = height >= 600 && !_navCollapsed;
+        QuickEntryButton.IsVisible = width >= 1180;
+        NotificationButton.IsVisible = width >= 1080;
+        IdentityButton.IsVisible = width >= 1000;
+        TitleBarSearch.Width = Math.Max(220, Math.Min(300, width - 700));
 
-        SearchPopup.Width = Math.Max(420, Math.Min(620, width - 64));
-        SearchPopup.MaxHeight = Math.Max(240, Math.Min(420, height - 80));
-        DemoDialog.Width = Math.Max(620, Math.Min(760, width - 64));
-        DemoDialog.MaxHeight = Math.Max(320, Math.Min(470, height - 70));
+        SearchPopup.Width = Math.Max(420, Math.Min(480, width - 80));
+        SearchPopup.MaxHeight = Math.Max(280, Math.Min(500, height - 60));
+        DemoDialog.Width = Math.Max(460, Math.Min(540, width - 80));
+        DemoDialog.MaxHeight = Math.Max(320, Math.Min(540, height - 70));
     }
 
     private void UpdateClock()
     {
         var now = DateTime.Now;
         var culture = CultureInfo.GetCultureInfo("zh-CN");
-        HeaderDateText.Text = now.ToString("M月d日 dddd", culture);
-        HeaderClockText.Text = now.ToString("HH:mm:ss", culture);
+        HeaderClockText.Text = now.ToString("HH:mm", culture);
+        HeaderDateText.Text = now.ToString("MM-dd ddd", culture);
 
         // Idle expiry: the 15 s shell tick proactively evaluates the injected clock, so a session past
         // its ExpiresAt freezes even without a navigation/capability call.
@@ -689,6 +737,11 @@ public partial class HostShellWindow : Window, IPluginViewHost
     private async void OnOpenDiagnosticsClick(object? sender, RoutedEventArgs e)
     {
         DismissSearchForNavigation();
+        await OpenDiagnosticsAsync();
+    }
+
+    private async void OnWorkspaceOpenDiagnosticsRequested(object? sender, EventArgs e)
+    {
         await OpenDiagnosticsAsync();
     }
 
@@ -864,8 +917,9 @@ public partial class HostShellWindow : Window, IPluginViewHost
         _closeDialogFocusRestored = false;
         CloseDialogTitle.Text = forExit ? "退出前确认" : "关闭页面前确认";
         CloseDialogDetail.Text = page.Title;
+        CloseDialogPageKey.Text = page.Key.ToString();
         CloseDialogMessage.Text =
-            "当前页面有未保存的更改。保存会更新页面状态；放弃会丢弃草稿；取消会保留页面与草稿。";
+            "该页面有未保存的草稿。关闭后，未保存的编辑将无法恢复。";
         SetShellInteractionEnabled(false);
         CloseDialogOverlay.IsVisible = true;
         DialogSaveButton.Focus();
@@ -1098,6 +1152,7 @@ public partial class HostShellWindow : Window, IPluginViewHost
         _searchOpen = true;
         _searchFocusRestored = false;
         SearchOverlay.IsVisible = true;
+        TitleBarSearch.IsVisible = false;
         RebuildSearchResults();
         GlobalSearchBox.Focus();
         GlobalSearchBox.SelectAll();
@@ -1111,11 +1166,13 @@ public partial class HostShellWindow : Window, IPluginViewHost
         var focusReturn = _searchReturnFocus;
         _searchOpen = false;
         SearchOverlay.IsVisible = false;
+        TitleBarSearch.IsVisible = true;
         _searchEntries.Clear();
         _searchButtons.Clear();
         _searchSelectedIndex = -1;
         _lastSearchRealCount = 0;
         _lastSearchDemoCount = 0;
+        SearchCountText.Text = "0 项";
         _suppressSearchChange = true;
         try
         {
@@ -1148,75 +1205,83 @@ public partial class HostShellWindow : Window, IPluginViewHost
         _lastSearchRealCount = results.RealPages.Count;
         _lastSearchDemoCount = results.DemoPreviews.Count;
         _searchSelectedIndex = _searchEntries.Count == 0 ? -1 : 0;
+        SearchCountText.Text = $"{_searchEntries.Count} 项";
 
         SearchResultsPanel.Children.Clear();
         _searchButtons.Clear();
 
         if (_lastSearchRealCount > 0)
         {
-            AddSearchGroupHeader("可用页面", "Enter 打开", accent: true);
+            AddSearchGroupHeader("可用页面", "打开或激活标签", accent: true, hatch: false);
             foreach (var entry in results.RealPages)
                 AddSearchButton(entry);
         }
 
         if (_lastSearchDemoCount > 0)
         {
-            AddSearchGroupHeader(DemoShellPreview.Marker, "仅打开本地说明", accent: false);
+            AddSearchGroupHeader(
+                DemoShellPreview.Marker,
+                "仅打开预览弹层",
+                accent: false,
+                hatch: true,
+                topMargin: _lastSearchRealCount > 0 ? 6 : 0);
             foreach (var entry in results.DemoPreviews)
                 AddSearchButton(entry);
         }
 
         if (_searchEntries.Count == 0)
-        {
-            var empty = new StackPanel
-            {
-                Margin = new Thickness(20, 18),
-                Spacing = 5,
-                Children =
-                {
-                    new TextBlock
-                    {
-                        Text = "没有匹配的页面或演示",
-                        FontSize = 12,
-                        FontWeight = FontWeight.SemiBold,
-                        HorizontalAlignment = HorizontalAlignment.Center,
-                    },
-                    new TextBlock
-                    {
-                        Text = "可尝试“工作区”“诊断”或“通知”。",
-                        FontSize = 11,
-                        Foreground = new SolidColorBrush(Color.Parse("#667085")),
-                        HorizontalAlignment = HorizontalAlignment.Center,
-                    },
-                },
-            };
-            SearchResultsPanel.Children.Add(empty);
-        }
+            SearchResultsPanel.Children.Add(BuildSearchEmptyState());
 
         UpdateSearchSelectionVisuals();
     }
 
-    private void AddSearchGroupHeader(string title, string hint, bool accent)
+    private void AddSearchGroupHeader(string title, string hint, bool accent, bool hatch, double topMargin = 0)
     {
         var grid = new Grid
         {
-            Margin = new Thickness(8, 8, 8, 4),
-            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+            Margin = new Thickness(8, 8 + topMargin, 8, 4),
+            ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto"),
         };
-        grid.Children.Add(new TextBlock
+
+        Control marker = hatch
+            ? new HatchSurface
+            {
+                Width = 9,
+                Height = 9,
+                LineColor = Color.Parse("#577B4B94"),
+                VerticalAlignment = VerticalAlignment.Center,
+            }
+            : new Border
+            {
+                Width = 3,
+                Height = 10,
+                CornerRadius = new CornerRadius(2),
+                Background = new SolidColorBrush(Color.Parse("#0B6E6E")),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+        grid.Children.Add(marker);
+
+        var label = new TextBlock
         {
             Text = title,
-            FontSize = 10,
+            FontSize = 12,
             FontWeight = FontWeight.SemiBold,
-            Foreground = new SolidColorBrush(Color.Parse(accent ? "#0B5595" : "#B54708")),
-        });
+            Margin = new Thickness(6, 0, 0, 0),
+            Foreground = new SolidColorBrush(Color.Parse(accent ? "#182322" : "#7B4B94")),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(label, 1);
+        grid.Children.Add(label);
+
         var hintText = new TextBlock
         {
             Text = hint,
-            FontSize = 10,
-            Foreground = new SolidColorBrush(Color.Parse("#98A2B3")),
+            FontSize = 11,
+            Margin = new Thickness(8, 0, 0, 0),
+            Foreground = new SolidColorBrush(Color.Parse("#7C8988")),
+            VerticalAlignment = VerticalAlignment.Center,
         };
-        Grid.SetColumn(hintText, 1);
+        Grid.SetColumn(hintText, 3);
         grid.Children.Add(hintText);
         SearchResultsPanel.Children.Add(grid);
     }
@@ -1225,62 +1290,78 @@ public partial class HostShellWindow : Window, IPluginViewHost
     {
         var index = _searchEntries.IndexOf(entry);
         var isReal = entry.IsRealPlatformPage;
-        var icon = new Border
+
+        var content = new Grid
         {
-            Width = 28,
-            Height = 28,
-            CornerRadius = new CornerRadius(7),
-            Background = new SolidColorBrush(Color.Parse(isReal ? "#EAF4FD" : "#FFF4E5")),
-            Child = new PathIcon
+            Height = 34,
+            ColumnDefinitions = new ColumnDefinitions("3,24,104,*,Auto"),
+        };
+
+        var rail = new Border
+        {
+            Classes = { "SearchRail" },
+            Width = 3,
+            Height = 14,
+            CornerRadius = new CornerRadius(2),
+            Background = new SolidColorBrush(Color.Parse("#0B6E6E")),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        content.Children.Add(rail);
+
+        var iconBox = new Border
+        {
+            Width = 24,
+            Height = 24,
+            CornerRadius = new CornerRadius(4),
+            VerticalAlignment = VerticalAlignment.Center,
+            Background = new SolidColorBrush(Color.Parse(isReal ? "#DCEEEB" : "#F4ECF8")),
+            Child = new TextBlock
             {
-                Width = 14,
-                Height = 14,
-                Data = (Geometry?)Application.Current?.Resources[
-                    isReal
-                        ? entry.PageKey == HostPageKeys.Workspace ? "IconHome" : "IconPulse"
-                        : "IconSparkle"],
-                Foreground = new SolidColorBrush(Color.Parse(isReal ? "#0F6CBD" : "#B54708")),
+                Text = isReal
+                    ? entry.PageKey == HostPageKeys.Workspace ? "\uECA5" : "\uE9D9"
+                    : DemoGlyph(entry.DemoKey),
+                FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
+                FontSize = 12,
+                Foreground = new SolidColorBrush(Color.Parse(isReal ? "#0B6E6E" : "#7B4B94")),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             },
         };
+        Grid.SetColumn(iconBox, 1);
+        content.Children.Add(iconBox);
 
         var title = new TextBlock
         {
             Text = entry.Title,
             FontSize = 12,
             FontWeight = FontWeight.SemiBold,
+            Margin = new Thickness(9, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
         };
+        Grid.SetColumn(title, 2);
+        content.Children.Add(title);
+
         var subtitle = new TextBlock
         {
             Text = entry.Subtitle,
-            FontSize = 10,
-            Foreground = new SolidColorBrush(Color.Parse(isReal ? "#475467" : "#B54708")),
+            FontSize = 12,
+            Foreground = new SolidColorBrush(Color.Parse("#536160")),
+            VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
-        var contentText = new StackPanel
-        {
-            Margin = new Thickness(9, 0, 0, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-            Spacing = 1,
-            Children = { title, subtitle },
-        };
+        Grid.SetColumn(subtitle, 3);
+        content.Children.Add(subtitle);
+
         var action = new TextBlock
         {
-            Text = isReal ? "打开" : "预览",
-            FontSize = 10,
-            Foreground = new SolidColorBrush(Color.Parse(isReal ? "#0F6CBD" : "#B54708")),
+            Text = isReal ? "打开标签" : "打开预览",
+            FontSize = 11,
+            Foreground = new SolidColorBrush(Color.Parse(isReal ? "#0B6E6E" : "#7B4B94")),
             VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(8, 0, 0, 0),
         };
-
-        var content = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"),
-        };
-        content.Children.Add(icon);
-        Grid.SetColumn(contentText, 1);
-        content.Children.Add(contentText);
-        Grid.SetColumn(action, 2);
+        Grid.SetColumn(action, 4);
         content.Children.Add(action);
 
         var button = new Button
@@ -1288,6 +1369,8 @@ public partial class HostShellWindow : Window, IPluginViewHost
             Classes = { "SearchResultItem" },
             Content = content,
             Tag = index,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
         ToolTip.SetTip(button, entry.AccessibleName);
         AutomationProperties.SetAutomationId(button, $"SearchResult{index}");
@@ -1296,6 +1379,79 @@ public partial class HostShellWindow : Window, IPluginViewHost
         _searchButtons.Add(button);
         SearchResultsPanel.Children.Add(button);
     }
+
+    private Control BuildSearchEmptyState()
+    {
+        var panel = new StackPanel
+        {
+            Margin = new Thickness(0, 22, 0, 18),
+            Spacing = 6,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        panel.Children.Add(new Border
+        {
+            Width = 40,
+            Height = 40,
+            CornerRadius = new CornerRadius(20),
+            BorderBrush = new SolidColorBrush(Color.Parse("#2E102826")),
+            BorderThickness = new Thickness(1),
+            Background = new SolidColorBrush(Color.Parse("#F3F6F5")),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = "\uE721",
+                FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
+                FontSize = 16,
+                Foreground = new SolidColorBrush(Color.Parse("#7C8988")),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "没有匹配的页面或演示",
+            FontSize = 13,
+            FontWeight = FontWeight.SemiBold,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "可以试试这些关键词",
+            FontSize = 12,
+            Foreground = new SolidColorBrush(Color.Parse("#7C8988")),
+            HorizontalAlignment = HorizontalAlignment.Center,
+        });
+
+        var tags = new StackPanel
+        {
+            Margin = new Thickness(0, 4, 0, 0),
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        foreach (var keyword in new[] { "工作区", "诊断", "通知", "插件" })
+        {
+            tags.Children.Add(new Border
+            {
+                Classes = { "Tag", "Line" },
+                Child = new TextBlock { Text = keyword },
+            });
+        }
+
+        panel.Children.Add(tags);
+        return panel;
+    }
+
+    private static string DemoGlyph(string? key) => key switch
+    {
+        "quick-actions" => "\uE945",
+        "identity" => "\uE8D7",
+        "notifications" => "\uEA8F",
+        "plugins" => "\uEA86",
+        "favorites" => "\uE734",
+        "business-search" => "\uE721",
+        _ => "\uE8A5",
+    };
 
     private void OnSearchResultClick(object? sender, RoutedEventArgs e)
     {
@@ -1376,6 +1532,36 @@ public partial class HostShellWindow : Window, IPluginViewHost
     private void OnNavBusinessSearchClick(object? sender, RoutedEventArgs e) =>
         OpenDemoPreview("business-search", sender as Control);
 
+    private void OnDemoCardPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is Control { Tag: string key })
+        {
+            OpenDemoPreview(key, sender as Control);
+            e.Handled = true;
+        }
+    }
+
+    private void OnDemoCardKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Enter or Key.Space && sender is Control { Tag: string key })
+        {
+            OpenDemoPreview(key, sender as Control);
+            e.Handled = true;
+        }
+    }
+
+    private void ShowPageError(string message)
+    {
+        PageErrorText.Text = message;
+        PageErrorBanner.IsVisible = true;
+    }
+
+    private void OnPageErrorCloseClick(object? sender, RoutedEventArgs e)
+    {
+        PageErrorBanner.IsVisible = false;
+        e.Handled = true;
+    }
+
     private void OpenDemoPreview(string key, Control? returnFocus)
     {
         var preview = DemoShellPreview.Find(key);
@@ -1388,140 +1574,87 @@ public partial class HostShellWindow : Window, IPluginViewHost
         _demoReturnFocus = returnFocus ?? FocusManager?.GetFocusedElement() as Control ?? BusinessTabs;
         _demoFocusRestored = false;
         _activeDemoKey = preview.Key;
-        DemoEyebrow.Text = preview.Eyebrow;
-        DemoTitle.Text = preview.Title;
+        DemoEyebrow.Text = $"{preview.Eyebrow} · {DemoShellPreview.Marker}";
+        DemoTitle.Text = preview.NavTitle;
+        DemoIcon.Text = DemoGlyph(preview.Key);
+        DemoIntro.Text = preview.Summary;
+        DemoNote.Text = preview.Footer;
         BuildDemoPreviewBody(preview);
         SetShellInteractionEnabled(false);
         DemoOverlay.IsVisible = true;
         SetActiveDemoNavigation(preview.Key);
+        SetStatusDot("#7C8988");
         DemoCloseButton.Focus();
     }
 
     private void BuildDemoPreviewBody(DemoPreviewItem preview)
     {
-        DemoBody.Children.Clear();
-        DemoBody.Children.Add(new TextBlock
-        {
-            Text = preview.Summary,
-            FontSize = 12,
-            Foreground = new SolidColorBrush(Color.Parse("#475467")),
-            TextWrapping = TextWrapping.Wrap,
-        });
+        DemoFactsPanel.Children.Clear();
+        DemoItemsPanel.Children.Clear();
 
-        if (preview.Facts.Count > 0)
+        for (var i = 0; i < preview.Facts.Count && i < 4; i++)
         {
-            var facts = new Grid
+            var fact = preview.Facts[i];
+            var panel = new Border
             {
-                ColumnDefinitions = new ColumnDefinitions("*,*"),
-                RowDefinitions = new RowDefinitions("Auto,Auto"),
+                Classes = { "Fact" },
+                Margin = new Thickness(i % 2 == 0 ? 0 : 4, i / 2 == 0 ? 0 : 4, i % 2 == 0 ? 4 : 0, 0),
             };
-            for (var i = 0; i < preview.Facts.Count; i++)
-            {
-                var fact = preview.Facts[i];
-                var panel = new Border
-                {
-                    Classes = { "SoftPanel" },
-                    Padding = new Thickness(10, 8),
-                    Margin = new Thickness(
-                        i % 2 == 0 ? 0 : 5,
-                        i / 2 == 0 ? 0 : 5,
-                        i % 2 == 0 ? 5 : 0,
-                        0),
-                    Child = new StackPanel
-                    {
-                        Spacing = 2,
-                        Children =
-                        {
-                            new TextBlock { Classes = { "FieldLabel" }, Text = fact.Label },
-                            new TextBlock { Classes = { "FieldValue" }, Text = fact.Value },
-                        },
-                    },
-                };
-                Grid.SetRow(panel, i / 2);
-                Grid.SetColumn(panel, i % 2);
-                facts.Children.Add(panel);
-            }
-
-            DemoBody.Children.Add(facts);
+            var text = new StackPanel { Spacing = 1 };
+            text.Children.Add(new TextBlock { Classes = { "FactLabel" }, Text = fact.Label });
+            text.Children.Add(new TextBlock { Classes = { "FactValue" }, Text = fact.Value });
+            panel.Child = text;
+            Grid.SetRow(panel, i / 2);
+            Grid.SetColumn(panel, i % 2);
+            DemoFactsPanel.Children.Add(panel);
         }
 
-        DemoBody.Children.Add(new TextBlock
+        for (var i = 0; i < preview.Cards.Count; i++)
         {
-            Text = "合成示例卡片",
-            FontSize = 10,
-            FontWeight = FontWeight.SemiBold,
-            Foreground = new SolidColorBrush(Color.Parse("#667085")),
-            Margin = new Thickness(0, 2, 0, 0),
-        });
-
-        foreach (var card in preview.Cards)
-        {
-            var cardGrid = new Grid
+            var card = preview.Cards[i];
+            var row = new Grid
             {
-                ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+                Height = 30,
+                Margin = new Thickness(8, 0),
+                ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"),
             };
-            var text = new StackPanel
+            row.Children.Add(new TextBlock
             {
-                Spacing = 2,
-                Children =
-                {
-                    new TextBlock { Text = card.Title, FontSize = 11, FontWeight = FontWeight.SemiBold },
-                    new TextBlock
-                    {
-                        Text = card.Detail,
-                        FontSize = 10,
-                        Foreground = new SolidColorBrush(Color.Parse("#667085")),
-                        TextWrapping = TextWrapping.Wrap,
-                    },
-                },
-            };
-            cardGrid.Children.Add(text);
+                Classes = { "Icon" },
+                Text = DemoGlyph(preview.Key),
+                FontSize = 13,
+                Foreground = new SolidColorBrush(Color.Parse("#536160")),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            row.Children.Add(new TextBlock
+            {
+                Text = card.Title,
+                FontSize = 12,
+                Margin = new Thickness(9, 0, 8, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
             if (!string.IsNullOrWhiteSpace(card.Meta))
             {
-                var meta = new Border
+                var meta = new TextBlock
                 {
-                    Classes = { "DemoPill" },
+                    Text = card.Meta,
+                    FontSize = 11,
+                    Foreground = new SolidColorBrush(Color.Parse("#7C8988")),
                     VerticalAlignment = VerticalAlignment.Center,
-                    Child = new TextBlock { Classes = { "DemoText" }, Text = card.Meta },
                 };
-                Grid.SetColumn(meta, 1);
-                cardGrid.Children.Add(meta);
+                Grid.SetColumn(meta, 2);
+                row.Children.Add(meta);
             }
 
-            DemoBody.Children.Add(new Border
+            var holder = new Border
             {
-                Classes = { "NotificationRow" },
-                Child = cardGrid,
-            });
+                BorderBrush = new SolidColorBrush(Color.Parse("#0E102826")),
+                BorderThickness = new Thickness(0, 0, 0, i == preview.Cards.Count - 1 ? 0 : 1),
+                Child = row,
+            };
+            DemoItemsPanel.Children.Add(holder);
         }
-
-        var disclosure = new Border
-        {
-            Classes = { "DemoCallout" },
-            Padding = new Thickness(12, 10),
-            Child = new StackPanel
-            {
-                Spacing = 3,
-                Children =
-                {
-                    new TextBlock
-                    {
-                        Text = DemoShellPreview.Marker,
-                        FontSize = 10,
-                        FontWeight = FontWeight.SemiBold,
-                        Foreground = new SolidColorBrush(Color.Parse("#B54708")),
-                    },
-                    new TextBlock
-                    {
-                        Text = DemoShellPreview.Disclosure,
-                        FontSize = 10,
-                        Foreground = new SolidColorBrush(Color.Parse("#93370D")),
-                        TextWrapping = TextWrapping.Wrap,
-                    },
-                },
-            },
-        };
-        DemoBody.Children.Add(disclosure);
     }
 
     private void OnDemoCloseClick(object? sender, RoutedEventArgs e) =>
@@ -1537,8 +1670,10 @@ public partial class HostShellWindow : Window, IPluginViewHost
         _activeDemoKey = null;
         _demoFocusRestored = false;
         DemoOverlay.IsVisible = false;
-        DemoBody.Children.Clear();
+        DemoFactsPanel.Children.Clear();
+        DemoItemsPanel.Children.Clear();
         SetActiveDemoNavigation(null);
+        SetStatusDot("#0F7B0F");
         SetShellInteractionEnabled(true);
 
         if (!restoreFocus)
@@ -1562,12 +1697,15 @@ public partial class HostShellWindow : Window, IPluginViewHost
     private void SetNavigationCollapsed(bool collapsed)
     {
         _navCollapsed = collapsed;
-        NavHost.Width = collapsed ? 60 : 232;
+        NavHost.Width = collapsed ? 44 : 220;
         if (collapsed)
             Classes.Add("nav-collapsed");
         else
             Classes.Remove("nav-collapsed");
+        NavToggleGlyph.Text = collapsed ? "\uE8A0" : "\uE700";
         ToolTip.SetTip(NavToggleButton, collapsed ? "展开导航" : "收起导航");
+        NavCollapseButton.IsVisible = !collapsed;
+        NavBottom.IsVisible = !collapsed && ClientSize.Height >= 600;
         ApplyNavGroupVisibility();
     }
 
@@ -1608,9 +1746,9 @@ public partial class HostShellWindow : Window, IPluginViewHost
         DemoNavItems.IsVisible = _navCollapsed || _demoGroupExpanded;
         WorkbenchNavItems.IsVisible = _navCollapsed || _workbenchGroupExpanded;
 
-        RealGroupChevron.Data = _realGroupExpanded ? _chevronDown : _chevronRight;
-        DemoGroupChevron.Data = _demoGroupExpanded ? _chevronDown : _chevronRight;
-        WorkbenchGroupChevron.Data = _workbenchGroupExpanded ? _chevronDown : _chevronRight;
+        RealGroupChevron.Text = _realGroupExpanded ? "\uE70D" : "\uE76C";
+        DemoGroupChevron.Text = _demoGroupExpanded ? "\uE70D" : "\uE76C";
+        WorkbenchGroupChevron.Text = _workbenchGroupExpanded ? "\uE70D" : "\uE76C";
     }
 
     private void OnTabDragStarting(object? sender, TabViewTabDragStartingEventArgs e)
@@ -1646,6 +1784,9 @@ public partial class HostShellWindow : Window, IPluginViewHost
                 active?.Key.ToString()),
             _diagnostics);
 
+        if (SessionMask.IsVisible)
+            _viewModel.SetStatus("会话已冻结 · 受保护内容已封存");
+
         _syncingTabs = true;
         try
         {
@@ -1657,9 +1798,13 @@ public partial class HostShellWindow : Window, IPluginViewHost
         }
 
         PageHost.SetActive(active);
-        EmptyState.IsVisible = _tabs.Documents.Count == 0;
-        PageHost.IsVisible = _tabs.Documents.Count > 0;
-        TabsHint.IsVisible = _tabs.Documents.Count == 0;
+        var hasPages = _tabs.Documents.Count > 0;
+        EmptyState.IsVisible = !hasPages;
+        PageSurface.IsVisible = hasPages;
+        PageHost.IsVisible = hasPages;
+        TabsHint.IsVisible = hasPages;
+        TabsEmptyBar.IsVisible = !hasPages;
+        TabsEmptyHint.IsVisible = !hasPages;
         SetShellInteractionEnabled(!DemoOverlay.IsVisible && !CloseDialogOverlay.IsVisible && !SessionMask.IsVisible);
 
         SetClass(NavWorkspace, "active", active?.Key == HostPageKeys.Workspace);
@@ -1682,6 +1827,7 @@ public partial class HostShellWindow : Window, IPluginViewHost
         PageHost.IsEnabled = allowed;
         EmptyState.IsEnabled = allowed;
         GlobalSearchBox.IsEnabled = allowed;
+        TitleBarSearch.IsEnabled = allowed;
         QuickEntryButton.IsEnabled = allowed;
         NotificationButton.IsEnabled = allowed;
         IdentityButton.IsEnabled = allowed;
@@ -1759,5 +1905,9 @@ public partial class HostShellWindow : Window, IPluginViewHost
     private void SetStatus(string text)
     {
         _viewModel.SetStatus(text);
+        SetStatusDot("#0F7B0F");
     }
+
+    private void SetStatusDot(string color) =>
+        StatusDot.Fill = new SolidColorBrush(Color.Parse(color));
 }

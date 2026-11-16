@@ -44,10 +44,11 @@ public sealed class HostShellViewModel : INotifyPropertyChanged
 
     public void Update(HostTabManagerView view, HostDiagnostics diagnostics)
     {
+        var snapshot = diagnostics.Snapshot();
         var empty = view.DocumentCount == 0;
         SetField(ref _isEmpty, empty, nameof(IsEmpty));
         SetField(ref _pageCountText, $"标签 {view.DocumentCount}", nameof(PageCountText));
-        SetField(ref _pluginCountText, "暂无业务插件", nameof(PluginCountText));
+        SetField(ref _pluginCountText, "业务插件 0 · 暂无", nameof(PluginCountText));
         SetField(ref _activePageTitle, view.ActiveTitle ?? "欢迎", nameof(ActivePageTitle));
         SetField(ref _activePageKey, view.ActiveKey ?? string.Empty, nameof(ActivePageKey));
         SetField(ref _breadcrumbSection, "工作台", nameof(BreadcrumbSection));
@@ -56,7 +57,13 @@ public sealed class HostShellViewModel : INotifyPropertyChanged
             empty ? "欢迎" : view.ActiveTitle ?? "未命名页面",
             nameof(BreadcrumbDetail));
         SetField(ref _breadcrumbKey, string.Empty, nameof(BreadcrumbKey));
-        SetField(ref _instanceText, "本机", nameof(InstanceText));
+        var instanceSuffix = snapshot.InstanceId.Length > 12
+            ? snapshot.InstanceId[^8..]
+            : snapshot.InstanceId;
+        SetField(
+            ref _instanceText,
+            $"本机 · {(snapshot.IsPrimaryInstance ? "主实例" : "第二实例")} inst-{instanceSuffix}",
+            nameof(InstanceText));
         SetField(ref _storeText, string.Empty, nameof(StoreText));
         SetField(ref _statusText, "就绪", nameof(StatusText));
     }

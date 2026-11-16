@@ -1,197 +1,245 @@
-<Window
+<wnd:FluentWindow
     x:Class="HIS.Portal.Host.Shell.HostShellWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:fui="using:AvaloniaFluentUI.Controls"
     xmlns:nav="using:HIS.Portal.Host.Navigation"
-    Title="HIS.Portal · 平台工作台"
-    Width="1440"
-    Height="900"
+    xmlns:shared="using:HIS.Portal.Shared"
+    xmlns:wnd="using:AvaloniaFluentUI.Windowing"
+    Title="AvaClient 门户"
+    Width="1280"
+    Height="800"
     MinWidth="960"
-    MinHeight="520"
+    MinHeight="500"
     WindowStartupLocation="CenterScreen"
-    Background="{DynamicResource PortalBackgroundBrush}"
-    FontFamily="{DynamicResource DefaultFontFamily}"
+    Background="{DynamicResource PortalWindowBrush}"
+    FontFamily="{DynamicResource PortalFontFamily}"
     FontSize="13"
-    SizeChanged="OnWindowSizeChanged">
+    SizeChanged="OnWindowSizeChanged"
+    MinButtonIsVisible="True"
+    MaxButtonIsVisible="True"
+    CloseButtonIsVisible="True">
 
-  <Grid RowDefinitions="58,*,28">
+  <wnd:FluentWindow.TitleBarContent>
+    <Panel
+        x:Name="TitleBarRoot"
+        Background="Transparent"
+        PointerPressed="OnTitleBarPointerPressed">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+      <StackPanel
+          Margin="8,0,0,0"
+          VerticalAlignment="Center"
+          Orientation="Horizontal"
+          Spacing="0">
+        <Button
+            x:Name="NavToggleButton"
+            Width="32"
+            Height="28"
+            Padding="0"
+            VerticalAlignment="Center"
+            Classes="IconButton"
+            AutomationProperties.AutomationId="NavToggleButton"
+            AutomationProperties.Name="收起或展开导航"
+            Click="OnToggleNavigation"
+            ToolTip.Tip="收起 / 展开导航">
+          <TextBlock
+              x:Name="NavToggleGlyph"
+              Classes="Icon15"
+              Foreground="{DynamicResource PortalTextBrush}"
+              Text="{DynamicResource GlyphNav}" />
+        </Button>
 
-    <!--  Top application header: brand, real platform search, demo-marked shortcuts/notifications/identity  -->
-    <Border Grid.Row="0" Background="White" BorderBrush="#E5E9EF" BorderThickness="0,0,0,1">
-      <Grid Margin="14,0" ColumnDefinitions="Auto,*,Auto">
+        <Border
+            Width="20"
+            Height="20"
+            Margin="6,0,7,0"
+            VerticalAlignment="Center"
+            Background="{DynamicResource PortalAccentBrush}"
+            CornerRadius="5">
+          <Canvas Width="20" Height="20">
+            <Path
+                Data="{StaticResource LogoArchOuter}"
+                Stroke="White"
+                StrokeLineCap="Round"
+                StrokeThickness="1.8" />
+            <Path
+                Data="{StaticResource LogoArchInner}"
+                Stroke="#9FD6CF"
+                StrokeLineCap="Round"
+                StrokeThickness="1.6" />
+          </Canvas>
+        </Border>
 
-        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-          <Border Width="36" Height="36" Background="{DynamicResource PortalAccentBrush}" CornerRadius="9">
-            <TextBlock
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                FontSize="18"
-                FontWeight="SemiBold"
-                Foreground="White"
-                Text="H" />
-          </Border>
-          <StackPanel x:Name="BrandText" VerticalAlignment="Center" Spacing="1">
-            <TextBlock FontSize="15" FontWeight="SemiBold" Text="HIS.Portal" />
-            <TextBlock
-                x:Name="BrandSubtitle"
-                FontSize="11"
-                Foreground="#667085"
-                LetterSpacing="0.5"
-                Text="统一门户 · 工作台" />
-          </StackPanel>
-        </StackPanel>
+        <TextBlock
+            VerticalAlignment="Center"
+            FontSize="13"
+            FontWeight="SemiBold"
+            Text="AvaClient 门户" />
+        <Border
+            Margin="8,0,0,0"
+            Classes="Tag Line">
+          <TextBlock Text="宿主工作台" />
+        </Border>
+      </StackPanel>
 
-        <Grid Grid.Column="1" MinWidth="260" MaxWidth="560" Margin="18,0" HorizontalAlignment="Stretch" VerticalAlignment="Center">
-          <TextBox
-              x:Name="GlobalSearchBox"
-              Classes="SearchBox"
-              AutomationProperties.AutomationId="GlobalSearchBox"
-              AutomationProperties.Name="搜索页面或功能演示"
-              KeyDown="OnSearchBoxKeyDown"
-              PointerPressed="OnSearchBoxPointerPressed"
-              TextChanged="OnSearchTextChanged"
-              PlaceholderText="搜索页面、诊断或功能演示…" />
-          <PathIcon
-              Width="15"
-              Height="15"
-              Margin="12,0,0,0"
-              HorizontalAlignment="Left"
-              VerticalAlignment="Center"
-              Data="{StaticResource IconSearch}"
-              Foreground="#667085"
-              IsHitTestVisible="False" />
-          <Border
-              Margin="0,0,8,0"
-              Padding="5,2"
+      <StackPanel
+          Grid.Column="2"
+          Margin="0,0,136,0"
+          VerticalAlignment="Center"
+          Orientation="Horizontal"
+          Spacing="4">
+        <StackPanel
+            x:Name="ClockPanel"
+            Margin="0,0,6,0"
+            VerticalAlignment="Center"
+            Spacing="0">
+          <TextBlock
+              x:Name="HeaderClockText"
               HorizontalAlignment="Right"
-              VerticalAlignment="Center"
-              Background="#EEF2F6"
-              CornerRadius="4"
-              IsHitTestVisible="False">
-            <TextBlock FontSize="10" Foreground="#667085" Text="Ctrl K" />
-          </Border>
-        </Grid>
-
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-          <StackPanel x:Name="ClockPanel" Margin="0,0,8,0" VerticalAlignment="Center" Spacing="1">
-            <TextBlock x:Name="HeaderDateText" HorizontalAlignment="Right" FontSize="10" Foreground="#667085" />
-            <TextBlock x:Name="HeaderClockText" HorizontalAlignment="Right" FontSize="11" Foreground="#475467" />
-          </StackPanel>
-
-          <Border Width="1" Height="24" Margin="4,0" Background="#E7ECF3" />
-
-          <Button
-              x:Name="QuickEntryButton"
-              Classes="TopAction"
-              AutomationProperties.AutomationId="QuickEntryButton"
-              AutomationProperties.Name="快捷入口（待开发 · 合成演示）"
-              Click="OnQuickEntryClick"
-              ToolTip.Tip="快捷入口 · 待开发 · 合成演示">
-            <StackPanel Orientation="Horizontal" Spacing="7">
-              <PathIcon
-                  Width="16"
-                  Height="16"
-                  VerticalAlignment="Center"
-                  Data="{StaticResource IconSparkle}"
-                  Foreground="#B54708" />
-              <StackPanel x:Name="QuickEntryText" VerticalAlignment="Center" Spacing="0">
-                <TextBlock FontSize="11" FontWeight="SemiBold" Text="快捷入口" />
-                <TextBlock Classes="DemoText" Text="示例 · 待开发" />
-              </StackPanel>
-            </StackPanel>
-          </Button>
-
-          <Button
-              x:Name="NotificationButton"
-              Classes="TopAction"
-              AutomationProperties.AutomationId="NotificationButton"
-              AutomationProperties.Name="通知示例（待开发 · 合成演示）"
-              Click="OnNotificationClick"
-              ToolTip.Tip="通知中心示例 · 待开发 · 合成演示">
-            <StackPanel Orientation="Horizontal" Spacing="7">
-              <PathIcon
-                  Width="16"
-                  Height="16"
-                  VerticalAlignment="Center"
-                  Data="{StaticResource IconBell}"
-                  Foreground="#475467" />
-              <StackPanel x:Name="NotificationText" VerticalAlignment="Center" Spacing="0">
-                <TextBlock FontSize="11" FontWeight="SemiBold" Text="通知" />
-                <TextBlock Classes="DemoText" Text="示例 · 待开发" />
-              </StackPanel>
-            </StackPanel>
-          </Button>
-
-          <Border Width="1" Height="24" Margin="4,0" Background="#E7ECF3" />
-
-          <Button
-              x:Name="IdentityButton"
-              Classes="TopAction"
-              AutomationProperties.AutomationId="IdentityButton"
-              AutomationProperties.Name="身份示例（待开发 · 合成演示）"
-              Click="OnIdentityClick"
-              ToolTip.Tip="身份与权限示例 · 待开发 · 合成演示">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Border Width="30" Height="30" Background="#EAF4FD" CornerRadius="15" VerticalAlignment="Center">
-                <TextBlock
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    FontSize="12"
-                    FontWeight="SemiBold"
-                    Foreground="#0F6CBD"
-                    Text="研" />
-              </Border>
-              <StackPanel x:Name="IdentityText" VerticalAlignment="Center" Spacing="0">
-                <TextBlock FontSize="11" FontWeight="SemiBold" Text="平台访客" />
-                <TextBlock Classes="DemoText" Text="身份示例 · 待开发" />
-              </StackPanel>
-            </StackPanel>
-          </Button>
+              Classes="MonoStrong"
+              FontSize="12"
+              Text="09:42" />
+          <TextBlock
+              x:Name="HeaderDateText"
+              HorizontalAlignment="Right"
+              FontSize="10"
+              Foreground="{DynamicResource PortalText2Brush}"
+              Text="11-15 周日" />
         </StackPanel>
-      </Grid>
-    </Border>
 
-    <!--  Main shell: collapsible grouped navigation, breadcrumb, tabs and content  -->
+        <Border
+            Width="1"
+            Height="16"
+            Margin="4,0"
+            Background="{DynamicResource PortalStroke2Brush}" />
+
+        <Button
+            x:Name="QuickEntryButton"
+            Classes="TitleBarButton"
+            AutomationProperties.AutomationId="QuickEntryButton"
+            AutomationProperties.Name="快捷入口（待开发 · 合成演示）"
+            Click="OnQuickEntryClick"
+            ToolTip.Tip="快捷入口 · 待开发 · 合成演示">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <TextBlock
+                Classes="Icon"
+                FontSize="14"
+                Foreground="{DynamicResource PortalTextBrush}"
+                Text="{DynamicResource GlyphBolt}" />
+            <TextBlock VerticalAlignment="Center" Text="快捷入口" />
+          </StackPanel>
+        </Button>
+
+        <Button
+            x:Name="NotificationButton"
+            Classes="TitleBarButton"
+            AutomationProperties.AutomationId="NotificationButton"
+            AutomationProperties.Name="通知示例（待开发 · 合成演示）"
+            Click="OnNotificationClick"
+            ToolTip.Tip="通知中心示例 · 待开发 · 合成演示">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <TextBlock
+                Classes="Icon"
+                FontSize="14"
+                Foreground="{DynamicResource PortalTextBrush}"
+                Text="{DynamicResource GlyphBell}" />
+            <TextBlock VerticalAlignment="Center" Text="通知" />
+            <shared:DashedBorder
+                MinWidth="15"
+                Height="15"
+                Padding="3,0"
+                Background="{DynamicResource PortalSynSoftBrush}"
+                BorderBrush="{DynamicResource PortalSynStrokeBrush}"
+                CornerRadius="8">
+              <TextBlock
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  Classes="Mono"
+                  FontSize="10"
+                  FontWeight="SemiBold"
+                  Foreground="{DynamicResource PortalSynBrush}"
+                  Text="3" />
+            </shared:DashedBorder>
+          </StackPanel>
+        </Button>
+
+        <Button
+            x:Name="IdentityButton"
+            Classes="TitleBarButton"
+            AutomationProperties.AutomationId="IdentityButton"
+            AutomationProperties.Name="身份示例（待开发 · 合成演示）"
+            Click="OnIdentityClick"
+            ToolTip.Tip="身份与权限示例 · 待开发 · 合成演示">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Border Classes="AvatarSyn">
+              <TextBlock Text="示" />
+            </Border>
+            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="示例用户" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      </Grid>
+
+      <!--  Search proxy: clicking opens the real in-window flyout with the search input.  -->
+      <Border
+          x:Name="TitleBarSearch"
+          Width="300"
+          Height="28"
+          HorizontalAlignment="Center"
+          VerticalAlignment="Center"
+          Background="#C6FFFFFF"
+          BorderBrush="{DynamicResource PortalStrokeBrush}"
+          BorderThickness="1,1,1,1"
+          CornerRadius="4"
+          PointerPressed="OnSearchBoxPointerPressed">
+        <Grid Margin="9,0,6,0" ColumnDefinitions="Auto,*,Auto">
+          <TextBlock
+              Margin="0,0,7,0"
+              Classes="Icon12"
+              Foreground="{DynamicResource PortalText3Brush}"
+              Text="{DynamicResource GlyphSearch}" />
+          <TextBlock
+              Grid.Column="1"
+              VerticalAlignment="Center"
+              FontSize="12"
+              Foreground="{DynamicResource PortalText3Brush}"
+              Text="搜索页面与演示" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="3">
+            <Border Classes="Keycap">
+              <TextBlock Text="Ctrl" />
+            </Border>
+            <Border Classes="Keycap">
+              <TextBlock Text="K" />
+            </Border>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Panel>
+  </wnd:FluentWindow.TitleBarContent>
+
+  <Grid RowDefinitions="40,*,24">
+
+    <!--
+      Title bar: brand, global search, two-line clock, real/ synthetic top entries and identity.
+      The FluentWindow caption buttons are drawn by the window template at the far right; the
+      right group reserves that width. Only actual, operable controls live here.
+    -->
+
+
+    <!--  Shell body: grouped navigation, location, tabs, page content and the session boundary  -->
     <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
 
       <Border
           x:Name="NavHost"
           Grid.Column="0"
-          Width="232"
-          Background="#F8FAFC"
-          BorderBrush="#E5E9EF"
-          BorderThickness="0,0,1,0">
-        <Grid RowDefinitions="48,*,Auto">
-          <Grid Grid.Row="0" Margin="10,0,8,0" ColumnDefinitions="Auto,*,Auto">
-            <Button
-                x:Name="NavToggleButton"
-                Width="32"
-                Height="32"
-                VerticalAlignment="Center"
-                Classes="IconButton"
-                AutomationProperties.AutomationId="NavToggleButton"
-                AutomationProperties.Name="收起或展开导航"
-                Click="OnToggleNavigation"
-                ToolTip.Tip="收起 / 展开导航">
-              <PathIcon Width="15" Height="15" Data="{StaticResource IconList}" Foreground="#475467" />
-            </Button>
-            <TextBlock
-                Grid.Column="1"
-                Margin="8,0,0,0"
-                VerticalAlignment="Center"
-                Classes="NavLabel"
-                FontSize="12"
-                FontWeight="SemiBold"
-                Foreground="#475467"
-                Text="工作台导航" />
-          </Grid>
-
+          Width="220"
+          Background="Transparent"
+          BorderThickness="0">
+        <Grid RowDefinitions="*,Auto">
           <ScrollViewer
-              Grid.Row="1"
               HorizontalScrollBarVisibility="Disabled"
               VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="8,2,8,10" Spacing="1">
+            <StackPanel Margin="0,2,0,6">
 
               <Button
                   x:Name="RealGroupHeader"
@@ -199,27 +247,21 @@
                   AutomationProperties.Name="折叠或展开页面导航分组"
                   Click="OnToggleRealGroup"
                   ToolTip.Tip="页面导航 · 独立折叠">
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                  <PathIcon
-                      x:Name="RealGroupChevron"
-                      Width="9"
-                      Height="9"
-                      VerticalAlignment="Center"
-                      Data="{StaticResource IconChevronDown}"
-                      Foreground="#667085" />
+                <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock
-                      Grid.Column="1"
-                      Margin="6,0,0,0"
                       VerticalAlignment="Center"
                       Classes="NavLabel"
-                      FontSize="11"
-                      FontWeight="SemiBold"
-                      Foreground="#667085"
-                      LetterSpacing="0.8"
                       Text="页面导航" />
-                  <Border Grid.Column="2" Classes="NavAux" Background="#ECFDF3" CornerRadius="5" Padding="5,1">
-                    <TextBlock FontSize="9" Foreground="#067647" Text="真实" />
+                  <Border Grid.Column="1" Margin="6,0,0,0" Classes="Tag Accent">
+                    <TextBlock Text="真实" />
                   </Border>
+                  <TextBlock
+                      x:Name="RealGroupChevron"
+                      Grid.Column="2"
+                      Margin="6,0,0,0"
+                      Classes="Icon10"
+                      Foreground="{DynamicResource PortalText3Brush}"
+                      Text="{DynamicResource GlyphChevronDown}" />
                 </Grid>
               </Button>
 
@@ -231,15 +273,16 @@
                     AutomationProperties.Name="平台工作区"
                     Click="OnOpenWorkspaceClick"
                     ToolTip.Tip="平台工作区（真实页面）">
-                  <Grid ColumnDefinitions="22,*">
-                    <PathIcon
-                        Width="15"
-                        Height="15"
-                        VerticalAlignment="Center"
-                        Data="{StaticResource IconHome}"
-                        Foreground="{Binding $parent[Button].Foreground}" />
+                  <Grid ColumnDefinitions="3,15,*,Auto">
+                    <Border x:Name="NavWorkspaceRail" Classes="NavRail" />
                     <TextBlock
                         Grid.Column="1"
+                        Classes="Icon15"
+                        Foreground="{Binding $parent[Button].Foreground}"
+                        Text="{DynamicResource GlyphTiles}" />
+                    <TextBlock
+                        Grid.Column="2"
+                        Margin="10,0,0,0"
                         VerticalAlignment="Center"
                         Classes="NavLabel"
                         Text="平台工作区" />
@@ -252,15 +295,16 @@
                     AutomationProperties.Name="运行诊断"
                     Click="OnOpenDiagnosticsClick"
                     ToolTip.Tip="运行诊断">
-                  <Grid ColumnDefinitions="22,*">
-                    <PathIcon
-                        Width="15"
-                        Height="15"
-                        VerticalAlignment="Center"
-                        Data="{StaticResource IconPulse}"
-                        Foreground="{Binding $parent[Button].Foreground}" />
+                  <Grid ColumnDefinitions="3,15,*,Auto">
+                    <Border Classes="NavRail" />
                     <TextBlock
                         Grid.Column="1"
+                        Classes="Icon15"
+                        Foreground="{Binding $parent[Button].Foreground}"
+                        Text="{DynamicResource GlyphDiagnostics}" />
+                    <TextBlock
+                        Grid.Column="2"
+                        Margin="10,0,0,0"
                         VerticalAlignment="Center"
                         Classes="NavLabel"
                         Text="运行诊断" />
@@ -268,35 +312,38 @@
                 </Button>
               </StackPanel>
 
-              <Border Classes="SectionRule" />
-
               <Button
                   x:Name="DemoGroupHeader"
                   Classes="NavGroupHeader"
                   AutomationProperties.Name="折叠或展开能力示例分组（待开发 · 合成演示）"
                   Click="OnToggleDemoGroup"
                   ToolTip.Tip="能力示例 · 独立折叠 · 待开发 · 合成演示">
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                  <PathIcon
-                      x:Name="DemoGroupChevron"
-                      Width="9"
-                      Height="9"
-                      VerticalAlignment="Center"
-                      Data="{StaticResource IconChevronDown}"
-                      Foreground="#B54708" />
+                <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock
-                      Grid.Column="1"
-                      Margin="6,0,0,0"
                       VerticalAlignment="Center"
                       Classes="NavLabel"
-                      FontSize="11"
-                      FontWeight="SemiBold"
-                      Foreground="#B54708"
-                      LetterSpacing="0.8"
                       Text="能力示例" />
-                  <Border Grid.Column="2" Classes="NavAux NavTag">
-                    <TextBlock Classes="DemoText" Text="合成" />
-                  </Border>
+                  <shared:DashedBorder
+                      Grid.Column="1"
+                      Margin="6,0,0,0"
+                      Padding="5,0"
+                      Height="18"
+                      Background="{DynamicResource PortalSynSoftBrush}"
+                      BorderBrush="{DynamicResource PortalSynStrokeBrush}"
+                      CornerRadius="3">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="11"
+                        Foreground="{DynamicResource PortalSynBrush}"
+                        Text="合成" />
+                  </shared:DashedBorder>
+                  <TextBlock
+                      x:Name="DemoGroupChevron"
+                      Grid.Column="2"
+                      Margin="6,0,0,0"
+                      Classes="Icon10"
+                      Foreground="{DynamicResource PortalText3Brush}"
+                      Text="{DynamicResource GlyphChevronDown}" />
                 </Grid>
               </Button>
 
@@ -308,17 +355,25 @@
                     AutomationProperties.Name="身份与权限（待开发 · 合成演示）"
                     Click="OnNavIdentityClick"
                     ToolTip.Tip="身份与权限 · 待开发 · 合成演示">
-                  <Grid ColumnDefinitions="22,*,Auto">
-                    <PathIcon
-                        Width="15"
-                        Height="15"
+                  <Grid ColumnDefinitions="3,15,*,Auto">
+                    <Border Classes="NavRail" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Classes="Icon15"
+                        Foreground="{Binding $parent[Button].Foreground}"
+                        Text="{DynamicResource GlyphKey}" />
+                    <TextBlock
+                        Grid.Column="2"
+                        Margin="10,0,0,0"
                         VerticalAlignment="Center"
-                        Data="{StaticResource IconPerson}"
-                        Foreground="{Binding $parent[Button].Foreground}" />
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="NavLabel" Text="身份与权限" />
-                    <Border Grid.Column="2" Classes="NavAux NavTag">
-                      <TextBlock Classes="DemoText" Text="演示" />
-                    </Border>
+                        Classes="NavLabel"
+                        Text="身份与权限" />
+                    <shared:HatchSurface
+                        Grid.Column="3"
+                        Width="9"
+                        Height="9"
+                        VerticalAlignment="Center"
+                        LineColor="#577B4B94" />
                   </Grid>
                 </Button>
                 <Button
@@ -328,17 +383,25 @@
                     AutomationProperties.Name="通知中心（待开发 · 合成演示）"
                     Click="OnNavNotificationsClick"
                     ToolTip.Tip="通知中心 · 待开发 · 合成演示">
-                  <Grid ColumnDefinitions="22,*,Auto">
-                    <PathIcon
-                        Width="15"
-                        Height="15"
+                  <Grid ColumnDefinitions="3,15,*,Auto">
+                    <Border Classes="NavRail" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Classes="Icon15"
+                        Foreground="{Binding $parent[Button].Foreground}"
+                        Text="{DynamicResource GlyphBell}" />
+                    <TextBlock
+                        Grid.Column="2"
+                        Margin="10,0,0,0"
                         VerticalAlignment="Center"
-                        Data="{StaticResource IconBell}"
-                        Foreground="{Binding $parent[Button].Foreground}" />
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="NavLabel" Text="通知中心" />
-                    <Border Grid.Column="2" Classes="NavAux NavTag">
-                      <TextBlock Classes="DemoText" Text="演示" />
-                    </Border>
+                        Classes="NavLabel"
+                        Text="通知中心" />
+                    <shared:HatchSurface
+                        Grid.Column="3"
+                        Width="9"
+                        Height="9"
+                        VerticalAlignment="Center"
+                        LineColor="#577B4B94" />
                   </Grid>
                 </Button>
                 <Button
@@ -348,22 +411,28 @@
                     AutomationProperties.Name="插件目录（待开发 · 合成演示）"
                     Click="OnNavPluginsClick"
                     ToolTip.Tip="插件目录 · 待开发 · 合成演示">
-                  <Grid ColumnDefinitions="22,*,Auto">
-                    <PathIcon
-                        Width="15"
-                        Height="15"
+                  <Grid ColumnDefinitions="3,15,*,Auto">
+                    <Border Classes="NavRail" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Classes="Icon15"
+                        Foreground="{Binding $parent[Button].Foreground}"
+                        Text="{DynamicResource GlyphPuzzle}" />
+                    <TextBlock
+                        Grid.Column="2"
+                        Margin="10,0,0,0"
                         VerticalAlignment="Center"
-                        Data="{StaticResource IconApps}"
-                        Foreground="{Binding $parent[Button].Foreground}" />
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="NavLabel" Text="插件目录" />
-                    <Border Grid.Column="2" Classes="NavAux NavTag">
-                      <TextBlock Classes="DemoText" Text="演示" />
-                    </Border>
+                        Classes="NavLabel"
+                        Text="插件目录" />
+                    <shared:HatchSurface
+                        Grid.Column="3"
+                        Width="9"
+                        Height="9"
+                        VerticalAlignment="Center"
+                        LineColor="#577B4B94" />
                   </Grid>
                 </Button>
               </StackPanel>
-
-              <Border Classes="SectionRule" />
 
               <Button
                   x:Name="WorkbenchGroupHeader"
@@ -371,27 +440,32 @@
                   AutomationProperties.Name="折叠或展开工作台示例分组（待开发 · 合成演示）"
                   Click="OnToggleWorkbenchGroup"
                   ToolTip.Tip="工作台示例 · 独立折叠 · 待开发 · 合成演示">
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                  <PathIcon
-                      x:Name="WorkbenchGroupChevron"
-                      Width="9"
-                      Height="9"
-                      VerticalAlignment="Center"
-                      Data="{StaticResource IconChevronDown}"
-                      Foreground="#B54708" />
+                <Grid ColumnDefinitions="*,Auto,Auto">
                   <TextBlock
-                      Grid.Column="1"
-                      Margin="6,0,0,0"
                       VerticalAlignment="Center"
                       Classes="NavLabel"
-                      FontSize="11"
-                      FontWeight="SemiBold"
-                      Foreground="#B54708"
-                      LetterSpacing="0.8"
                       Text="工作台示例" />
-                  <Border Grid.Column="2" Classes="NavAux NavTag">
-                    <TextBlock Classes="DemoText" Text="合成" />
-                  </Border>
+                  <shared:DashedBorder
+                      Grid.Column="1"
+                      Margin="6,0,0,0"
+                      Padding="5,0"
+                      Height="18"
+                      Background="{DynamicResource PortalSynSoftBrush}"
+                      BorderBrush="{DynamicResource PortalSynStrokeBrush}"
+                      CornerRadius="3">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="11"
+                        Foreground="{DynamicResource PortalSynBrush}"
+                        Text="合成" />
+                  </shared:DashedBorder>
+                  <TextBlock
+                      x:Name="WorkbenchGroupChevron"
+                      Grid.Column="2"
+                      Margin="6,0,0,0"
+                      Classes="Icon10"
+                      Foreground="{DynamicResource PortalText3Brush}"
+                      Text="{DynamicResource GlyphChevronDown}" />
                 </Grid>
               </Button>
 
@@ -403,17 +477,25 @@
                     AutomationProperties.Name="收藏与最近（待开发 · 合成演示）"
                     Click="OnNavFavoritesClick"
                     ToolTip.Tip="收藏与最近 · 待开发 · 合成演示">
-                  <Grid ColumnDefinitions="22,*,Auto">
-                    <PathIcon
-                        Width="15"
-                        Height="15"
+                  <Grid ColumnDefinitions="3,15,*,Auto">
+                    <Border Classes="NavRail" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Classes="Icon15"
+                        Foreground="{Binding $parent[Button].Foreground}"
+                        Text="{DynamicResource GlyphStar}" />
+                    <TextBlock
+                        Grid.Column="2"
+                        Margin="10,0,0,0"
                         VerticalAlignment="Center"
-                        Data="{StaticResource IconStar}"
-                        Foreground="{Binding $parent[Button].Foreground}" />
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="NavLabel" Text="收藏与最近" />
-                    <Border Grid.Column="2" Classes="NavAux NavTag">
-                      <TextBlock Classes="DemoText" Text="演示" />
-                    </Border>
+                        Classes="NavLabel"
+                        Text="收藏与最近" />
+                    <shared:HatchSurface
+                        Grid.Column="3"
+                        Width="9"
+                        Height="9"
+                        VerticalAlignment="Center"
+                        LineColor="#577B4B94" />
                   </Grid>
                 </Button>
                 <Button
@@ -423,542 +505,1143 @@
                     AutomationProperties.Name="业务搜索（待开发 · 合成演示）"
                     Click="OnNavBusinessSearchClick"
                     ToolTip.Tip="业务搜索 · 待开发 · 合成演示">
-                  <Grid ColumnDefinitions="22,*,Auto">
-                    <PathIcon
-                        Width="15"
-                        Height="15"
+                  <Grid ColumnDefinitions="3,15,*,Auto">
+                    <Border Classes="NavRail" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Classes="Icon15"
+                        Foreground="{Binding $parent[Button].Foreground}"
+                        Text="{DynamicResource GlyphSearch}" />
+                    <TextBlock
+                        Grid.Column="2"
+                        Margin="10,0,0,0"
                         VerticalAlignment="Center"
-                        Data="{StaticResource IconCompass}"
-                        Foreground="{Binding $parent[Button].Foreground}" />
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="NavLabel" Text="业务搜索" />
-                    <Border Grid.Column="2" Classes="NavAux NavTag">
-                      <TextBlock Classes="DemoText" Text="演示" />
-                    </Border>
+                        Classes="NavLabel"
+                        Text="业务搜索" />
+                    <shared:HatchSurface
+                        Grid.Column="3"
+                        Width="9"
+                        Height="9"
+                        VerticalAlignment="Center"
+                        LineColor="#577B4B94" />
                   </Grid>
                 </Button>
               </StackPanel>
             </StackPanel>
           </ScrollViewer>
 
-          <StackPanel x:Name="NavBottom" Grid.Row="2" Margin="10,8,10,10" Classes="NavBottom" Spacing="7">
-            <Border Padding="10,8" Background="White" BorderBrush="#E3E8EF" BorderThickness="1" CornerRadius="7">
-              <Grid ColumnDefinitions="Auto,*">
-                <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="#12B76A" />
-                <StackPanel Grid.Column="1" Margin="7,0,0,0" Spacing="1">
-                  <TextBlock FontSize="11" FontWeight="SemiBold" Text="工作台就绪" />
-                  <TextBlock FontSize="10" Foreground="#667085" Text="页面导航可用" />
-                </StackPanel>
+          <StackPanel
+              x:Name="NavBottom"
+              Grid.Row="1"
+              Margin="8,0,8,10"
+              Spacing="6">
+            <shared:DashedBorder
+                Padding="9,7"
+                Background="#59FFFFFF"
+                BorderBrush="{DynamicResource PortalStroke2Brush}"
+                CornerRadius="6">
+              <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock FontSize="12" FontWeight="SemiBold" Text="业务插件" />
+                  <Border Grid.Column="1" Classes="Tag">
+                    <TextBlock Text="未开放" />
+                  </Border>
+                </Grid>
+                <TextBlock
+                    FontSize="11"
+                    Foreground="{DynamicResource PortalText2Brush}"
+                    Text="暂无业务插件，此处不提供安装入口"
+                    TextWrapping="Wrap" />
+              </StackPanel>
+            </shared:DashedBorder>
+
+            <Button
+                x:Name="NavCollapseButton"
+                Classes="NavItem small"
+                Margin="0"
+                AutomationProperties.Name="收起导航"
+                Click="OnToggleNavigation"
+                ToolTip.Tip="收起导航">
+              <Grid ColumnDefinitions="3,15,*">
+                <Border Classes="NavRail" />
+                <TextBlock
+                    Grid.Column="1"
+                    Classes="Icon15"
+                    Foreground="{DynamicResource PortalText2Brush}"
+                    Text="{DynamicResource GlyphClosePane}" />
+                <TextBlock
+                    Grid.Column="2"
+                    Margin="10,0,0,0"
+                    VerticalAlignment="Center"
+                    Classes="NavLabel"
+                    Text="收起导航" />
               </Grid>
-            </Border>
-            <TextBlock
-                HorizontalAlignment="Center"
-                FontSize="10"
-                Foreground="#98A2B3"
-                Text="HIS.Portal · 统一门户" />
+            </Button>
           </StackPanel>
         </Grid>
       </Border>
 
-      <Grid Grid.Column="1" RowDefinitions="36,43,*">
+      <!--  Content layer: location, tabs, page, session veil  -->
+      <Border
+          Grid.Column="1"
+          Background="{DynamicResource PortalLayerBrush}"
+          BorderBrush="{DynamicResource PortalStrokeBrush}"
+          BorderThickness="1,1,0,0"
+          CornerRadius="8,0,0,0">
+        <Grid RowDefinitions="30,32,*">
 
-        <!--  Breadcrumb: user location, never host routes or technical identifiers  -->
-        <Border Grid.Row="0" Padding="16,0" Background="#FBFCFE" BorderBrush="#E5E9EF" BorderThickness="0,0,0,1">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="7">
-              <TextBlock FontSize="11" Foreground="#667085" Text="HIS.Portal" />
-              <TextBlock FontSize="11" Foreground="#C0C7D2" Text="/" />
-              <TextBlock FontSize="11" Foreground="#667085" Text="{Binding BreadcrumbSection}" />
-              <TextBlock FontSize="11" Foreground="#C0C7D2" Text="/" />
+          <Grid Grid.Row="0" Margin="16,0" ColumnDefinitions="Auto,*">
+            <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
               <TextBlock
-                  FontSize="11"
-                  FontWeight="SemiBold"
-                  Foreground="#344054"
-                  Text="{Binding BreadcrumbDetail}" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="5">
-              <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="#12B76A" />
-              <TextBlock FontSize="10" Foreground="#475467" Text="页面可用" />
+                  FontSize="12"
+                  Foreground="{DynamicResource PortalText2Brush}"
+                  Text="{Binding BreadcrumbSection}" />
+              <TextBlock
+                  Classes="Icon10"
+                  Foreground="{DynamicResource PortalText3Brush}"
+                  Text="{DynamicResource GlyphChevronRight}" />
+              <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding BreadcrumbDetail}" />
             </StackPanel>
           </Grid>
-        </Border>
 
-        <!--  Tabs: long titles ellipsize, close affordance remains, horizontal scrolling is built into TabView  -->
-        <Border Grid.Row="1" Background="White" BorderBrush="#E5E9EF" BorderThickness="0,0,0,1">
-          <Grid>
-            <fui:TabView
-                x:Name="BusinessTabs"
-                Margin="9,0"
-                VerticalAlignment="Center"
-                CanReorderTabs="False"
-                CloseButtonOverlayMode="Always"
-                IsAddTabButtonVisible="False"
-                TabWidthMode="SizeToContent">
-              <fui:TabView.TabItemTemplate>
-                <DataTemplate>
-                  <fui:TabViewItem
-                      AutomationProperties.Name="{Binding Title}"
-                      IsClosable="{Binding CanClose}"
-                      Tag="{Binding}"
-                      ToolTip.Tip="{Binding Title}">
-                    <fui:TabViewItem.Header>
-                      <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="7">
-                        <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="#0F6CBD" />
+          <Border
+              Grid.Row="1"
+              BorderBrush="{DynamicResource PortalStrokeBrush}"
+              BorderThickness="0,0,0,1">
+            <Grid Margin="12,0" ColumnDefinitions="*,Auto">
+              <Grid>
+                <fui:TabView
+                    x:Name="BusinessTabs"
+                    VerticalAlignment="Bottom"
+                    CanReorderTabs="False"
+                    CloseButtonOverlayMode="Always"
+                    IsAddTabButtonVisible="False"
+                    TabWidthMode="SizeToContent">
+                  <fui:TabView.TabItemTemplate>
+                    <DataTemplate>
+                      <fui:TabViewItem
+                          AutomationProperties.Name="{Binding Title}"
+                          IsClosable="{Binding CanClose}"
+                          Tag="{Binding}"
+                          ToolTip.Tip="{Binding Title}">
+                        <fui:TabViewItem.Header>
+                          <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="7">
+                            <TextBlock
+                                Classes="Icon12"
+                                Foreground="{DynamicResource PortalText2Brush}"
+                                Text="{Binding Key, Converter={StaticResource HostPageGlyphConverter}}" />
+                            <TextBlock
+                                MaxWidth="180"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Text="{Binding Title}"
+                                TextTrimming="CharacterEllipsis"
+                                ToolTip.Tip="{Binding Title}" />
+                            <Ellipse
+                                Width="7"
+                                Height="7"
+                                VerticalAlignment="Center"
+                                Fill="{DynamicResource PortalWarnBrush}"
+                                IsVisible="{Binding HasUnsavedChanges}" />
+                          </StackPanel>
+                        </fui:TabViewItem.Header>
+                      </fui:TabViewItem>
+                    </DataTemplate>
+                  </fui:TabView.TabItemTemplate>
+                </fui:TabView>
+
+                <StackPanel
+                    x:Name="TabsEmptyBar"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    IsVisible="True">
+                  <shared:DashedBorder
+                      Height="22"
+                      Padding="10,0"
+                      BorderBrush="{DynamicResource PortalStroke2Brush}"
+                      CornerRadius="4">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock
+                          Classes="Icon12"
+                          Foreground="{DynamicResource PortalText3Brush}"
+                          Text="{DynamicResource GlyphPage}" />
+                      <TextBlock
+                          VerticalAlignment="Center"
+                          FontSize="12"
+                          Foreground="{DynamicResource PortalText3Brush}"
+                          Text="尚未打开页面" />
+                    </StackPanel>
+                  </shared:DashedBorder>
+                </StackPanel>
+              </Grid>
+
+              <StackPanel
+                  x:Name="TabsHint"
+                  Grid.Column="1"
+                  Margin="12,0,0,0"
+                  VerticalAlignment="Center"
+                  Orientation="Horizontal"
+                  Spacing="4">
+                <Border Classes="Keycap">
+                  <TextBlock Text="Ctrl" />
+                </Border>
+                <Border Classes="Keycap">
+                  <TextBlock Text="Tab" />
+                </Border>
+                <TextBlock
+                    Margin="2,0,8,0"
+                    FontSize="11"
+                    Foreground="{DynamicResource PortalText3Brush}"
+                    Text="切换" />
+                <Border Classes="Keycap">
+                  <TextBlock Text="Ctrl" />
+                </Border>
+                <Border Classes="Keycap">
+                  <TextBlock Text="W" />
+                </Border>
+                <TextBlock
+                    Margin="2,0,0,0"
+                    FontSize="11"
+                    Foreground="{DynamicResource PortalText3Brush}"
+                    Text="关闭" />
+              </StackPanel>
+
+              <StackPanel
+                  x:Name="TabsEmptyHint"
+                  Grid.Column="1"
+                  Margin="12,0,0,0"
+                  VerticalAlignment="Center"
+                  Orientation="Horizontal"
+                  Spacing="4">
+                <TextBlock
+                    FontSize="11"
+                    Foreground="{DynamicResource PortalText3Brush}"
+                    Text="从左侧导航或" />
+                <Border Classes="Keycap">
+                  <TextBlock Text="Ctrl" />
+                </Border>
+                <Border Classes="Keycap">
+                  <TextBlock Text="K" />
+                </Border>
+                <TextBlock
+                    FontSize="11"
+                    Foreground="{DynamicResource PortalText3Brush}"
+                    Text="打开页面" />
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Grid Grid.Row="2" ClipToBounds="True">
+            <Border
+                x:Name="PageSurface"
+                Background="{DynamicResource PortalCardBrush}"
+                IsVisible="False">
+              <nav:HostPageHost x:Name="PageHost" />
+            </Border>
+
+            <!--  Welcome workbench: real platform entries, explicit synthetic previews.  -->
+            <Grid x:Name="EmptyState" RowDefinitions="*,Auto" Background="{DynamicResource PortalCardBrush}">
+              <ScrollViewer
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="20,14,20,14">
+
+                  <Grid ColumnDefinitions="*,400">
+                    <StackPanel Margin="2,6,20,0">
+                      <TextBlock Classes="H1Large" Text="欢迎使用 AvaClient 门户" />
+                      <TextBlock
+                          MaxWidth="520"
+                          Margin="0,4,0,0"
+                          Classes="Secondary"
+                          FontSize="13"
+                          Text="平台工作区、页面标签与运行诊断已经可用；业务功能尚待接入，目前仅以合成演示呈现其未来的信息结构。"
+                          TextWrapping="Wrap" />
+                      <StackPanel Margin="0,10,0,0" Orientation="Horizontal" Spacing="12">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <Border
+                              Width="14"
+                              Height="4"
+                              VerticalAlignment="Center"
+                              Background="{DynamicResource PortalAccentBrush}"
+                              CornerRadius="2" />
+                          <TextBlock
+                              VerticalAlignment="Center"
+                              FontSize="12"
+                              Foreground="{DynamicResource PortalText2Brush}"
+                              Text="实线实轨 = 真实可用" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <shared:HatchSurface Width="9" Height="9" VerticalAlignment="Center" LineColor="#577B4B94" />
+                          <TextBlock
+                              VerticalAlignment="Center"
+                              FontSize="12"
+                              Foreground="{DynamicResource PortalText2Brush}"
+                              Text="虚线斜纹 = 待开发 · 合成演示" />
+                        </StackPanel>
+                      </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Margin="0,2,0,0">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock FontSize="12" FontWeight="SemiBold" Text="平台就绪度" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                          <TextBlock
+                              FontSize="12"
+                              Foreground="{DynamicResource PortalText2Brush}"
+                              Text="3 项可用 · 1 项待接入" />
+                        </StackPanel>
+                      </Grid>
+                      <Grid Margin="0,8,0,0" ColumnDefinitions="*,*,*,*">
+                        <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                          <Border Height="8" Background="{DynamicResource PortalAccentBrush}" CornerRadius="2" />
+                          <StackPanel Margin="0,6,0,0" Orientation="Horizontal" Spacing="4">
+                            <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalAccentBrush}" Text="{DynamicResource GlyphCheck}" />
+                            <TextBlock FontSize="11" Text="平台工作区" />
+                          </StackPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="4,0">
+                          <Border Height="8" Background="{DynamicResource PortalAccentBrush}" CornerRadius="2" />
+                          <StackPanel Margin="0,6,0,0" Orientation="Horizontal" Spacing="4">
+                            <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalAccentBrush}" Text="{DynamicResource GlyphCheck}" />
+                            <TextBlock FontSize="11" Text="页面标签" />
+                          </StackPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="4,0">
+                          <Border Height="8" Background="{DynamicResource PortalAccentBrush}" CornerRadius="2" />
+                          <StackPanel Margin="0,6,0,0" Orientation="Horizontal" Spacing="4">
+                            <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalAccentBrush}" Text="{DynamicResource GlyphCheck}" />
+                            <TextBlock FontSize="11" Text="运行诊断" />
+                          </StackPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Margin="4,0,0,0">
+                          <shared:DashedBorder
+                              Height="8"
+                              BorderBrush="{DynamicResource PortalSynStrokeBrush}"
+                              CornerRadius="2">
+                            <shared:HatchSurface
+                                SurfaceBrush="{DynamicResource PortalSynSoftBrush}"
+                                LineColor="#577B4B94" />
+                          </shared:DashedBorder>
+                          <StackPanel Margin="0,6,0,0" Orientation="Horizontal" Spacing="4">
+                            <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalSynBrush}" Text="{DynamicResource GlyphClock}" />
+                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="业务功能" />
+                          </StackPanel>
+                        </StackPanel>
+                      </Grid>
+                    </StackPanel>
+                  </Grid>
+
+                  <Grid Margin="0,16,0,0" ColumnDefinitions="Auto,*,Auto">
+                    <Border
+                        Width="3"
+                        Height="12"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource PortalAccentBrush}"
+                        CornerRadius="2" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Center"
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        Text="开始使用" />
+                    <TextBlock
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{DynamicResource PortalText2Brush}"
+                        Text="真实入口会打开或激活页面标签" />
+                  </Grid>
+
+                  <Grid Margin="0,8,0,0" ColumnDefinitions="*,*,*">
+                    <Border
+                        Grid.Column="0"
+                        Margin="0,0,6,0"
+                        Classes="Card">
+                      <Grid ColumnDefinitions="3,*">
+                        <Border
+                            Width="3"
+                            Margin="0,12"
+                            Background="{DynamicResource PortalAccentBrush}"
+                            CornerRadius="2" />
+                        <StackPanel Grid.Column="1" Margin="16,12,14,12" Spacing="8">
+                          <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Border Classes="IconBox">
+                              <TextBlock Classes="Icon18" Text="{DynamicResource GlyphTiles}" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                              <TextBlock FontSize="14" FontWeight="SemiBold" Text="平台工作区" />
+                              <Border Classes="Tag Accent"><TextBlock Text="真实页面" /></Border>
+                            </StackPanel>
+                          </StackPanel>
+                          <TextBlock
+                              Height="36"
+                              FontSize="12"
+                              Foreground="{DynamicResource PortalText2Brush}"
+                              Text="了解导航、页面标签与快捷键的使用方式，是宿主的引导页面。"
+                              TextWrapping="Wrap" />
+                          <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button
+                                Classes="PrimaryButton"
+                                AutomationProperties.AutomationId="WelcomeWorkspaceButton"
+                                AutomationProperties.Name="打开平台工作区"
+                                Click="OnOpenWorkspaceClick"
+                                Content="打开工作区" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                Foreground="{DynamicResource PortalText3Brush}"
+                                Text="重复打开将激活已有标签" />
+                          </StackPanel>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+
+                    <Border
+                        Grid.Column="1"
+                        Margin="6,0"
+                        Classes="Card">
+                      <Grid ColumnDefinitions="3,*">
+                        <Border
+                            Width="3"
+                            Margin="0,12"
+                            Background="{DynamicResource PortalAccentBrush}"
+                            CornerRadius="2" />
+                        <StackPanel Grid.Column="1" Margin="16,12,14,12" Spacing="8">
+                          <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Border Classes="IconBox">
+                              <TextBlock Classes="Icon18" Text="{DynamicResource GlyphDiagnostics}" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                              <TextBlock FontSize="14" FontWeight="SemiBold" Text="运行诊断" />
+                              <Border Classes="Tag Accent"><TextBlock Text="真实页面" /></Border>
+                            </StackPanel>
+                          </StackPanel>
+                          <TextBlock
+                              Height="36"
+                              FontSize="12"
+                              Foreground="{DynamicResource PortalText2Brush}"
+                              Text="查看实例、存储、插件状态与最近事件的本地诊断快照。"
+                              TextWrapping="Wrap" />
+                          <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button
+                                Classes="PrimaryButton"
+                                AutomationProperties.AutomationId="WelcomeDiagnosticsButton"
+                                AutomationProperties.Name="打开运行诊断"
+                                Click="OnOpenDiagnosticsClick"
+                                Content="打开诊断" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                Foreground="{DynamicResource PortalText3Brush}"
+                                Text="重复打开将激活已有标签" />
+                          </StackPanel>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+
+                    <shared:DashedBorder
+                        Grid.Column="2"
+                        Margin="6,0,0,0"
+                        Classes="CardVoid">
+                      <StackPanel Margin="14,12" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                          <Border Classes="IconBox Neutral">
+                            <TextBlock Classes="Icon18" Text="{DynamicResource GlyphPuzzle}" />
+                          </Border>
+                          <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                            <TextBlock
+                                FontSize="14"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource PortalText2Brush}"
+                                Text="业务插件" />
+                            <Border Classes="Tag"><TextBlock Text="未开放" /></Border>
+                          </StackPanel>
+                        </StackPanel>
                         <TextBlock
-                            MaxWidth="218"
+                            Height="36"
+                            FontSize="12"
+                            Foreground="{DynamicResource PortalText2Brush}"
+                            Text="暂无业务插件。插件接入后，其页面会出现在这里与左侧导航中。"
+                            TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                          <Button
+                              IsEnabled="False"
+                              AutomationProperties.Name="暂无业务插件"
+                              Content="暂无业务插件" />
+                          <TextBlock
+                              VerticalAlignment="Center"
+                              FontSize="11"
+                              Foreground="{DynamicResource PortalText3Brush}"
+                              Text="不提供安装入口" />
+                        </StackPanel>
+                      </StackPanel>
+                    </shared:DashedBorder>
+                  </Grid>
+
+                  <Grid Margin="0,16,0,0" ColumnDefinitions="Auto,*,Auto">
+                    <shared:HatchSurface
+                        Width="9"
+                        Height="9"
+                        VerticalAlignment="Center"
+                        LineColor="#577B4B94" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Center"
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        Text="待开发功能预览" />
+                    <TextBlock
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{DynamicResource PortalText2Brush}"
+                        Text="点击仅打开合成预览弹层，不创建标签" />
+                  </Grid>
+
+                  <Grid Margin="0,8,0,0" ColumnDefinitions="*,*,*,*,*">
+                    <shared:DashedBorder
+                        Grid.Column="0"
+                        Margin="0,0,5,0"
+                        Classes="CardSyn"
+                        Tag="identity"
+                        Focusable="True"
+                        AutomationProperties.Name="打开合成预览：身份与权限"
+                        KeyDown="OnDemoCardKeyDown"
+                        PointerPressed="OnDemoCardPressed">
+                      <Grid RowDefinitions="5,*">
+                        <shared:HatchSurface
+                            Height="5"
+                            LineColor="#577B4B94"
+                            SurfaceBrush="{DynamicResource PortalSynSoftBrush}" />
+                        <StackPanel Grid.Row="1" Margin="12,10,12,10" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <Border Classes="IconBox Syn Small"><TextBlock Classes="Icon" Text="{DynamicResource GlyphKey}" /></Border>
+                          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="身份与权限" />
+                        </StackPanel>
+                        <TextBlock
+                            Height="36"
+                            FontSize="12"
+                            Foreground="{DynamicResource PortalText2Brush}"
+                            Text="示例身份、角色与权限来源的信息结构。"
+                            TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="*,Auto">
+                          <shared:DashedBorder
+                              Padding="5,0"
+                              Height="18"
+                              Background="{DynamicResource PortalSynSoftBrush}"
+                              BorderBrush="{DynamicResource PortalSynStrokeBrush}"
+                              CornerRadius="3">
+                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
+                          </shared:DashedBorder>
+                          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
+                            <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphChevronRight}" />
+                          </StackPanel>
+                        </Grid>
+                        </StackPanel>
+                      </Grid>
+                    </shared:DashedBorder>
+                    <shared:DashedBorder
+                        Grid.Column="1"
+                        Margin="5,0"
+                        Classes="CardSyn"
+                        Tag="notifications"
+                        Focusable="True"
+                        AutomationProperties.Name="打开合成预览：通知中心"
+                        KeyDown="OnDemoCardKeyDown"
+                        PointerPressed="OnDemoCardPressed">
+                      <Grid RowDefinitions="5,*">
+                        <shared:HatchSurface
+                            Height="5"
+                            LineColor="#577B4B94"
+                            SurfaceBrush="{DynamicResource PortalSynSoftBrush}" />
+                        <StackPanel Grid.Row="1" Margin="12,10,12,10" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <Border Classes="IconBox Syn Small"><TextBlock Classes="Icon" Text="{DynamicResource GlyphBell}" /></Border>
+                          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="通知中心" />
+                        </StackPanel>
+                        <TextBlock
+                            Height="36"
+                            FontSize="12"
+                            Foreground="{DynamicResource PortalText2Brush}"
+                            Text="通道、未读数量与投递状态的示例呈现。"
+                            TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="*,Auto">
+                          <shared:DashedBorder
+                              Padding="5,0"
+                              Height="18"
+                              Background="{DynamicResource PortalSynSoftBrush}"
+                              BorderBrush="{DynamicResource PortalSynStrokeBrush}"
+                              CornerRadius="3">
+                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
+                          </shared:DashedBorder>
+                          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
+                            <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphChevronRight}" />
+                          </StackPanel>
+                        </Grid>
+                        </StackPanel>
+                      </Grid>
+                    </shared:DashedBorder>
+                    <shared:DashedBorder
+                        Grid.Column="2"
+                        Margin="5,0"
+                        Classes="CardSyn"
+                        Tag="plugins"
+                        Focusable="True"
+                        AutomationProperties.Name="打开合成预览：插件目录"
+                        KeyDown="OnDemoCardKeyDown"
+                        PointerPressed="OnDemoCardPressed">
+                      <Grid RowDefinitions="5,*">
+                        <shared:HatchSurface
+                            Height="5"
+                            LineColor="#577B4B94"
+                            SurfaceBrush="{DynamicResource PortalSynSoftBrush}" />
+                        <StackPanel Grid.Row="1" Margin="12,10,12,10" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <Border Classes="IconBox Syn Small"><TextBlock Classes="Icon" Text="{DynamicResource GlyphPuzzle}" /></Border>
+                          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="插件目录" />
+                        </StackPanel>
+                        <TextBlock
+                            Height="36"
+                            FontSize="12"
+                            Foreground="{DynamicResource PortalText2Brush}"
+                            Text="示例插件卡片、演示版本与包验证状态。"
+                            TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="*,Auto">
+                          <shared:DashedBorder
+                              Padding="5,0"
+                              Height="18"
+                              Background="{DynamicResource PortalSynSoftBrush}"
+                              BorderBrush="{DynamicResource PortalSynStrokeBrush}"
+                              CornerRadius="3">
+                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
+                          </shared:DashedBorder>
+                          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
+                            <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphChevronRight}" />
+                          </StackPanel>
+                        </Grid>
+                        </StackPanel>
+                      </Grid>
+                    </shared:DashedBorder>
+                    <shared:DashedBorder
+                        Grid.Column="3"
+                        Margin="5,0"
+                        Classes="CardSyn"
+                        Tag="favorites"
+                        Focusable="True"
+                        AutomationProperties.Name="打开合成预览：收藏与最近"
+                        KeyDown="OnDemoCardKeyDown"
+                        PointerPressed="OnDemoCardPressed">
+                      <Grid RowDefinitions="5,*">
+                        <shared:HatchSurface
+                            Height="5"
+                            LineColor="#577B4B94"
+                            SurfaceBrush="{DynamicResource PortalSynSoftBrush}" />
+                        <StackPanel Grid.Row="1" Margin="12,10,12,10" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <Border Classes="IconBox Syn Small"><TextBlock Classes="Icon" Text="{DynamicResource GlyphStar}" /></Border>
+                          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="收藏与最近" />
+                        </StackPanel>
+                        <TextBlock
+                            Height="36"
+                            FontSize="12"
+                            Foreground="{DynamicResource PortalText2Brush}"
+                            Text="收藏项与最近记录的示例列表。"
+                            TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="*,Auto">
+                          <shared:DashedBorder
+                              Padding="5,0"
+                              Height="18"
+                              Background="{DynamicResource PortalSynSoftBrush}"
+                              BorderBrush="{DynamicResource PortalSynStrokeBrush}"
+                              CornerRadius="3">
+                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
+                          </shared:DashedBorder>
+                          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
+                            <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphChevronRight}" />
+                          </StackPanel>
+                        </Grid>
+                        </StackPanel>
+                      </Grid>
+                    </shared:DashedBorder>
+                    <shared:DashedBorder
+                        Grid.Column="4"
+                        Margin="5,0,0,0"
+                        Classes="CardSyn"
+                        Tag="business-search"
+                        Focusable="True"
+                        AutomationProperties.Name="打开合成预览：业务搜索"
+                        KeyDown="OnDemoCardKeyDown"
+                        PointerPressed="OnDemoCardPressed">
+                      <Grid RowDefinitions="5,*">
+                        <shared:HatchSurface
+                            Height="5"
+                            LineColor="#577B4B94"
+                            SurfaceBrush="{DynamicResource PortalSynSoftBrush}" />
+                        <StackPanel Grid.Row="1" Margin="12,10,12,10" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <Border Classes="IconBox Syn Small"><TextBlock Classes="Icon" Text="{DynamicResource GlyphSearch}" /></Border>
+                          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="业务搜索" />
+                        </StackPanel>
+                        <TextBlock
+                            Height="36"
+                            FontSize="12"
+                            Foreground="{DynamicResource PortalText2Brush}"
+                            Text="未来业务检索的关键词与结果结构。"
+                            TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="*,Auto">
+                          <shared:DashedBorder
+                              Padding="5,0"
+                              Height="18"
+                              Background="{DynamicResource PortalSynSoftBrush}"
+                              BorderBrush="{DynamicResource PortalSynStrokeBrush}"
+                              CornerRadius="3">
+                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
+                          </shared:DashedBorder>
+                          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
+                            <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphChevronRight}" />
+                          </StackPanel>
+                        </Grid>
+                        </StackPanel>
+                      </Grid>
+                    </shared:DashedBorder>
+                  </Grid>
+                </StackPanel>
+              </ScrollViewer>
+
+              <Border
+                  Grid.Row="1"
+                  Margin="20,0,20,14"
+                  Classes="Info">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="Icon12" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphInfo}" />
+                  <TextBlock VerticalAlignment="Center" Text="按" />
+                  <Border Classes="Keycap"><TextBlock Text="Ctrl" /></Border>
+                  <Border Classes="Keycap"><TextBlock Text="K" /></Border>
+                  <TextBlock VerticalAlignment="Center" Text="搜索页面与演示。合成预览不会成为标签，也不会改变页面、会话、插件或通知的真实状态。" />
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <!--  Visible failure for a real page-open error; never a fake success.  -->
+            <Border
+                x:Name="PageErrorBanner"
+                Margin="20,10,20,0"
+                Padding="10,7"
+                VerticalAlignment="Top"
+                Background="White"
+                BorderBrush="{DynamicResource PortalStrokeBrush}"
+                BorderThickness="1,1,1,1"
+                BoxShadow="0 4 12 0 #24102826"
+                CornerRadius="4"
+                IsVisible="False"
+                ZIndex="20">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <TextBlock Classes="Icon12 Crit" Text="{DynamicResource GlyphError}" />
+                <TextBlock
+                    x:Name="PageErrorText"
+                    Grid.Column="1"
+                    Margin="8,0,8,0"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Text="无法打开页面" />
+                <Button
+                    x:Name="PageErrorCloseButton"
+                    Grid.Column="2"
+                    Classes="IconButton"
+                    Width="20"
+                    Height="20"
+                    AutomationProperties.Name="关闭错误提示"
+                    Click="OnPageErrorCloseClick">
+                  <TextBlock Classes="Icon10" Text="{DynamicResource GlyphClose}" />
+                </Button>
+              </Grid>
+            </Border>
+
+          </Grid>
+
+            <!--  Session protection: real session state, opaque hatch veil, no protected content reachable  -->
+            <Grid
+                x:Name="SessionMask"
+                Grid.RowSpan="3"
+                Background="Transparent"
+                Focusable="True"
+                IsTabStop="True"
+                IsVisible="False"
+                ZIndex="40"
+                AutomationProperties.AutomationId="SessionMask"
+                AutomationProperties.Name="会话已冻结，页面受保护">
+              <shared:HatchSurface LineColor="#29102826" SurfaceBrush="#B8F0F4F3" />
+              <Border
+                  Width="440"
+                  Padding="0"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  Background="White"
+                  BorderBrush="#33102826"
+                  BorderThickness="1"
+                  BoxShadow="0 12 32 0 #38102826"
+                  CornerRadius="8">
+                <StackPanel>
+                  <StackPanel Margin="20,18,20,14" Spacing="0">
+                    <Border
+                        Width="48"
+                        Height="48"
+                        HorizontalAlignment="Center"
+                        Background="{DynamicResource PortalWarnBgBrush}"
+                        CornerRadius="24">
+                      <TextBlock
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"
+                          Classes="Icon20"
+                          Foreground="{DynamicResource PortalWarnBrush}"
+                          Text="{DynamicResource GlyphLock}" />
+                    </Border>
+                    <TextBlock
+                        x:Name="SessionMaskTitle"
+                        Margin="0,10,0,0"
+                        HorizontalAlignment="Center"
+                        FontSize="17"
+                        FontWeight="SemiBold"
+                        Text="会话已冻结" />
+                    <TextBlock
+                        x:Name="SessionMaskDetail"
+                        Margin="0,4,0,0"
+                        HorizontalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{DynamicResource PortalText2Brush}"
+                        Text="受保护的内容已被遮盖，导航与键盘操作暂不可用。"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
+                    <Border
+                        Margin="0,12,0,0"
+                        Padding="10,5"
+                        HorizontalAlignment="Center"
+                        Classes="SoftPanel">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Ellipse
+                            Width="7"
+                            Height="7"
+                            VerticalAlignment="Center"
+                            Fill="{DynamicResource PortalWarnBrush}" />
+                        <TextBlock
+                            x:Name="SessionMaskStateText"
                             VerticalAlignment="Center"
                             FontSize="12"
-                            FontWeight="SemiBold"
-                            Foreground="#344054"
-                            Text="{Binding Title}"
-                            TextTrimming="CharacterEllipsis"
-                            ToolTip.Tip="{Binding Title}" />
-                        <Ellipse
-                            Width="6"
-                            Height="6"
-                            VerticalAlignment="Center"
-                            Fill="#D97706"
-                            IsVisible="{Binding HasUnsavedChanges}" />
+                            Text="会话状态由当前身份真实决定" />
                       </StackPanel>
-                    </fui:TabViewItem.Header>
-                  </fui:TabViewItem>
-                </DataTemplate>
-              </fui:TabView.TabItemTemplate>
-            </fui:TabView>
-            <StackPanel
-                x:Name="TabsHint"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                IsHitTestVisible="False"
-                Orientation="Horizontal"
-                Spacing="6">
-              <PathIcon Width="12" Height="12" Data="{StaticResource IconKeyboard}" Foreground="#98A2B3" />
-              <TextBlock FontSize="11" Foreground="#98A2B3" Text="尚未打开页面 · Ctrl+K 搜索" />
-            </StackPanel>
-          </Grid>
-        </Border>
-
-        <Grid Grid.Row="2" Margin="14,12,14,14" ClipToBounds="True">
-          <Border Background="White" BorderBrush="#E3E8EF" BorderThickness="1" CornerRadius="9" ClipToBounds="True">
-            <nav:HostPageHost x:Name="PageHost" />
-          </Border>
-
-          <!--  Product welcome: real platform entries + a clearly separated synthetic capability tour  -->
-          <Border x:Name="EmptyState" Background="#FBFCFE" BorderBrush="#E3E8EF" BorderThickness="1" CornerRadius="9">
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-              <StackPanel Margin="22,20,22,22" Spacing="15">
-
-                <Border Background="#0F6CBD" CornerRadius="11" Padding="22,18">
-                  <StackPanel Spacing="7">
+                    </Border>
+                  </StackPanel>
+                  <shared:DashedBorder Padding="14,10" Classes="Info Syn" Margin="16,0,16,14">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <shared:HatchSurface Width="9" Height="9" VerticalAlignment="Center" LineColor="#577B4B94" />
+                      <TextBlock
+                          VerticalAlignment="Center"
+                          Text="受保护内容保持封存；只有当前身份重新通过授权后才会恢复，期间不会展示页面内容。"
+                          TextWrapping="Wrap" />
+                    </StackPanel>
+                  </shared:DashedBorder>
+                  <Border
+                      Padding="14,10"
+                      Background="{DynamicResource PortalSunkenBrush}"
+                      BorderBrush="{DynamicResource PortalStrokeBrush}"
+                      BorderThickness="0,1,0,0">
                     <TextBlock
-                        FontSize="10"
-                        FontWeight="SemiBold"
-                        Foreground="#CDE7FF"
-                        LetterSpacing="1.3"
-                        Text="HIS.PORTAL / 工作台" />
-                    <TextBlock
-                        FontSize="25"
-                        FontWeight="SemiBold"
-                        Foreground="White"
-                        Text="开始使用统一门户" />
-                    <TextBlock
-                        MaxWidth="760"
                         FontSize="12"
-                        Foreground="#E5F2FF"
-                        Text="工作区、标签和诊断已经可用。业务功能将在插件接入后出现在同一个工作台。"
+                        Foreground="{DynamicResource PortalText2Brush}"
+                        Text="会话恢复由现有登录与授权流程决定。"
                         TextWrapping="Wrap" />
-                    <StackPanel Margin="0,4,0,0" Orientation="Horizontal" Spacing="7">
-                      <Border Padding="8,3" Background="#2B80C6" CornerRadius="8">
-                        <TextBlock FontSize="10" Foreground="White" Text="2 个平台页面" />
-                      </Border>
-                    </StackPanel>
-                  </StackPanel>
-                </Border>
-
-                <Grid ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2">
-                    <TextBlock Classes="CardTitle" Text="开始使用" />
-                    <TextBlock Classes="Caption" Text="从真实可用的平台页面开始；打开的页面会保留在标签中。" />
-                  </StackPanel>
-                  <Border Grid.Column="1" Background="#ECFDF3" CornerRadius="7" Padding="8,3" VerticalAlignment="Center">
-                    <TextBlock FontSize="10" Foreground="#067647" Text="工作区 / 诊断" />
                   </Border>
-                </Grid>
-
-                <Grid ColumnDefinitions="*,*,*">
-                  <Button
-                      Grid.Column="0"
-                      Margin="0,0,6,0"
-                      Classes="WorkbenchCard"
-                      AutomationProperties.AutomationId="WelcomeWorkspaceButton"
-                      AutomationProperties.Name="打开平台工作区"
-                      Click="OnOpenWorkspaceClick"
-                      ToolTip.Tip="打开平台工作区">
-                    <Grid RowDefinitions="Auto,*,Auto">
-                      <Grid ColumnDefinitions="Auto,*">
-                        <Border Width="32" Height="32" Background="#EAF4FD" CornerRadius="8">
-                          <PathIcon Width="15" Height="15" Data="{StaticResource IconHome}" Foreground="#0F6CBD" />
-                        </Border>
-                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="1">
-                          <TextBlock Classes="CardTitle" Text="平台工作区" />
-                          <TextBlock Classes="Caption" Text="当前可用" />
-                        </StackPanel>
-                      </Grid>
-                      <TextBlock
-                          Grid.Row="1"
-                          Margin="0,10,0,8"
-                          FontSize="11"
-                          Foreground="#5B6675"
-                          Text="查看当前可用的平台功能和下一步入口。"
-                          TextWrapping="Wrap" />
-                      <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="4">
-                        <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#0F6CBD" Text="打开工作区" />
-                        <PathIcon Width="11" Height="11" Data="{StaticResource IconArrowRight}" Foreground="#0F6CBD" />
-                      </StackPanel>
-                    </Grid>
-                  </Button>
-
-                  <Button
-                      Grid.Column="1"
-                      Margin="6,0"
-                      Classes="WorkbenchCard"
-                      AutomationProperties.AutomationId="WelcomeDiagnosticsButton"
-                      AutomationProperties.Name="打开运行诊断"
-                      Click="OnOpenDiagnosticsClick"
-                      ToolTip.Tip="打开运行诊断">
-                    <Grid RowDefinitions="Auto,*,Auto">
-                      <Grid ColumnDefinitions="Auto,*">
-                        <Border Width="32" Height="32" Background="#EAF4FD" CornerRadius="8">
-                          <PathIcon Width="15" Height="15" Data="{StaticResource IconPulse}" Foreground="#0F6CBD" />
-                        </Border>
-                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="1">
-                          <TextBlock Classes="CardTitle" Text="运行诊断" />
-                          <TextBlock Classes="Caption" Text="当前可用" />
-                        </StackPanel>
-                      </Grid>
-                      <TextBlock
-                          Grid.Row="1"
-                          Margin="0,10,0,8"
-                          FontSize="11"
-                          Foreground="#5B6675"
-                          Text="查看平台运行状态和最近事件。"
-                          TextWrapping="Wrap" />
-                      <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="4">
-                        <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#0F6CBD" Text="打开诊断" />
-                        <PathIcon Width="11" Height="11" Data="{StaticResource IconArrowRight}" Foreground="#0F6CBD" />
-                      </StackPanel>
-                    </Grid>
-                  </Button>
-
-                  <Border
-                      Grid.Column="2"
-                      Margin="6,0,0,0"
-                      Padding="18"
-                      MinHeight="126"
-                      Background="#FFFDF8"
-                      BorderBrush="#F1E1C2"
-                      BorderThickness="1"
-                      CornerRadius="10">
-                    <Grid RowDefinitions="Auto,*,Auto">
-                      <Grid ColumnDefinitions="Auto,*,Auto">
-                        <Border Width="32" Height="32" Background="#FFF4E5" CornerRadius="8">
-                          <PathIcon Width="15" Height="15" Data="{StaticResource IconApps}" Foreground="#B54708" />
-                        </Border>
-                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="1">
-                          <TextBlock Classes="CardTitle" Text="业务插件" />
-                          <TextBlock Classes="Caption" Text="暂无业务插件" />
-                        </StackPanel>
-                        <Border Grid.Column="2" Classes="Pill" Background="#FFF4E5">
-                          <TextBlock FontSize="10" Foreground="#B54708" Text="未开放" />
-                        </Border>
-                      </Grid>
-                      <TextBlock Grid.Row="1" Margin="0,10,0,8" FontSize="11" Foreground="#667085" Text="业务功能接入后会显示在这里。" TextWrapping="Wrap" />
-                    </Grid>
-                  </Border>
-                </Grid>
-
-                <Grid ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2">
-                    <TextBlock Classes="CardTitle" Text="待开发功能预览" />
-                    <TextBlock Classes="Caption" Text="以下为合成演示，仅用于了解未来功能。" />
-                  </StackPanel>
-                  <Border Grid.Column="1" Classes="DemoPill" VerticalAlignment="Center">
-                    <TextBlock Classes="DemoText" Text="待开发 · 合成演示" />
-                  </Border>
-                </Grid>
-
-                <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto">
-                  <Button
-                      Grid.Row="0"
-                      Grid.Column="0"
-                      Margin="0,0,6,6"
-                      Classes="DemoCard"
-                      AutomationProperties.Name="身份与权限（待开发 · 合成演示）"
-                      Click="OnNavIdentityClick">
-                    <Grid RowDefinitions="Auto,*,Auto">
-                      <Grid ColumnDefinitions="Auto,*,Auto">
-                        <Border Width="28" Height="28" Background="#FFF4E5" CornerRadius="7">
-                          <PathIcon Width="14" Height="14" Data="{StaticResource IconPerson}" Foreground="#B54708" />
-                        </Border>
-                        <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Classes="CardTitle" FontSize="13" Text="身份与权限" />
-                        <Border Grid.Column="2" Classes="DemoPill"><TextBlock Classes="DemoText" Text="演示" /></Border>
-                      </Grid>
-                      <TextBlock Grid.Row="1" Margin="0,8,0,7" FontSize="10" Foreground="#667085" Text="了解身份与权限的展示方式。" TextWrapping="Wrap" />
-                      <TextBlock Grid.Row="2" FontSize="10" Foreground="#B54708" Text="打开预览 →" />
-                    </Grid>
-                  </Button>
-
-                  <Button
-                      Grid.Row="0"
-                      Grid.Column="1"
-                      Margin="6,0,6,6"
-                      Classes="DemoCard"
-                      AutomationProperties.Name="通知中心（待开发 · 合成演示）"
-                      Click="OnNavNotificationsClick">
-                    <Grid RowDefinitions="Auto,*,Auto">
-                      <Grid ColumnDefinitions="Auto,*,Auto">
-                        <Border Width="28" Height="28" Background="#FFF4E5" CornerRadius="7">
-                          <PathIcon Width="14" Height="14" Data="{StaticResource IconBell}" Foreground="#B54708" />
-                        </Border>
-                        <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Classes="CardTitle" FontSize="13" Text="通知中心" />
-                        <Border Grid.Column="2" Classes="DemoPill"><TextBlock Classes="DemoText" Text="演示" /></Border>
-                      </Grid>
-                      <TextBlock Grid.Row="1" Margin="0,8,0,7" FontSize="10" Foreground="#667085" Text="查看通知列表的样式。" TextWrapping="Wrap" />
-                      <TextBlock Grid.Row="2" FontSize="10" Foreground="#B54708" Text="打开预览 →" />
-                    </Grid>
-                  </Button>
-
-                  <Button
-                      Grid.Row="0"
-                      Grid.Column="2"
-                      Margin="6,0,0,6"
-                      Classes="DemoCard"
-                      AutomationProperties.Name="插件目录（待开发 · 合成演示）"
-                      Click="OnNavPluginsClick">
-                    <Grid RowDefinitions="Auto,*,Auto">
-                      <Grid ColumnDefinitions="Auto,*,Auto">
-                        <Border Width="28" Height="28" Background="#FFF4E5" CornerRadius="7">
-                          <PathIcon Width="14" Height="14" Data="{StaticResource IconApps}" Foreground="#B54708" />
-                        </Border>
-                        <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Classes="CardTitle" FontSize="13" Text="插件目录" />
-                        <Border Grid.Column="2" Classes="DemoPill"><TextBlock Classes="DemoText" Text="演示" /></Border>
-                      </Grid>
-                      <TextBlock Grid.Row="1" Margin="0,8,0,7" FontSize="10" Foreground="#667085" Text="查看插件目录的样式。" TextWrapping="Wrap" />
-                      <TextBlock Grid.Row="2" FontSize="10" Foreground="#B54708" Text="打开预览 →" />
-                    </Grid>
-                  </Button>
-
-                  <Button
-                      Grid.Row="1"
-                      Grid.Column="0"
-                      Margin="0,6,6,0"
-                      Classes="DemoCard"
-                      AutomationProperties.Name="收藏与最近（待开发 · 合成演示）"
-                      Click="OnNavFavoritesClick">
-                    <Grid RowDefinitions="Auto,*,Auto">
-                      <Grid ColumnDefinitions="Auto,*,Auto">
-                        <Border Width="28" Height="28" Background="#FFF4E5" CornerRadius="7">
-                          <PathIcon Width="14" Height="14" Data="{StaticResource IconStar}" Foreground="#B54708" />
-                        </Border>
-                        <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Classes="CardTitle" FontSize="13" Text="收藏与最近" />
-                        <Border Grid.Column="2" Classes="DemoPill"><TextBlock Classes="DemoText" Text="演示" /></Border>
-                      </Grid>
-                      <TextBlock Grid.Row="1" Margin="0,8,0,7" FontSize="10" Foreground="#667085" Text="查看收藏与最近区域。" TextWrapping="Wrap" />
-                      <TextBlock Grid.Row="2" FontSize="10" Foreground="#B54708" Text="打开预览 →" />
-                    </Grid>
-                  </Button>
-
-                  <Button
-                      Grid.Row="1"
-                      Grid.Column="1"
-                      Margin="6,6,6,0"
-                      Classes="DemoCard"
-                      AutomationProperties.Name="业务搜索（待开发 · 合成演示）"
-                      Click="OnNavBusinessSearchClick">
-                    <Grid RowDefinitions="Auto,*,Auto">
-                      <Grid ColumnDefinitions="Auto,*,Auto">
-                        <Border Width="28" Height="28" Background="#FFF4E5" CornerRadius="7">
-                          <PathIcon Width="14" Height="14" Data="{StaticResource IconCompass}" Foreground="#B54708" />
-                        </Border>
-                        <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Classes="CardTitle" FontSize="13" Text="业务搜索" />
-                        <Border Grid.Column="2" Classes="DemoPill"><TextBlock Classes="DemoText" Text="演示" /></Border>
-                      </Grid>
-                      <TextBlock Grid.Row="1" Margin="0,8,0,7" FontSize="10" Foreground="#667085" Text="了解业务搜索的入口。" TextWrapping="Wrap" />
-                      <TextBlock Grid.Row="2" FontSize="10" Foreground="#B54708" Text="打开预览 →" />
-                    </Grid>
-                  </Button>
-
-                  <Border
-                      Grid.Row="1"
-                      Grid.Column="2"
-                      Margin="6,6,0,0"
-                      Padding="14"
-                      MinHeight="112"
-                      Background="#F8FAFC"
-                      BorderBrush="#E7ECF3"
-                      BorderThickness="1"
-                      CornerRadius="9">
-                    <StackPanel Spacing="7" VerticalAlignment="Center">
-                      <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#475467" Text="演示说明" />
-                      <TextBlock FontSize="10" Foreground="#667085" Text="仅用于了解界面" />
-                      <TextBlock FontSize="10" Foreground="#667085" Text="不会改变真实状态" />
-                      <TextBlock FontSize="10" Foreground="#667085" Text="不会产生业务页面" />
-                    </StackPanel>
-                  </Border>
-                </Grid>
-
-              </StackPanel>
-            </ScrollViewer>
-          </Border>
-
-          <!--  S4 session freeze/seal mask: opaque, hit-testable, focus-trapping; no page content is reachable  -->
-          <Border
-              x:Name="SessionMask"
-              Background="#F4F7FB"
-              BorderBrush="#E3E8EF"
-              BorderThickness="1"
-              CornerRadius="9"
-              Focusable="True"
-              IsVisible="False"
-              IsTabStop="True"
-              ZIndex="40"
-              AutomationProperties.AutomationId="SessionMask"
-              AutomationProperties.Name="会话已冻结，页面受保护">
-            <StackPanel
-                MaxWidth="520"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Spacing="10">
-              <Border Width="46" Height="46" HorizontalAlignment="Center" Background="#FFF4E5" CornerRadius="23">
-                <PathIcon Width="22" Height="22" Data="{StaticResource IconShield}" Foreground="#B54708" />
+                </StackPanel>
               </Border>
-              <TextBlock
-                  x:Name="SessionMaskTitle"
-                  HorizontalAlignment="Center"
-                  FontSize="17"
-                  FontWeight="SemiBold"
-                  Foreground="#1D2939"
-                  Text="会话已锁定" />
-              <TextBlock
-                  x:Name="SessionMaskDetail"
-                  HorizontalAlignment="Center"
-                  FontSize="11"
-                  Foreground="#475467"
-                  Text="受保护内容已隐藏。请重新登录后继续；未保存的草稿会保留。"
-                  TextAlignment="Center"
-                  TextWrapping="Wrap" />
-            </StackPanel>
-          </Border>
+            </Grid>
         </Grid>
-      </Grid>
+      </Border>
     </Grid>
 
-    <!--  Compact status bar: plain host facts only; detailed paths/PID/mutex/events live in diagnostics  -->
-    <Border Grid.Row="2" Padding="12,0,16,0" Background="White" BorderBrush="#E5E9EF" BorderThickness="0,1,0,0">
+    <!--  Status bar: real host facts only; detailed paths/PID/events stay in diagnostics  -->
+    <Border
+        Grid.Row="2"
+        Padding="12,0,12,0"
+        Background="Transparent"
+        BorderBrush="{DynamicResource PortalStrokeBrush}"
+        BorderThickness="0,1,0,0">
       <Grid ColumnDefinitions="Auto,*,Auto">
-        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="7">
-          <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="#12B76A" />
-          <TextBlock FontSize="11" Foreground="#475467" Text="{Binding StatusText}" />
+        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+          <Ellipse
+              x:Name="StatusDot"
+              Width="7"
+              Height="7"
+              VerticalAlignment="Center"
+              Fill="{DynamicResource PortalOkBrush}" />
+          <TextBlock
+              FontSize="11.5"
+              Foreground="{DynamicResource PortalText2Brush}"
+              Text="{Binding StatusText}" />
         </StackPanel>
-        <TextBlock
-            Grid.Column="1"
-            HorizontalAlignment="Center"
+        <StackPanel
+            Grid.Column="2"
             VerticalAlignment="Center"
-            FontSize="11"
-            Foreground="#667085"
-            Text="{Binding PageCountText}" />
-        <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="10">
-          <TextBlock FontSize="11" Foreground="#667085" Text="{Binding InstanceText}" />
-          <TextBlock FontSize="11" Foreground="#C0C7D2" Text="|" />
-          <TextBlock FontSize="11" Foreground="#667085" Text="{Binding PluginCountText}" />
+            Orientation="Horizontal"
+            Spacing="0">
+          <TextBlock
+              Margin="0,0,10,0"
+              Padding="10,0,0,0"
+              FontSize="11.5"
+              Foreground="{DynamicResource PortalText2Brush}"
+              Text="{Binding PageCountText}" />
+          <TextBlock
+              Margin="0,0,10,0"
+              Padding="10,0,0,0"
+              FontSize="11.5"
+              Foreground="{DynamicResource PortalText2Brush}"
+              Text="{Binding InstanceText}" />
+          <TextBlock
+              Padding="10,0,0,0"
+              FontSize="11.5"
+              Foreground="{DynamicResource PortalText2Brush}"
+              Text="{Binding PluginCountText}" />
         </StackPanel>
       </Grid>
     </Border>
 
-    <!--  Real local search: platform results first, synthetic previews in a separate labeled group  -->
+    <!--  Global search: the title bar box opens this real in-window flyout  -->
     <Grid
         x:Name="SearchOverlay"
         Grid.RowSpan="3"
-        Background="#14000000"
+        Margin="0,40,0,0"
+        Background="#2412201F"
         IsVisible="False"
-        Panel.ZIndex="70">
+        ZIndex="70">
       <Border
           x:Name="SearchPopup"
-          Width="620"
-          MaxHeight="420"
-          Margin="0,66,0,0"
+          Width="480"
+          MaxHeight="500"
+          Margin="0,4,0,0"
           HorizontalAlignment="Center"
           VerticalAlignment="Top"
-          Classes="SearchPopup">
-        <Grid RowDefinitions="Auto,*,Auto">
-          <Grid Margin="14,10,14,8" ColumnDefinitions="*,Auto">
-            <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#667085" Text="搜索页面与演示" />
-            <TextBlock Grid.Column="1" FontSize="10" Foreground="#98A2B3" Text="↑↓ 选择 · Enter 打开 · Esc 关闭" />
-          </Grid>
-          <ScrollViewer Grid.Row="1" MaxHeight="300" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="SearchResultsPanel" Margin="6,0,6,6" />
+          Background="White"
+          BorderBrush="#2E000000"
+          BorderThickness="1"
+          BoxShadow="0 16 40 0 #4C0A1E1C"
+          CornerRadius="8">
+        <Grid RowDefinitions="38,*,36">
+          <Border
+              Grid.Row="0"
+              BorderBrush="{DynamicResource PortalAccentBrush}"
+              BorderThickness="0,0,0,2">            <Grid Margin="12,0" ColumnDefinitions="Auto,*,Auto">
+              <TextBlock
+                  Margin="0,0,8,0"
+                  Classes="Icon"
+                  Foreground="{DynamicResource PortalText2Brush}"
+                  Text="{DynamicResource GlyphSearch}" />
+              <TextBox
+                  x:Name="GlobalSearchBox"
+                  Grid.Column="1"
+                  Height="30"
+                  Padding="0"
+                  VerticalAlignment="Center"
+                  Background="Transparent"
+                  BorderThickness="0"
+                  Classes="SearchInline"
+                  AutomationProperties.AutomationId="GlobalSearchBox"
+                  AutomationProperties.Name="搜索页面或功能演示"
+                  KeyDown="OnSearchBoxKeyDown"
+                  TextChanged="OnSearchTextChanged" />
+              <TextBlock
+                  x:Name="SearchCountText"
+                  Grid.Column="2"
+                  VerticalAlignment="Center"
+                  FontSize="11"
+                  Foreground="{DynamicResource PortalText3Brush}"
+                  Text="0 项" />
+            </Grid>
+          </Border>
+
+          <ScrollViewer
+              Grid.Row="1"
+              MaxHeight="390"
+              HorizontalScrollBarVisibility="Disabled"
+              VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="SearchResultsPanel" Margin="6" />
           </ScrollViewer>
-          <Border Grid.Row="2" Padding="12,7" Background="#F8FAFC" BorderBrush="#E7ECF3" BorderThickness="0,1,0,0">
-            <TextBlock FontSize="10" Foreground="#667085" Text="真实页面会在工作台标签中打开；演示只打开本地说明。" TextWrapping="Wrap" />
+
+          <Border
+              Grid.Row="2"
+              Padding="6,0,12,0"
+              Background="{DynamicResource PortalSunkenBrush}"
+              BorderBrush="{DynamicResource PortalStrokeBrush}"
+              BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="4">
+                <Border Classes="Keycap"><TextBlock Text="↑" /></Border>
+                <Border Classes="Keycap"><TextBlock Text="↓" /></Border>
+                <TextBlock
+                    Margin="2,0,6,0"
+                    VerticalAlignment="Center"
+                    FontSize="11.5"
+                    Foreground="{DynamicResource PortalText2Brush}"
+                    Text="移动选择" />
+                <Border Classes="Keycap"><TextBlock Text="Enter" /></Border>
+                <TextBlock
+                    Margin="2,0,6,0"
+                    VerticalAlignment="Center"
+                    FontSize="11.5"
+                    Foreground="{DynamicResource PortalText2Brush}"
+                    Text="打开" />
+                <Border Classes="Keycap"><TextBlock Text="Esc" /></Border>
+                <TextBlock
+                    Margin="2,0,0,0"
+                    VerticalAlignment="Center"
+                    FontSize="11.5"
+                    Foreground="{DynamicResource PortalText2Brush}"
+                    Text="关闭" />
+              </StackPanel>
+              <TextBlock
+                  Grid.Column="2"
+                  VerticalAlignment="Center"
+                  FontSize="11.5"
+                  Foreground="{DynamicResource PortalText2Brush}"
+                  Text="真实页面优先" />
+            </Grid>
           </Border>
         </Grid>
       </Border>
     </Grid>
 
-    <!--  Demo preview: every header and body is labeled synthetic; no action writes real state  -->
+    <!--  Synthetic preview: every layer is visibly marked; no action writes real state  -->
     <Grid
         x:Name="DemoOverlay"
         Grid.RowSpan="3"
-        Background="#66000000"
+        Background="#5212201F"
         IsVisible="False"
-        Panel.ZIndex="80">
+        ZIndex="80">
       <Border
           x:Name="DemoDialog"
-          Width="760"
-          MaxWidth="920"
-          MaxHeight="470"
+          Width="540"
+          MaxHeight="520"
           HorizontalAlignment="Center"
           VerticalAlignment="Center"
-          Classes="DemoDialog">
-        <Grid RowDefinitions="Auto,*,Auto">
-          <Border Padding="20,15" Background="#FFFBEB" BorderBrush="#F6E3BF" BorderThickness="0,0,0,1" CornerRadius="12,12,0,0">
-            <Grid ColumnDefinitions="*,Auto">
-              <StackPanel Spacing="4">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <Border Classes="DemoPill">
-                    <TextBlock Classes="DemoText" Text="待开发 · 合成演示" />
-                  </Border>
-                  <TextBlock x:Name="DemoEyebrow" VerticalAlignment="Center" FontSize="10" Foreground="#B54708" />
-                </StackPanel>
-                <TextBlock x:Name="DemoTitle" FontSize="18" FontWeight="SemiBold" Text="合成预览" />
-              </StackPanel>
-              <Button
-                  x:Name="DemoCloseButton"
-                  Grid.Column="1"
+          Background="White"
+          BorderBrush="#33102826"
+          BorderThickness="1"
+          BoxShadow="0 24 54 0 #5C0A1E1C"
+          CornerRadius="8">
+        <Grid RowDefinitions="6,Auto,*,Auto">
+          <shared:HatchSurface
+              Grid.Row="0"
+              Height="6"
+              VerticalAlignment="Top"
+              LineColor="#577B4B94"
+              SurfaceBrush="{DynamicResource PortalSynSoftBrush}" />
+
+          <Border Grid.Row="1" Padding="14,12,14,10">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border
                   Width="32"
                   Height="32"
                   VerticalAlignment="Top"
+                  Background="{DynamicResource PortalSynSoftBrush}"
+                  CornerRadius="6">
+                <TextBlock
+                    x:Name="DemoIcon"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Classes="Icon16"
+                    Foreground="{DynamicResource PortalSynBrush}" />
+              </Border>
+              <StackPanel Grid.Column="1" Margin="10,0,8,0">
+                <TextBlock
+                    x:Name="DemoEyebrow"
+                    FontSize="11"
+                    Foreground="{DynamicResource PortalSynBrush}" />
+                <TextBlock
+                    x:Name="DemoTitle"
+                    FontSize="17"
+                    FontWeight="SemiBold" />
+              </StackPanel>
+              <Button
+                  x:Name="DemoCloseButton"
+                  Grid.Column="2"
+                  Width="28"
+                  Height="28"
                   Classes="IconButton"
+                  VerticalAlignment="Top"
                   AutomationProperties.AutomationId="DemoCloseButton"
                   AutomationProperties.Name="关闭合成演示预览"
                   Click="OnDemoCloseClick"
                   ToolTip.Tip="关闭预览（Esc）">
-                <PathIcon Width="14" Height="14" Data="{StaticResource IconClose}" Foreground="#475467" />
+                <TextBlock Classes="Icon12" Text="{DynamicResource GlyphClose}" />
               </Button>
             </Grid>
           </Border>
 
-          <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="DemoBody" Margin="22,18,22,16" Spacing="14" />
+          <ScrollViewer
+              Grid.Row="2"
+              HorizontalScrollBarVisibility="Disabled"
+              VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="14,0,14,12" Spacing="8">
+              <TextBlock
+                  x:Name="DemoIntro"
+                  FontSize="12"
+                  Foreground="{DynamicResource PortalText2Brush}"
+                  TextWrapping="Wrap" />
+
+              <Grid x:Name="DemoFactsPanel" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" />
+
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock FontSize="12" FontWeight="SemiBold" Text="示例条目" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="11"
+                    Foreground="{DynamicResource PortalText3Brush}"
+                    Text="只读" />
+              </StackPanel>
+
+              <shared:DashedBorder
+                  Padding="0"
+                  BorderBrush="{DynamicResource PortalSynStrokeBrush}"
+                  CornerRadius="4">
+                <StackPanel x:Name="DemoItemsPanel" />
+              </shared:DashedBorder>
+
+              <shared:DashedBorder Padding="9,5" Classes="Info Syn">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <shared:HatchSurface Width="9" Height="9" VerticalAlignment="Center" LineColor="#577B4B94" />
+                  <TextBlock
+                      x:Name="DemoNote"
+                      VerticalAlignment="Center"
+                      TextWrapping="Wrap" />
+                </StackPanel>
+              </shared:DashedBorder>
+            </StackPanel>
           </ScrollViewer>
 
-          <Border Grid.Row="2" Padding="18,10" Background="#F8FAFC" BorderBrush="#E7ECF3" BorderThickness="0,1,0,0" CornerRadius="0,0,12,12">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock FontSize="10" Foreground="#667085" Text="合成演示 · 仅用于预览，不会改变真实状态" TextWrapping="Wrap" />
+          <Border
+              Grid.Row="3"
+              Padding="14,8"
+              Background="{DynamicResource PortalSunkenBrush}"
+              BorderBrush="{DynamicResource PortalStrokeBrush}"
+              BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                <Border Classes="Keycap"><TextBlock Text="Esc" /></Border>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Foreground="{DynamicResource PortalText2Brush}"
+                    Text="关闭并返回原焦点" />
+              </StackPanel>
               <Button
                   x:Name="DemoFooterCloseButton"
-                  Grid.Column="1"
-                  Margin="14,0,0,0"
-                  Classes="SecondaryButton"
+                  Grid.Column="2"
                   Content="关闭预览"
                   Click="OnDemoCloseClick" />
             </Grid>
@@ -967,72 +1650,131 @@
       </Border>
     </Grid>
 
-    <!--  Dirty-page / exit confirmation: same window, no secondary business window  -->
+    <!--  Dirty page / exit confirmation: same window, same three decisions  -->
     <Grid
         x:Name="CloseDialogOverlay"
         Grid.RowSpan="3"
-        Background="#59000000"
+        Background="#5212201F"
         IsVisible="False"
-        Panel.ZIndex="100">
+        ZIndex="100">
       <Border
-          Width="500"
-          Padding="24"
+          Width="456"
           HorizontalAlignment="Center"
           VerticalAlignment="Center"
           Background="White"
-          BorderBrush="#E3E8EF"
+          BorderBrush="#33102826"
           BorderThickness="1"
-          BoxShadow="0 12 32 0 #32000000"
-          CornerRadius="10">
-        <StackPanel Spacing="13">
-          <Grid ColumnDefinitions="Auto,*">
-            <Border Width="38" Height="38" Background="#FFF4E5" CornerRadius="19">
-              <PathIcon Width="18" Height="18" Data="{StaticResource IconShield}" Foreground="#B54708" />
+          BoxShadow="0 24 54 0 #5C0A1E1C"
+          CornerRadius="8">
+        <StackPanel>
+          <StackPanel Margin="20,16,20,14" Spacing="10">
+            <Grid ColumnDefinitions="Auto,*">
+              <Border
+                  Width="32"
+                  Height="32"
+                  VerticalAlignment="Top"
+                  Background="{DynamicResource PortalWarnBgBrush}"
+                  CornerRadius="6">
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Classes="Icon16"
+                    Foreground="{DynamicResource PortalWarnBrush}"
+                    Text="{DynamicResource GlyphWarn}" />
+              </Border>
+              <TextBlock
+                  x:Name="CloseDialogTitle"
+                  Grid.Column="1"
+                  Margin="10,0,0,0"
+                  VerticalAlignment="Center"
+                  FontSize="17"
+                  FontWeight="SemiBold"
+                  Text="关闭页面前确认" />
+            </Grid>
+
+            <Border Padding="10,7" Classes="SoftPanel">
+              <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+                <TextBlock
+                    Classes="Icon"
+                    Foreground="{DynamicResource PortalText2Brush}"
+                    Text="{DynamicResource GlyphDoc}" />
+                <TextBlock
+                    x:Name="CloseDialogDetail"
+                    Grid.Column="1"
+                    Margin="8,0,8,0"
+                    VerticalAlignment="Center"
+                    FontWeight="SemiBold"
+                    Text="页面" />
+                <TextBlock
+                    x:Name="CloseDialogPageKey"
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Classes="Mono"
+                    FontSize="12"
+                    Foreground="{DynamicResource PortalText2Brush}" />
+                <Ellipse
+                    Grid.Column="3"
+                    Width="8"
+                    Height="8"
+                    Margin="10,0,0,0"
+                    VerticalAlignment="Center"
+                    Fill="{DynamicResource PortalWarnBrush}" />
+              </Grid>
             </Border>
-            <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="2">
-              <TextBlock x:Name="CloseDialogTitle" FontSize="16" FontWeight="SemiBold" Text="关闭前确认" />
-              <TextBlock x:Name="CloseDialogDetail" FontSize="11" Foreground="#667085" Text="" />
-            </StackPanel>
-          </Grid>
-          <TextBlock
-              x:Name="CloseDialogMessage"
-              FontSize="11"
-              Foreground="#475467"
-              Text="当前页面有未保存的更改。请选择保存、放弃或取消。"
-              TextWrapping="Wrap" />
-          <Border Padding="10" Background="#F8FAFC" CornerRadius="6">
+
             <TextBlock
+                x:Name="CloseDialogMessage"
+                FontSize="13"
+                Text="该页面有未保存的草稿。关闭后，未保存的编辑将无法恢复。"
+                TextWrapping="Wrap" />
+            <TextBlock
+                x:Name="CloseDialogHint"
                 FontSize="11"
-                Foreground="#667085"
+                Foreground="{DynamicResource PortalText3Brush}"
                 Text="选择“取消”将保留当前标签、草稿和页面状态。"
                 TextWrapping="Wrap" />
-          </Border>
-          <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
-            <Button
-                x:Name="DialogCancelButton"
-                AutomationProperties.AutomationId="DialogCancelButton"
-                AutomationProperties.Name="取消关闭"
-                Classes="SecondaryButton"
-                Click="OnDialogCancelClick"
-                Content="取消" />
-            <Button
-                x:Name="DialogDiscardButton"
-                AutomationProperties.AutomationId="DialogDiscardButton"
-                AutomationProperties.Name="放弃更改并关闭"
-                Classes="DangerGhostButton"
-                Click="OnDialogDiscardClick"
-                Content="放弃更改" />
-            <Button
-                x:Name="DialogSaveButton"
-                AutomationProperties.AutomationId="DialogSaveButton"
-                AutomationProperties.Name="保存并关闭"
-                Classes="PrimaryButton"
-                Click="OnDialogSaveClick"
-                Content="保存并关闭" />
           </StackPanel>
+
+          <Border
+              Padding="14,10"
+              Background="{DynamicResource PortalSunkenBrush}"
+              BorderBrush="{DynamicResource PortalStrokeBrush}"
+              BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                <Border Classes="Keycap"><TextBlock Text="Esc" /></Border>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Foreground="{DynamicResource PortalText2Brush}"
+                    Text="取消" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                <Button
+                    x:Name="DialogCancelButton"
+                    AutomationProperties.AutomationId="DialogCancelButton"
+                    AutomationProperties.Name="取消关闭"
+                    Click="OnDialogCancelClick"
+                    Content="取消" />
+                <Button
+                    x:Name="DialogDiscardButton"
+                    AutomationProperties.AutomationId="DialogDiscardButton"
+                    AutomationProperties.Name="放弃更改并关闭"
+                    Click="OnDialogDiscardClick"
+                    Content="放弃更改" />
+                <Button
+                    x:Name="DialogSaveButton"
+                    Classes="PrimaryButton"
+                    AutomationProperties.AutomationId="DialogSaveButton"
+                    AutomationProperties.Name="保存并关闭"
+                    Click="OnDialogSaveClick"
+                    Content="保存并关闭" />
+              </StackPanel>
+            </Grid>
+          </Border>
         </StackPanel>
       </Border>
     </Grid>
 
   </Grid>
-</Window>
+</wnd:FluentWindow>

@@ -2,189 +2,298 @@
     x:Class="HIS.Portal.Host.Navigation.DiagnosticsView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Background="White">
+    xmlns:shared="using:HIS.Portal.Shared"
+    Background="Transparent">
 
-  <Grid RowDefinitions="Auto,*">
+  <Grid RowDefinitions="Auto,Auto,*" Margin="20,14,20,14">
 
-    <Border Padding="26,18" Background="#FBFCFE" BorderBrush="#E7ECF3" BorderThickness="0,0,0,1">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Spacing="3">
-          <TextBlock Classes="Eyebrow" Text="HOST DIAGNOSTICS / 宿主诊断" />
-          <TextBlock Classes="H1" Text="宿主诊断" />
-          <TextBlock
-              FontSize="11"
-              Foreground="#667085"
-              Text="分组展示 S0 运行事实。完整路径、PID、Mutex 和事件流水只在此页出现。"
-              TextWrapping="Wrap" />
-        </StackPanel>
+    <Grid ColumnDefinitions="Auto,*,Auto">
+      <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="10">
+        <TextBlock Classes="H1" Text="运行诊断" />
+        <Border Classes="Tag Accent"><TextBlock Text="真实页面" /></Border>
+        <Border Classes="Tag Line"><TextBlock Text="本地真实快照" /></Border>
+      </StackPanel>
+      <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+        <TextBlock
+            VerticalAlignment="Center"
+            FontSize="12"
+            Foreground="{DynamicResource PortalText2Brush}"
+            Text="快照时间" />
+        <TextBlock
+            x:Name="SnapshotTimeText"
+            VerticalAlignment="Center"
+            Classes="Mono"
+            FontSize="12"
+            Text="--:--:--" />
         <Button
             x:Name="RefreshButton"
-            Grid.Column="1"
-            VerticalAlignment="Center"
-            Classes="SecondaryButton"
             AutomationProperties.AutomationId="DiagnosticsRefreshButton"
             AutomationProperties.Name="刷新宿主诊断"
-            Click="OnRefreshClick"
-            Content="刷新" />
-      </Grid>
-    </Border>
+            Click="OnRefreshClick">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Classes="Icon12" Text="{DynamicResource GlyphRefresh}" />
+            <TextBlock Text="刷新" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
 
-    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="26,18,26,24" Spacing="14">
-
-        <Border Background="#0F6CBD" CornerRadius="10" Padding="18,15">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="4">
-              <StackPanel Orientation="Horizontal" Spacing="7">
-                <Border Padding="7,2" Background="#2B80C6" CornerRadius="6">
-                  <TextBlock x:Name="InstanceStatusText" FontSize="10" Foreground="White" Text="主实例" />
-                </Border>
-                <Border Padding="7,2" Background="#2B80C6" CornerRadius="6">
-                  <TextBlock x:Name="PluginStatusText" FontSize="10" Foreground="White" Text="0 个插件" />
-                </Border>
-                <Border Padding="7,2" Background="#2B80C6" CornerRadius="6">
-                  <TextBlock x:Name="TabStatusText" FontSize="10" Foreground="White" Text="0 个标签" />
-                </Border>
-              </StackPanel>
-              <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="White" Text="空宿主运行中" />
-              <TextBlock FontSize="10" Foreground="#D8ECFF" Text="插件加载、包验证、状态写入和更新流程尚未实现；本页不伪造这些能力。" TextWrapping="Wrap" />
+    <Grid Grid.Row="1" Margin="0,10,0,0" ColumnDefinitions="*,*,*,*">
+      <Border Grid.Column="0" Margin="0,0,5,0" Padding="9,10" Classes="Card">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Border Classes="IconBox"><TextBlock Classes="Icon16" Text="{DynamicResource GlyphPc}" /></Border>
+          <StackPanel Spacing="1">
+            <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="实例角色" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock x:Name="StatInstanceValue" FontSize="17" FontWeight="SemiBold" Text="主实例" />
+              <TextBlock
+                  x:Name="StatInstanceDetail"
+                  VerticalAlignment="Center"
+                  FontSize="11"
+                  Foreground="{DynamicResource PortalText3Brush}"
+                  Text="第二实例：未运行" />
             </StackPanel>
-            <Border Grid.Column="1" Width="92" Height="70" Background="#1D77BB" CornerRadius="8" VerticalAlignment="Center">
-              <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="0">
-                <TextBlock FontSize="24" FontWeight="SemiBold" Foreground="White" Text="S0" />
-                <TextBlock FontSize="9" Foreground="#CDE7FF" Text="空宿主" />
-              </StackPanel>
-            </Border>
-          </Grid>
-        </Border>
-
-        <StackPanel Spacing="5">
-          <TextBlock Classes="CardTitle" Text="实例与进程" />
-          <TextBlock Classes="Caption" Text="身份、进程与操作系统事实；用于核对单实例和诊断来源。" />
+          </StackPanel>
         </StackPanel>
-        <Border Classes="Card" Padding="16,14">
-          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto">
-            <StackPanel Margin="0,0,18,12" Spacing="2">
-              <TextBlock Classes="FieldLabel" Text="实例 ID" />
-              <SelectableTextBlock x:Name="InstanceIdValue" Classes="DiagnosticValue" Text="—" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Margin="0,0,0,12" Spacing="2">
-              <TextBlock Classes="FieldLabel" Text="进程 ID" />
-              <SelectableTextBlock x:Name="ProcessIdValue" Classes="DiagnosticValue" Text="—" />
-            </StackPanel>
-            <StackPanel Grid.Row="1" Margin="0,0,18,12" Spacing="2">
-              <TextBlock Classes="FieldLabel" Text="启动时间（UTC）" />
-              <SelectableTextBlock x:Name="StartedAtValue" Classes="DiagnosticValue" Text="—" />
-            </StackPanel>
-            <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,12" Spacing="2">
-              <TextBlock Classes="FieldLabel" Text="运行时 / 系统" />
-              <SelectableTextBlock x:Name="RuntimeValue" Classes="DiagnosticValue" Text="—" />
-              <SelectableTextBlock x:Name="OsValue" Classes="DiagnosticValue" Text="—" />
-            </StackPanel>
-            <StackPanel Grid.Row="2" Margin="0,0,18,0" Spacing="2">
-              <TextBlock Classes="FieldLabel" Text="单实例 Mutex" />
-              <SelectableTextBlock x:Name="MutexValue" Classes="DiagnosticValue" Text="—" />
-            </StackPanel>
-            <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
-              <TextBlock Classes="FieldLabel" Text="被遗弃 Mutex 恢复" />
-              <SelectableTextBlock x:Name="MutexRecoveredValue" Classes="DiagnosticValue" Text="—" />
-            </StackPanel>
-          </Grid>
-        </Border>
+      </Border>
 
-        <StackPanel Spacing="5">
-          <TextBlock Classes="CardTitle" Text="存储与隔离" />
-          <TextBlock Classes="Caption" Text="路径用于核对单实例作用域与诊断写入位置；S0 不写 store。" />
+      <Border Grid.Column="1" Margin="5,0" Padding="9,10" Classes="Card">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Border Classes="IconBox Neutral"><TextBlock Classes="Icon16" Text="{DynamicResource GlyphPuzzle}" /></Border>
+          <StackPanel Spacing="1">
+            <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="插件数" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock x:Name="StatPluginValue" Classes="Mono" FontSize="17" FontWeight="SemiBold" Text="0" />
+              <TextBlock
+                  x:Name="StatPluginDetail"
+                  VerticalAlignment="Center"
+                  FontSize="11"
+                  Foreground="{DynamicResource PortalText3Brush}"
+                  Text="暂无业务插件" />
+            </StackPanel>
+          </StackPanel>
         </StackPanel>
-        <Border Classes="Card" Padding="16,14">
-          <StackPanel Spacing="11">
-            <StackPanel Spacing="2">
-              <TextBlock Classes="FieldLabel" Text="Store 根路径" />
-              <SelectableTextBlock x:Name="StoreRootValue" Classes="DiagnosticValue" Text="—" />
+      </Border>
+
+      <Border Grid.Column="2" Margin="5,0" Padding="9,10" Classes="Card">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Border Classes="IconBox"><TextBlock Classes="Icon16" Text="{DynamicResource GlyphTaskView}" /></Border>
+          <StackPanel Spacing="1">
+            <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="标签数" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock x:Name="StatTabValue" Classes="Mono" FontSize="17" FontWeight="SemiBold" Text="0" />
+              <TextBlock
+                  x:Name="StatTabDetail"
+                  VerticalAlignment="Center"
+                  FontSize="11"
+                  Foreground="{DynamicResource PortalText3Brush}"
+                  Text="当前已打开页面" />
             </StackPanel>
-            <StackPanel Spacing="2">
-              <TextBlock Classes="FieldLabel" Text="诊断目录" />
-              <SelectableTextBlock x:Name="DiagnosticsDirectoryValue" Classes="DiagnosticValue" Text="—" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Grid.Column="3" Margin="5,0,0,0" Padding="9,10" Classes="Card">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Border Classes="IconBox"><TextBlock Classes="Icon16" Text="{DynamicResource GlyphHealth}" /></Border>
+          <StackPanel Spacing="1">
+            <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="运行状态" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock x:Name="StatRunValue" FontSize="17" FontWeight="SemiBold" Text="运行中" />
+              <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="{DynamicResource PortalOkBrush}" />
+              <TextBlock
+                  x:Name="StatRunDetail"
+                  VerticalAlignment="Center"
+                  FontSize="11"
+                  Foreground="{DynamicResource PortalText3Brush}"
+                  Text="空启动 · 非安全模式" />
             </StackPanel>
-            <StackPanel Spacing="2">
-              <TextBlock Classes="FieldLabel" Text="Store 写入" />
-              <SelectableTextBlock x:Name="StoreWriteValue" Classes="DiagnosticValue" Text="—" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <Grid Grid.Row="2" Margin="0,12,0,0" ColumnDefinitions="498,*">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="10">
+
+          <Border Padding="8,8,12,6" Classes="Card" ClipToBounds="True">
+            <StackPanel>
+              <Grid Height="24" ColumnDefinitions="Auto,*">
+                <TextBlock Classes="Icon14" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphPc}" />
+                <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="实例与进程" />
+              </Grid>
+              <Grid Margin="0,4,0,0" RowDefinitions="29,29,29,29,29,29,29" ColumnDefinitions="104,*">
+                <Border Grid.Row="0" Grid.ColumnSpan="2" BorderBrush="{DynamicResource PortalRowSeparatorBrush}" BorderThickness="0,0,0,1" />
+                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="实例 ID" />
+                <SelectableTextBlock x:Name="InstanceIdValue" Grid.Column="1" VerticalAlignment="Center" Classes="Mono" FontSize="12" Text="—" TextTrimming="CharacterEllipsis" />
+                <Border Grid.Row="1" Grid.ColumnSpan="2" BorderBrush="{DynamicResource PortalRowSeparatorBrush}" BorderThickness="0,0,0,1" />
+                <TextBlock Grid.Row="1" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="进程 ID" />
+                <SelectableTextBlock x:Name="ProcessIdValue" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Classes="Mono" FontSize="12" Text="—" />
+                <Border Grid.Row="2" Grid.ColumnSpan="2" BorderBrush="{DynamicResource PortalRowSeparatorBrush}" BorderThickness="0,0,0,1" />
+                <TextBlock Grid.Row="2" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="启动时间" />
+                <SelectableTextBlock x:Name="StartedAtValue" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Classes="Mono" FontSize="12" Text="—" />
+                <Border Grid.Row="3" Grid.ColumnSpan="2" BorderBrush="{DynamicResource PortalRowSeparatorBrush}" BorderThickness="0,0,0,1" />
+                <TextBlock Grid.Row="3" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="运行环境" />
+                <SelectableTextBlock x:Name="RuntimeValue" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="—" />
+                <Border Grid.Row="4" Grid.ColumnSpan="2" BorderBrush="{DynamicResource PortalRowSeparatorBrush}" BorderThickness="0,0,0,1" />
+                <TextBlock Grid.Row="4" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="系统信息" />
+                <SelectableTextBlock x:Name="OsValue" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="—" />
+                <Border Grid.Row="5" Grid.ColumnSpan="2" BorderBrush="{DynamicResource PortalRowSeparatorBrush}" BorderThickness="0,0,0,1" />
+                <TextBlock Grid.Row="5" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="单实例状态" />
+                <StackPanel Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="5">
+                  <TextBlock Classes="Icon12 Ok" Text="{DynamicResource GlyphDone}" />
+                  <SelectableTextBlock x:Name="MutexValue" Classes="Mono" FontSize="12" Text="—" />
+                </StackPanel>
+                <TextBlock Grid.Row="6" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="异常恢复标识" />
+                <StackPanel Grid.Row="6" Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="5">
+                  <SelectableTextBlock x:Name="MutexRecoveredValue" FontSize="12" Text="—" />
+                </StackPanel>
+              </Grid>
             </StackPanel>
+          </Border>
+
+          <Border Padding="8,8,12,6" Classes="Card" ClipToBounds="True">
+            <StackPanel>
+              <Grid Height="24" ColumnDefinitions="Auto,*">
+                <TextBlock Classes="Icon14" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphDrive}" />
+                <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="存储与隔离" />
+              </Grid>
+              <Grid Margin="0,4,0,0" RowDefinitions="29,29,29" ColumnDefinitions="104,*">
+                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="工作数据根位置" />
+                <SelectableTextBlock x:Name="StoreRootValue" Grid.Column="1" VerticalAlignment="Center" Classes="Mono" FontSize="12" Text="—" TextTrimming="CharacterEllipsis" />
+                <Border Grid.Row="1" Grid.ColumnSpan="2" BorderBrush="{DynamicResource PortalRowSeparatorBrush}" BorderThickness="0,0,0,1" />
+                <TextBlock Grid.Row="1" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="诊断目录" />
+                <SelectableTextBlock x:Name="DiagnosticsDirectoryValue" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Classes="Mono" FontSize="12" Text="—" TextTrimming="CharacterEllipsis" />
+                <Border Grid.Row="2" Grid.ColumnSpan="2" BorderBrush="{DynamicResource PortalRowSeparatorBrush}" BorderThickness="0,0,0,1" />
+                <TextBlock Grid.Row="2" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="写入状态" />
+                <StackPanel Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                  <TextBlock Classes="Icon12 Tertiary" Text="{DynamicResource GlyphInfo}" />
+                  <SelectableTextBlock x:Name="StoreWriteValue" FontSize="12" Text="—" />
+                  <TextBlock FontSize="11" Foreground="{DynamicResource PortalText3Brush}" Text="· 仅文本展示，不读写真实目录" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Border Padding="8,8,12,6" Classes="Card" ClipToBounds="True">
+            <StackPanel>
+              <Grid Height="24" ColumnDefinitions="Auto,*,Auto">
+                <TextBlock Classes="Icon14" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphPuzzle}" />
+                <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="插件状态" />
+                <Border Grid.Column="2" Classes="Tag"><TextBlock Text="暂无业务插件" /></Border>
+              </Grid>
+              <Grid Margin="0,4,0,0" RowDefinitions="29,29,29" ColumnDefinitions="104,*">
+                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="加载状态" />
+                <SelectableTextBlock x:Name="PluginLoaderValue" Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="—" />
+                <Border Grid.Row="1" Grid.ColumnSpan="2" BorderBrush="{DynamicResource PortalRowSeparatorBrush}" BorderThickness="0,0,0,1" />
+                <TextBlock Grid.Row="1" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="实际插件数" />
+                <TextBlock Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Classes="MonoStrong" FontSize="12" Text="0" />
+                <Border Grid.Row="2" Grid.ColumnSpan="2" BorderBrush="{DynamicResource PortalRowSeparatorBrush}" BorderThickness="0,0,0,1" />
+                <TextBlock Grid.Row="2" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="启动模式" />
+                <StackPanel Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="10">
+                  <SelectableTextBlock x:Name="NoPluginsValue" FontSize="12" Text="—" />
+                  <SelectableTextBlock x:Name="SafeModeValue" FontSize="12" Text="—" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <Grid Grid.Column="1" Margin="12,0,0,0" RowDefinitions="Auto,*">
+        <Border Padding="8,8,12,10" Classes="Card">
+          <StackPanel>
+            <Grid Height="24" ColumnDefinitions="Auto,*">
+              <TextBlock Classes="Icon14" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphTimer}" />
+              <StackPanel Grid.Column="1" Margin="8,0,0,0" Orientation="Horizontal" Spacing="6">
+                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="活动计数" />
+                <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource PortalText3Brush}" Text="由本次运行的标签操作累计" />
+              </StackPanel>
+            </Grid>
+            <Grid Margin="0,4,0,0" ColumnDefinitions="*,*,*,*">
+              <StackPanel Grid.Column="0">
+                <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="已打开页面" />
+                <TextBlock x:Name="OpenedCountValue" Classes="Mono" FontSize="18" Text="0" />
+              </StackPanel>
+              <StackPanel Grid.Column="1">
+                <TextBlock Margin="12,0,0,0" FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="已关闭页面" />
+                <TextBlock Margin="12,0,0,0" x:Name="ClosedCountValue" Classes="Mono" FontSize="18" Text="0" />
+              </StackPanel>
+              <Border Grid.Column="1" BorderBrush="{DynamicResource PortalStrokeBrush}" BorderThickness="1,0,0,0" />
+              <StackPanel Grid.Column="2">
+                <TextBlock Margin="12,0,0,0" FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="已释放页面" />
+                <TextBlock Margin="12,0,0,0" x:Name="ReleasedCountValue" Classes="Mono" FontSize="18" Text="0" />
+              </StackPanel>
+              <Border Grid.Column="2" BorderBrush="{DynamicResource PortalStrokeBrush}" BorderThickness="1,0,0,0" />
+              <StackPanel Grid.Column="3">
+                <TextBlock Margin="12,0,0,0" FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="第二实例激活" />
+                <TextBlock Margin="12,0,0,0" x:Name="ActivationCountValue" Classes="Mono" FontSize="18" Text="0" />
+              </StackPanel>
+              <Border Grid.Column="3" BorderBrush="{DynamicResource PortalStrokeBrush}" BorderThickness="1,0,0,0" />
+            </Grid>
           </StackPanel>
         </Border>
 
-        <StackPanel Spacing="5">
-          <TextBlock Classes="CardTitle" Text="插件加载" />
-          <TextBlock Classes="Caption" Text="空宿主的真实状态；不提供安装、更新或启用入口。" />
-        </StackPanel>
-        <Border Classes="Card" Padding="16,14">
-          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
-            <StackPanel Margin="0,0,18,9" Spacing="2">
-              <TextBlock Classes="FieldLabel" Text="加载器" />
-              <SelectableTextBlock x:Name="PluginLoaderValue" Classes="DiagnosticValue" Text="—" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Margin="0,0,0,9" Spacing="2">
-              <TextBlock Classes="FieldLabel" Text="真实插件数" />
-              <TextBlock FontSize="12" FontWeight="SemiBold" Text="0" />
-            </StackPanel>
-            <StackPanel Grid.Row="1" Margin="0,0,18,0" Spacing="2">
-              <TextBlock Classes="FieldLabel" Text="--no-plugins" />
-              <SelectableTextBlock x:Name="NoPluginsValue" Classes="DiagnosticValue" Text="—" />
-            </StackPanel>
-            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
-              <TextBlock Classes="FieldLabel" Text="--safe-mode" />
-              <SelectableTextBlock x:Name="SafeModeValue" Classes="DiagnosticValue" Text="—" />
+        <Border Grid.Row="1" Margin="0,10,0,0" Classes="Card" ClipToBounds="True">
+          <Grid RowDefinitions="34,30,*">
+            <Grid Margin="12,0" ColumnDefinitions="Auto,*,Auto">
+              <TextBlock VerticalAlignment="Center" Classes="Icon14" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphList}" />
+              <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                <TextBlock FontWeight="SemiBold" Text="最近事件" />
+              </StackPanel>
+              <TextBlock
+                  x:Name="EventCountText"
+                  Grid.Column="2"
+                  VerticalAlignment="Center"
+                  FontSize="11"
+                  Foreground="{DynamicResource PortalText3Brush}"
+                  Text="显示 0 条 · 最多保留 40 条" />
+            </Grid>
+            <Border
+                Grid.Row="1"
+                Background="{DynamicResource PortalSunkenBrush}"
+                BorderBrush="{DynamicResource PortalStrokeBrush}"
+                BorderThickness="0,0,0,1">
+              <Grid Margin="10,0" ColumnDefinitions="84,78,*">
+                <TextBlock VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PortalText2Brush}" Text="时间" />
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PortalText2Brush}" Text="类别" />
+                <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PortalText2Brush}" Text="事件描述" />
+              </Grid>
+            </Border>
+            <ScrollViewer
+                Grid.Row="2"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+              <StackPanel x:Name="EventListPanel" />
+            </ScrollViewer>
+            <StackPanel
+                x:Name="EventEmptyState"
+                Grid.Row="2"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Spacing="6"
+                IsVisible="False">
+              <Border
+                  Width="40"
+                  Height="40"
+                  HorizontalAlignment="Center"
+                  Background="{DynamicResource PortalSunkenBrush}"
+                  BorderBrush="{DynamicResource PortalStroke2Brush}"
+                  BorderThickness="1"
+                  CornerRadius="20">
+                <TextBlock Classes="Icon16 Tertiary" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{DynamicResource GlyphList}" />
+              </Border>
+              <TextBlock HorizontalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="暂无事件" />
+              <TextBlock
+                  HorizontalAlignment="Center"
+                  FontSize="12"
+                  Foreground="{DynamicResource PortalText2Brush}"
+                  Text="打开或关闭页面后，事件会出现在这里" />
             </StackPanel>
           </Grid>
         </Border>
-
-        <StackPanel Spacing="5">
-          <TextBlock Classes="CardTitle" Text="活动计数" />
-          <TextBlock Classes="Caption" Text="由宿主生命周期记录，不包含业务事件。" />
-        </StackPanel>
-        <Grid ColumnDefinitions="*,*,*,*">
-          <Border Grid.Column="0" Margin="0,0,6,0" Classes="SoftPanel" Padding="12,10">
-            <StackPanel Spacing="2">
-              <TextBlock x:Name="OpenedCountValue" FontSize="20" FontWeight="SemiBold" Text="0" />
-              <TextBlock Classes="Caption" Text="打开平台页" />
-            </StackPanel>
-          </Border>
-          <Border Grid.Column="1" Margin="6,0" Classes="SoftPanel" Padding="12,10">
-            <StackPanel Spacing="2">
-              <TextBlock x:Name="ClosedCountValue" FontSize="20" FontWeight="SemiBold" Text="0" />
-              <TextBlock Classes="Caption" Text="关闭平台页" />
-            </StackPanel>
-          </Border>
-          <Border Grid.Column="2" Margin="6,0" Classes="SoftPanel" Padding="12,10">
-            <StackPanel Spacing="2">
-              <TextBlock x:Name="ReleasedCountValue" FontSize="20" FontWeight="SemiBold" Text="0" />
-              <TextBlock Classes="Caption" Text="释放平台页" />
-            </StackPanel>
-          </Border>
-          <Border Grid.Column="3" Margin="6,0,0,0" Classes="SoftPanel" Padding="12,10">
-            <StackPanel Spacing="2">
-              <TextBlock x:Name="ActivationCountValue" FontSize="20" FontWeight="SemiBold" Text="0" />
-              <TextBlock Classes="Caption" Text="第二实例激活" />
-            </StackPanel>
-          </Border>
-        </Grid>
-
-        <Border Padding="12,9" Background="#F8FAFC" BorderBrush="#E7ECF3" BorderThickness="1" CornerRadius="7">
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock FontSize="10" Foreground="#667085" Text="最近事件 · 只读内存流水，最多显示最近 40 条" />
-            <TextBlock x:Name="EventCountText" Grid.Column="1" FontSize="10" Foreground="#667085" Text="0 条" />
-          </Grid>
-        </Border>
-
-        <Border Classes="Card" Padding="12,8">
-          <StackPanel x:Name="EventListPanel" Spacing="2" />
-        </Border>
-
-        <TextBlock
-            HorizontalAlignment="Center"
-            Classes="Subtle"
-            Text="诊断数据仅来自当前宿主进程；不读取插件存储，不访问生产系统。" />
-      </StackPanel>
-    </ScrollViewer>
+      </Grid>
+    </Grid>
   </Grid>
 </UserControl>

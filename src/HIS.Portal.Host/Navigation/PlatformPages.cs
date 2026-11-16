@@ -22,8 +22,8 @@ public sealed class PlatformPage(string key, string title) : HostPage(PageKey.Fo
 public sealed class PlatformPageFactory(HostDiagnostics diagnostics)
 {
     public HostPageViewDescriptor CreateWorkspace() =>
-        new(new PlatformPage("workspace", "工作区"), new WorkspaceView());
+        new(new PlatformPage("workspace", "平台工作区"), new WorkspaceView());
 
     public HostPageViewDescriptor CreateDiagnostics() =>
-        new(new PlatformPage("diagnostics", "诊断"), new DiagnosticsView(diagnostics));
+        new(new PlatformPage("diagnostics", "运行诊断"), new DiagnosticsView(diagnostics));
 }

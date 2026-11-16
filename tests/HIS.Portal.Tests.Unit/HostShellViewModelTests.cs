@@ -20,12 +20,12 @@ public class HostShellViewModelTests
             "host/workspace/default"), diagnostics);
 
         Assert.Equal("标签 2", vm.PageCountText);
-        Assert.Equal("暂无业务插件", vm.PluginCountText);
+        Assert.Equal("业务插件 0 · 暂无", vm.PluginCountText);
         Assert.Equal("工作台", vm.BreadcrumbSection);
         Assert.Equal("工作区", vm.BreadcrumbDetail);
         Assert.Equal(string.Empty, vm.BreadcrumbKey);
         Assert.Equal("就绪", vm.StatusText);
-        Assert.Equal("本机", vm.InstanceText);
+        Assert.StartsWith("本机 · 主实例 inst-", vm.InstanceText);
         Assert.Equal(string.Empty, vm.StoreText);
         Assert.False(vm.IsEmpty);
         Assert.Contains(nameof(HostShellViewModel.PageCountText), changed);
@@ -46,7 +46,7 @@ public class HostShellViewModelTests
         Assert.Equal("欢迎", vm.BreadcrumbDetail);
         Assert.Equal(string.Empty, vm.BreadcrumbKey);
         Assert.Equal("就绪", vm.StatusText);
-        Assert.Equal("暂无业务插件", vm.PluginCountText);
+        Assert.Equal("业务插件 0 · 暂无", vm.PluginCountText);
     }
 
     [Fact]

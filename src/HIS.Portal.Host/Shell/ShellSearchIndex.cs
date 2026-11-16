@@ -43,14 +43,14 @@ public static class ShellSearchIndex
     [
         new(
             ShellSearchKind.PlatformPage,
-            "工作区",
-            "平台页面 · 工作区",
+            "平台工作区",
+            "宿主引导页 · 导航、标签与快捷键",
             "打开平台工作区",
             HostPageKeys.Workspace),
         new(
             ShellSearchKind.PlatformPage,
-            "诊断",
-            "平台页面 · 运行诊断",
+            "运行诊断",
+            "宿主实例、存储、插件状态与最近事件",
             "打开运行诊断",
             HostPageKeys.Diagnostics),
     ];
@@ -81,7 +81,7 @@ public static class ShellSearchIndex
         new(
             ShellSearchKind.DemoPreview,
             item.NavTitle,
-            $"{DemoShellPreview.Marker} · 本地预览",
+            $"{DemoShellPreview.Marker} · {item.Summary}",
             $"查看合成预览：{item.NavTitle}（{DemoShellPreview.Marker}）",
             DemoKey: item.Key);
 }

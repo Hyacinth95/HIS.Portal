@@ -62,7 +62,7 @@ public class DemoShellPreviewTests
     [Fact]
     public void Search_PlatformMatchesOnlyRealPages()
     {
-        var result = ShellSearchIndex.Search("平台");
+        var result = ShellSearchIndex.Search("宿主");
         Assert.Equal(2, result.RealPages.Count);
         Assert.Empty(result.DemoPreviews);
         Assert.All(result.RealPages, entry => Assert.Equal("host", entry.PageKey!.Value.PluginId.Value));

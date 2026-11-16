@@ -2,112 +2,272 @@
     x:Class="HIS.Portal.Host.Navigation.WorkspaceView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Background="White">
+    xmlns:shared="using:HIS.Portal.Shared"
+    Background="Transparent">
 
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-    <StackPanel Margin="28,24,28,28" Spacing="16">
+  <Grid RowDefinitions="Auto,*" Margin="20,14,20,14">
 
-      <StackPanel Spacing="4">
-        <TextBlock Classes="Eyebrow" Text="WORKSPACE / 工作台" />
+    <StackPanel Spacing="4">
+      <StackPanel Orientation="Horizontal" Spacing="10">
         <TextBlock Classes="H1" Text="平台工作区" />
-        <TextBlock
-            MaxWidth="760"
-            FontSize="12"
-            Foreground="#5B6675"
-            Text="从这里开始使用统一门户。工作区、标签和诊断已经可用；业务功能接入后会出现在同一个工作台。"
-            TextWrapping="Wrap" />
+        <Border Classes="Tag Accent"><TextBlock Text="真实页面" /></Border>
       </StackPanel>
+      <TextBlock
+          FontSize="12"
+          Foreground="{DynamicResource PortalText2Brush}"
+          Text="这里说明宿主工作台的基本用法。本页是引导内容，不包含业务表单、业务记录或更新操作。"
+          TextWrapping="Wrap" />
+    </StackPanel>
 
-      <StackPanel Orientation="Horizontal" Spacing="7">
-        <Border Classes="Pill" Background="#ECFDF3">
-          <TextBlock FontSize="10" Foreground="#067647" Text="当前可用" />
-        </Border>
-      </StackPanel>
+    <Grid Grid.Row="1" Margin="0,14,0,0" ColumnDefinitions="*,292">
+      <Grid RowDefinitions="*,Auto">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,*">
+              <Border Grid.Column="0" Margin="0,0,5,0" Padding="12,14" Classes="Card">
+                <StackPanel Spacing="8">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Classes="IconBox Small"><TextBlock Classes="Icon" Text="{DynamicResource GlyphBolt}" /></Border>
+                    <TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Text="开始使用" />
+                  </StackPanel>
+                  <TextBlock
+                      Height="54"
+                      FontSize="12"
+                      Foreground="{DynamicResource PortalText2Brush}"
+                      Text="从左侧导航或顶部的全局搜索打开页面；真实页面以标签形式打开，同一页面重复打开会激活原标签。"
+                      TextWrapping="Wrap" />
+                  <StackPanel Height="20" Orientation="Horizontal" Spacing="6">
+                    <Border Classes="Tag Line"><TextBlock Text="左侧导航" /></Border>
+                    <TextBlock Classes="Icon10 Tertiary" Text="{DynamicResource GlyphChevronRight}" />
+                    <Border Classes="Tag Line"><TextBlock Text="页面标签" /></Border>
+                    <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource PortalText3Brush}" Text="或" />
+                    <Border Classes="Keycap"><TextBlock Text="Ctrl" /></Border>
+                    <Border Classes="Keycap"><TextBlock Text="K" /></Border>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
 
-      <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+              <Border Grid.Column="1" Margin="5,0,0,0" Padding="12,14" Classes="Card">
+                <StackPanel Spacing="8">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Classes="IconBox Small"><TextBlock Classes="Icon" Text="{DynamicResource GlyphTaskView}" /></Border>
+                    <TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Text="标签与切换" />
+                  </StackPanel>
+                  <TextBlock
+                      Height="54"
+                      FontSize="12"
+                      Foreground="{DynamicResource PortalText2Brush}"
+                      Text="切换标签会保留各页面当前的状态；关闭含有未保存修改的页面之前，会先请你确认。"
+                      TextWrapping="Wrap" />
+                  <StackPanel Height="20" Orientation="Horizontal" Spacing="6">
+                    <Border Classes="Tag Line"><TextBlock Text="状态保留" /></Border>
+                    <Border Classes="Tag Warn">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Ellipse Width="5" Height="5" VerticalAlignment="Center" Fill="{DynamicResource PortalWarnBrush}" />
+                        <TextBlock Text="未保存标记" />
+                      </StackPanel>
+                    </Border>
+                    <Border Classes="Tag Line"><TextBlock Text="关闭前确认" /></Border>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </Grid>
 
-        <Border Grid.Row="0" Grid.Column="0" Margin="0,0,7,7" Padding="16" Classes="Card">
-          <Grid ColumnDefinitions="Auto,*">
-            <Border Width="32" Height="32" Background="#EAF4FD" CornerRadius="8" VerticalAlignment="Top">
-              <PathIcon Width="15" Height="15" Data="{StaticResource IconHome}" Foreground="#0F6CBD" />
+            <Grid Margin="0,10,0,0" ColumnDefinitions="*,*">
+              <Border Grid.Column="0" Margin="0,0,5,0" Padding="12,14" Classes="Card">
+                <StackPanel Spacing="8">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Classes="IconBox Small"><TextBlock Classes="Icon" Text="{DynamicResource GlyphDiagnostics}" /></Border>
+                    <TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Text="运行诊断" />
+                  </StackPanel>
+                  <TextBlock
+                      Height="54"
+                      FontSize="12"
+                      Foreground="{DynamicResource PortalText2Brush}"
+                      Text="运行诊断集中展示实例、存储、插件状态与最近事件，用于了解宿主自身的运行情况。"
+                      TextWrapping="Wrap" />
+                  <Button
+                      x:Name="OpenDiagnosticsLink"
+                      Height="20"
+                      Classes="LinkButton"
+                      AutomationProperties.Name="打开运行诊断"
+                      Click="OnOpenDiagnosticsClick">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <TextBlock FontSize="12" Foreground="{DynamicResource PortalAccentBrush}" Text="打开运行诊断" />
+                      <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalAccentBrush}" Text="{DynamicResource GlyphChevronRight}" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+              </Border>
+
+              <Border Grid.Column="1" Margin="5,0,0,0" Padding="12,14" Classes="Card">
+                <StackPanel Spacing="8">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Classes="IconBox Small Neutral"><TextBlock Classes="Icon" Text="{DynamicResource GlyphPuzzle}" /></Border>
+                    <TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Text="业务插件" />
+                  </StackPanel>
+                  <TextBlock
+                      Height="54"
+                      FontSize="12"
+                      Foreground="{DynamicResource PortalText2Brush}"
+                      Text="当前没有业务插件。在插件接入之前，相关能力仅以“待开发 · 合成演示”的形式呈现。"
+                      TextWrapping="Wrap" />
+                  <StackPanel Height="20" Orientation="Horizontal" Spacing="6">
+                    <Border Classes="Tag"><TextBlock Text="暂无业务插件" /></Border>
+                    <Border Classes="Tag"><TextBlock Text="未开放" /></Border>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <Grid Margin="0,16,0,0" ColumnDefinitions="Auto,*,Auto">
+              <Border
+                  Width="3"
+                  Height="12"
+                  VerticalAlignment="Center"
+                  Background="{DynamicResource PortalAccentBrush}"
+                  CornerRadius="2" />
+              <TextBlock
+                  Grid.Column="1"
+                  Margin="8,0,0,0"
+                  FontSize="13"
+                  FontWeight="SemiBold"
+                  Text="下一步" />
+            </Grid>
+
+            <Border Margin="0,8,0,0" Padding="4,0,14,0" Classes="Card">
+              <StackPanel>
+                <Grid Height="36" ColumnDefinitions="112,150,*">
+                  <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="3">
+                    <Border Classes="Keycap"><TextBlock Text="Ctrl" /></Border>
+                    <Border Classes="Keycap"><TextBlock Text="K" /></Border>
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" Text="搜索页面与演示" />
+                  <TextBlock
+                      Grid.Column="2"
+                      VerticalAlignment="Center"
+                      FontSize="12"
+                      Foreground="{DynamicResource PortalText2Brush}"
+                      Text="打开全局搜索浮层，真实页面排在前面" />
+                </Grid>
+                <Border Height="1" Background="{DynamicResource PortalRowSeparatorBrush}" />
+                <Grid Height="36" ColumnDefinitions="112,150,*">
+                  <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="3">
+                    <Border Classes="Keycap"><TextBlock Text="Ctrl" /></Border>
+                    <Border Classes="Keycap"><TextBlock Text="Tab" /></Border>
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" Text="切换到下一个标签" />
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="4">
+                    <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="反向切换使用" />
+                    <Border Classes="Keycap"><TextBlock Text="Ctrl" /></Border>
+                    <Border Classes="Keycap"><TextBlock Text="Shift" /></Border>
+                    <Border Classes="Keycap"><TextBlock Text="Tab" /></Border>
+                  </StackPanel>
+                </Grid>
+                <Border Height="1" Background="{DynamicResource PortalRowSeparatorBrush}" />
+                <Grid Height="36" ColumnDefinitions="112,150,*">
+                  <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="3">
+                    <Border Classes="Keycap"><TextBlock Text="Ctrl" /></Border>
+                    <Border Classes="Keycap"><TextBlock Text="W" /></Border>
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" Text="关闭当前标签" />
+                  <TextBlock
+                      Grid.Column="2"
+                      VerticalAlignment="Center"
+                      FontSize="12"
+                      Foreground="{DynamicResource PortalText2Brush}"
+                      Text="仅对可关闭的标签生效；全部关闭后回到欢迎工作台" />
+                </Grid>
+              </StackPanel>
             </Border>
-            <StackPanel Grid.Column="1" Margin="11,0,0,0" Spacing="5">
-              <TextBlock Classes="CardTitle" Text="开始使用" />
-              <TextBlock FontSize="11" Foreground="#667085" Text="从左侧导航或搜索打开工作区和运行诊断。" TextWrapping="Wrap" />
-            </StackPanel>
-          </Grid>
-        </Border>
+          </StackPanel>
+        </ScrollViewer>
 
-        <Border Grid.Row="0" Grid.Column="1" Margin="7,0,0,7" Padding="16" Classes="Card">
-          <Grid ColumnDefinitions="Auto,*">
-            <Border Width="32" Height="32" Background="#EAF4FD" CornerRadius="8" VerticalAlignment="Top">
-              <PathIcon Width="15" Height="15" Data="{StaticResource IconList}" Foreground="#0F6CBD" />
-            </Border>
-            <StackPanel Grid.Column="1" Margin="11,0,0,0" Spacing="5">
-              <TextBlock Classes="CardTitle" Text="标签与切换" />
-              <TextBlock FontSize="11" Foreground="#667085" Text="页面会保留当前状态。Ctrl+Tab 切换标签，Ctrl+W 关闭；未保存的修改会先确认。" TextWrapping="Wrap" />
-            </StackPanel>
-          </Grid>
-        </Border>
-
-        <Border Grid.Row="1" Grid.Column="0" Margin="0,7,7,0" Padding="16" Classes="Card">
-          <Grid ColumnDefinitions="Auto,*">
-            <Border Width="32" Height="32" Background="#EAF4FD" CornerRadius="8" VerticalAlignment="Top">
-              <PathIcon Width="15" Height="15" Data="{StaticResource IconPulse}" Foreground="#0F6CBD" />
-            </Border>
-            <StackPanel Grid.Column="1" Margin="11,0,0,0" Spacing="5">
-              <TextBlock Classes="CardTitle" Text="运行诊断" />
-              <TextBlock FontSize="11" Foreground="#667085" Text="需要查看平台运行状态或最近事件时，打开运行诊断。" TextWrapping="Wrap" />
-            </StackPanel>
-          </Grid>
-        </Border>
-
-        <Border Grid.Row="1" Grid.Column="1" Margin="7,7,0,0" Padding="16" Classes="Card">
-          <Grid ColumnDefinitions="Auto,*">
-            <Border Width="32" Height="32" Background="#FFF4E5" CornerRadius="8" VerticalAlignment="Top">
-              <PathIcon Width="15" Height="15" Data="{StaticResource IconApps}" Foreground="#B54708" />
-            </Border>
-            <StackPanel Grid.Column="1" Margin="11,0,0,0" Spacing="5">
-              <TextBlock Classes="CardTitle" Text="业务插件" />
-              <TextBlock FontSize="11" Foreground="#667085" Text="暂无业务插件。业务功能接入后会出现在工作台中。" TextWrapping="Wrap" />
-            </StackPanel>
-          </Grid>
+        <Border Grid.Row="1" Margin="0,12,0,0" Classes="Info">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Classes="Icon12" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphInfo}" />
+            <TextBlock VerticalAlignment="Center" Text="本页主要是说明与引导：这里没有创建业务记录或发起更新的按钮。" />
+          </StackPanel>
         </Border>
       </Grid>
 
-      <Border Classes="DemoCallout" Padding="15,12">
-        <Grid ColumnDefinitions="Auto,*,Auto">
-          <PathIcon Width="16" Height="16" Data="{StaticResource IconInfo}" Foreground="#B54708" VerticalAlignment="Top" />
-          <StackPanel Grid.Column="1" Margin="9,0,0,0" Spacing="5">
-            <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="#93370D" Text="下一步" />
-            <TextBlock FontSize="11" Foreground="#B54708" Text="按 Ctrl+K 搜索页面，或从左侧导航打开运行诊断。" TextWrapping="Wrap" />
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <Border Classes="Pill" Background="White">
-                <TextBlock FontSize="10" Foreground="#475467" Text="Ctrl K 搜索" />
-              </Border>
-              <Border Classes="Pill" Background="White">
-                <TextBlock FontSize="10" Foreground="#475467" Text="Ctrl Tab 切换" />
-              </Border>
-              <Border Classes="Pill" Background="White">
-                <TextBlock FontSize="10" Foreground="#475467" Text="Ctrl W 关闭" />
-              </Border>
-            </StackPanel>
+      <Border Grid.Column="1" Margin="16,0,0,0" Padding="14,12" Classes="Card" VerticalAlignment="Top">
+        <StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Border Width="3" Height="12" VerticalAlignment="Center" Background="{DynamicResource PortalText3Brush}" CornerRadius="2" />
+            <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="当前功能范围" />
           </StackPanel>
-          <Border Grid.Column="2" Classes="Pill" Background="White" VerticalAlignment="Top">
-            <TextBlock FontSize="10" Foreground="#067647" Text="可用" />
-          </Border>
-        </Grid>
-      </Border>
 
-      <Border Classes="SoftPanel" Padding="14,12">
-        <Grid ColumnDefinitions="Auto,*">
-          <PathIcon Width="15" Height="15" Data="{StaticResource IconShield}" Foreground="#475467" VerticalAlignment="Top" />
-          <StackPanel Grid.Column="1" Margin="9,0,0,0" Spacing="3">
-            <TextBlock FontSize="11" FontWeight="SemiBold" Text="当前范围" />
-            <TextBlock FontSize="10" Foreground="#667085" Text="这里只包含平台页面和运行诊断；业务功能由后续插件提供。" TextWrapping="Wrap" />
+          <StackPanel Margin="0,10,0,0" Height="20" Orientation="Horizontal" Spacing="6">
+            <TextBlock Classes="Icon12 Accent" Text="{DynamicResource GlyphCheck}" />
+            <TextBlock VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="已可用" />
           </StackPanel>
-        </Grid>
+          <StackPanel>
+            <Grid Height="26" ColumnDefinitions="18,*">
+              <Border Classes="Rail" Height="10" />
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="平台工作区" />
+            </Grid>
+            <Grid Height="26" ColumnDefinitions="18,*">
+              <Border Classes="Rail" Height="10" />
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="运行诊断" />
+            </Grid>
+            <Grid Height="26" ColumnDefinitions="18,*">
+              <Border Classes="Rail" Height="10" />
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="页面标签与状态保留" />
+            </Grid>
+            <Grid Height="26" ColumnDefinitions="18,*">
+              <Border Classes="Rail" Height="10" />
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="全局页面搜索" />
+            </Grid>
+          </StackPanel>
+
+          <StackPanel Margin="0,10,0,0" Height="20" Orientation="Horizontal" Spacing="6">
+            <shared:HatchSurface Width="9" Height="9" VerticalAlignment="Center" LineColor="#577B4B94" />
+            <TextBlock VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="待开发 · 合成演示" />
+          </StackPanel>
+          <StackPanel>
+            <Grid Height="26" ColumnDefinitions="18,*">
+              <shared:HatchSurface Width="7" Height="7" VerticalAlignment="Center" LineColor="#577B4B94" />
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="快捷入口" />
+            </Grid>
+            <Grid Height="26" ColumnDefinitions="18,*">
+              <shared:HatchSurface Width="7" Height="7" VerticalAlignment="Center" LineColor="#577B4B94" />
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="身份与权限" />
+            </Grid>
+            <Grid Height="26" ColumnDefinitions="18,*">
+              <shared:HatchSurface Width="7" Height="7" VerticalAlignment="Center" LineColor="#577B4B94" />
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="通知中心" />
+            </Grid>
+            <Grid Height="26" ColumnDefinitions="18,*">
+              <shared:HatchSurface Width="7" Height="7" VerticalAlignment="Center" LineColor="#577B4B94" />
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="插件目录" />
+            </Grid>
+            <Grid Height="26" ColumnDefinitions="18,*">
+              <shared:HatchSurface Width="7" Height="7" VerticalAlignment="Center" LineColor="#577B4B94" />
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="收藏与最近" />
+            </Grid>
+            <Grid Height="26" ColumnDefinitions="18,*">
+              <shared:HatchSurface Width="7" Height="7" VerticalAlignment="Center" LineColor="#577B4B94" />
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="业务搜索" />
+            </Grid>
+          </StackPanel>
+
+          <StackPanel Margin="0,10,0,0" Height="20" Orientation="Horizontal" Spacing="6">
+            <TextBlock Classes="Icon12 Tertiary" Text="{DynamicResource GlyphLock}" />
+            <TextBlock VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="未开放" />
+          </StackPanel>
+          <Grid Height="26" ColumnDefinitions="18,*">
+            <Border
+                Width="7"
+                Height="7"
+                VerticalAlignment="Center"
+                BorderBrush="{DynamicResource PortalStroke3Brush}"
+                BorderThickness="1"
+                CornerRadius="2" />
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText3Brush}" Text="业务插件（暂无）" />
+          </Grid>
+        </StackPanel>
       </Border>
-    </StackPanel>
-  </ScrollViewer>
+    </Grid>
+  </Grid>
 </UserControl>
