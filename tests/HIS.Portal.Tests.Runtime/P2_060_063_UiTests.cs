@@ -108,6 +108,13 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         await _fixture.ResetAsync();
         var opened = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(NavigationEntryKind.Menu, Main));
         Assert.True(opened.Succeeded, opened.ReasonCode);
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Window.SetNavigationCollapsedForSelfTest(false);
+            return Task.CompletedTask;
+        });
+        await Task.Delay(250);
+        Assert.NotNull(await Ui.CaptureAsync("p2-060-session-before-freeze"));
 
         await Ui.RunOnUiAsync(() =>
         {
@@ -235,6 +242,11 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         await _fixture.ResetAsync();
         var opened = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(NavigationEntryKind.Menu, Main));
         Assert.True(opened.Succeeded, opened.ReasonCode);
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Window.SetNavigationCollapsedForSelfTest(false);
+            return Task.CompletedTask;
+        });
         Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(
             Ui.Window.OpenDemoPreviewForSelfTest("notifications"))));
         Assert.NotNull(await Ui.CaptureAsync("p2-060-preview-before-freeze"));

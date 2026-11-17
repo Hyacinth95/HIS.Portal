@@ -28,10 +28,12 @@ public partial class WebDemoView : UserControl, IDisposable
     private readonly string? _userDataFolder;
     private readonly WebNavigationCoordinator _navigation = new();
     private NativeWebView? _webView;
-    private DateTime _attemptStartedUtc;
+    private CancellationTokenSource? _initializationCts;
+    internal static TimeSpan? InitializationTimeoutForTestOverride { get; set; }
+    private TimeSpan _initializationTimeoutDuration =
+        InitializationTimeoutForTestOverride ?? TimeSpan.FromSeconds(12);
     private int _retiredAdapterDestroyedEvents;
     private TaskCompletionSource<bool> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly DispatcherTimer _initializationTimeout;
     private readonly DispatcherTimer _stateTimer;
     private Uri? _sourceUri;
     private int _navigationCompletedCount;
@@ -71,10 +73,8 @@ public partial class WebDemoView : UserControl, IDisposable
         InitializeComponent();
         SetDiagnosticsOpen(true);
 
-        _initializationTimeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(12) };
         _stateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _stateTimer.Tick += OnStateTimerTick;
-        _initializationTimeout.Tick += OnInitializationTimeout;
 
         Loaded += OnLoaded;
         CreateWebView();
@@ -88,6 +88,8 @@ public partial class WebDemoView : UserControl, IDisposable
 
     /// <summary>Real AdapterDestroyed event count. Explicit Dispose calls are not counted here.</summary>
     public int AdapterDestroyedCount => _adapterDestroyedEvents;
+
+    public int RetiredAdapterDestroyedCount => _retiredAdapterDestroyedEvents;
 
     public int AdapterDisposeRequestedCount => _disposeRequestedCount;
 
@@ -103,9 +105,9 @@ public partial class WebDemoView : UserControl, IDisposable
 
     internal string? NavigationFailureDetail => _navigation.FailureDetail;
 
-    internal NativeWebView ActiveWebViewForTest => WebView;
+    internal string? LastCompletedNavigationRequest { get; private set; }
 
-    internal NativeWebView? RetiredWebViewForTest { get; private set; }
+    internal NativeWebView ActiveWebViewForTest => WebView;
 
     internal bool ReadySignalCompleted => _ready.Task.IsCompleted;
 
@@ -211,6 +213,22 @@ public partial class WebDemoView : UserControl, IDisposable
 
     public Task<string?> ExecuteScriptAsync(string script) => WebView.InvokeScript(script);
 
+    private void UnbindWebView(NativeWebView view)
+    {
+        view.EnvironmentRequested -= OnEnvironmentRequested;
+        view.AdapterCreated -= OnAdapterCreated;
+        view.AdapterDestroyed -= OnAdapterDestroyed;
+        view.NavigationCompleted -= OnNavigationCompleted;
+        view.NavigationStarted -= OnNavigationStarted;
+        view.NewWindowRequested -= OnNewWindowRequested;
+    }
+
+    private void OnRetiredAdapterDestroyed(object? sender, WebViewAdapterEventArgs e)
+    {
+        _retiredAdapterDestroyedEvents++;
+        _diagnostics?.RecordNote("Retired NativeWebView adapter destroyed; not applied to the active generation.");
+    }
+
     private NativeWebView CreateWebView()
     {
         var view = new NativeWebView
@@ -238,9 +256,8 @@ public partial class WebDemoView : UserControl, IDisposable
     private NativeWebView ReplaceWebView(string reason)
     {
         var old = _webView;
-        RetiredWebViewForTest = old;
         _webView = null;
-        _initializationTimeout.Stop();
+        StopInitializationTimeout();
         _stateTimer.Stop();
         _adapterSeen = false;
         _nativeAdapterDisposed = false;
@@ -252,6 +269,8 @@ public partial class WebDemoView : UserControl, IDisposable
         if (old is not null)
         {
             _diagnostics?.RecordNote($"NativeWebView retired: {reason}");
+            UnbindWebView(old);
+            old.AdapterDestroyed += OnRetiredAdapterDestroyed;
             var oldHandle = _platform.TakeAdapterHandle(old);
             _platform.DetachFromParent(old);
             try
@@ -273,6 +292,33 @@ public partial class WebDemoView : UserControl, IDisposable
     /// starting a platform navigation, then inject controlled completion events on either the
     /// retired or active control instance.</summary>
     internal void ReloadForTest() => OnReloadRequested(this, EventArgs.Empty);
+
+    internal void NavigateToMissingLocalFileForTest(string relativePath)
+    {
+        var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "Assets", "Web", relativePath));
+        _sourceLoaded = true;
+        _sourceUri = new Uri(path);
+        ResetReadySignal();
+        _navigation.Begin(_sourceUri);
+        StartInitializationTimeout();
+        WebView.Source = _sourceUri;
+    }
+
+    internal void SetInitializationTimeoutForTest(TimeSpan duration) =>
+        _initializationTimeoutDuration = duration;
+
+    internal void SimulateAdapterDestroyedForTest(NativeWebView sender)
+    {
+        if (!ReferenceEquals(sender, _webView))
+        {
+            _retiredAdapterDestroyedEvents++;
+            return;
+        }
+
+        _adapterDestroyedEvents++;
+        _stateTimer.Stop();
+        MarkUnavailable("WebView 原生适配器已销毁。请重新打开本标签以创建新的实例。");
+    }
 
     internal void BeginControlledNavigationForTest(Uri expected)
     {
@@ -442,6 +488,9 @@ public partial class WebDemoView : UserControl, IDisposable
     {
         if (!ReferenceEquals(sender, _webView) || _disposed)
             return;
+        if (_navigation.Phase is WebNavigationPhase.TimedOut
+            or WebNavigationPhase.Failed or WebNavigationPhase.Disposed)
+            return;
 
         NavigationStartedCount++;
         _navigation.Begin(_sourceUri);
@@ -488,8 +537,10 @@ public partial class WebDemoView : UserControl, IDisposable
 
         _navigationCompletedCount++;
         var view = _webView;
+        var attempt = _navigation.Attempt;
+        LastCompletedNavigationRequest = e.Request?.AbsoluteUri;
         CaptureNativeIdentity();
-        var disposition = _navigation.Complete(_navigation.Attempt, e.IsSuccess, e.Request);
+        var disposition = _navigation.Complete(attempt, e.IsSuccess, e.Request);
         if (disposition == WebNavigationCompletion.Ignored)
         {
             _diagnostics?.RecordNote(
@@ -497,7 +548,7 @@ public partial class WebDemoView : UserControl, IDisposable
             return;
         }
 
-        _initializationTimeout.Stop();
+        StopInitializationTimeout();
         if (disposition == WebNavigationCompletion.Failed)
         {
             _stateTimer.Stop();
@@ -510,7 +561,11 @@ public partial class WebDemoView : UserControl, IDisposable
         _ready.TrySetResult(true);
         Dispatcher.UIThread.Post(() =>
         {
-            if (_disposed || !ReferenceEquals(_webView, view) || ViewModel is null)
+            if (_disposed
+                || !ReferenceEquals(_webView, view)
+                || _navigation.Attempt != attempt
+                || _navigation.Phase != WebNavigationPhase.Ready
+                || ViewModel is null)
                 return;
 
             ViewModel.MarkReady($"{_platform.BuildSummary(_adapterDescription)}；已加载 Assets/Web/demo.html");
@@ -526,6 +581,7 @@ public partial class WebDemoView : UserControl, IDisposable
     private async Task RefreshSessionAsync(NativeWebView? source = null)
     {
         var view = source ?? _webView;
+        var attempt = _navigation.Attempt;
         if (_probing || _disposed || view is null || !ReferenceEquals(_webView, view)
             || _navigation.Phase != WebNavigationPhase.Ready)
             return;
@@ -534,12 +590,18 @@ public partial class WebDemoView : UserControl, IDisposable
         try
         {
             var state = await ReadStateAsync(view);
-            if (state is null || _disposed || !ReferenceEquals(_webView, view))
+            if (state is null || _disposed || !ReferenceEquals(_webView, view)
+                || _navigation.Attempt != attempt
+                || _navigation.Phase != WebNavigationPhase.Ready)
                 return;
 
             Dispatcher.UIThread.Post(() =>
             {
-                if (!_disposed && ReferenceEquals(_webView, view) && ViewModel is { } viewModel)
+                if (!_disposed
+                    && ReferenceEquals(_webView, view)
+                    && _navigation.Attempt == attempt
+                    && _navigation.Phase == WebNavigationPhase.Ready
+                    && ViewModel is { } viewModel)
                     viewModel.ApplySession(
                         state.SessionId,
                         state.Counter,
@@ -557,35 +619,67 @@ public partial class WebDemoView : UserControl, IDisposable
         }
     }
 
-    private void StartInitializationTimeout()
+    private void StopInitializationTimeout()
     {
-        _attemptStartedUtc = DateTime.UtcNow;
-        _initializationTimeout.Stop();
-        _initializationTimeout.Start();
+        var cts = _initializationCts;
+        _initializationCts = null;
+        if (cts is null)
+            return;
+        cts.Cancel();
+        cts.Dispose();
     }
 
-    private void OnInitializationTimeout(object? sender, EventArgs e)
+    private void StartInitializationTimeout()
     {
-        _initializationTimeout.Stop();
-        // A queued tick from the previous native generation is not allowed to time out the new one.
-        if ((DateTime.UtcNow - _attemptStartedUtc).TotalSeconds < 11)
+        StopInitializationTimeout();
+        var cts = new CancellationTokenSource();
+        _initializationCts = cts;
+        var attempt = _navigation.Attempt;
+        var view = _webView;
+        _ = RunInitializationTimeoutAsync(cts, attempt, view);
+    }
+
+    private async Task RunInitializationTimeoutAsync(
+        CancellationTokenSource cts, long attempt, NativeWebView? view)
+    {
+        try
+        {
+            await Task.Delay(_initializationTimeoutDuration, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
             return;
-        if (_disposed || _navigation.Phase is WebNavigationPhase.Ready
-            or WebNavigationPhase.Failed or WebNavigationPhase.TimedOut
-            or WebNavigationPhase.Disposed)
+        }
+
+        if (cts.Token.IsCancellationRequested || _disposed)
             return;
 
-        _navigation.Timeout(_navigation.Attempt);
-        _stateTimer.Stop();
-        var detail = _adapterSeen
-            ? "WebView2 适配器已就绪，但本地页面导航在 12 秒内未完成。请重试；不把适配器就绪当作表单就绪。"
-            : "12 秒内未创建 WebView2 适配器。请确认已安装 Microsoft Edge WebView2 Runtime。";
-        MarkUnavailable(detail);
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            // This one-shot is bound to the exact native instance and attempt. A stale callback
+            // cannot stop or time out a newer generation.
+            if (cts.Token.IsCancellationRequested
+                || _disposed
+                || !ReferenceEquals(_webView, view)
+                || _navigation.Attempt != attempt)
+                return;
+            if (_navigation.Phase is WebNavigationPhase.Ready
+                or WebNavigationPhase.Failed or WebNavigationPhase.TimedOut
+                or WebNavigationPhase.Disposed)
+                return;
+
+            _navigation.Timeout(attempt);
+            _stateTimer.Stop();
+            var detail = _adapterSeen
+                ? "WebView2 适配器已就绪，但本地页面导航在 12 秒内未完成。请重试；不把适配器就绪当作表单就绪。"
+                : "12 秒内未创建 WebView2 适配器。请确认已安装 Microsoft Edge WebView2 Runtime。";
+            MarkUnavailable(detail);
+        });
     }
 
     private void MarkUnavailable(string detail)
     {
-        _initializationTimeout.Stop();
+        StopInitializationTimeout();
         _stateTimer.Stop();
         _navigation.Fail(detail);
         _ready.TrySetException(new InvalidOperationException(detail));
@@ -600,7 +694,7 @@ public partial class WebDemoView : UserControl, IDisposable
 
         ResetReadySignal();
         _stateTimer.Stop();
-        _initializationTimeout.Stop();
+        StopInitializationTimeout();
         var htmlPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Web", "demo.html");
         if (!File.Exists(htmlPath))
         {
@@ -660,20 +754,15 @@ public partial class WebDemoView : UserControl, IDisposable
 
         _disposed = true;
         _navigation.Dispose();
-        _initializationTimeout.Stop();
+        StopInitializationTimeout();
         _stateTimer.Stop();
         _stateTimer.Tick -= OnStateTimerTick;
-        _initializationTimeout.Tick -= OnInitializationTimeout;
         Loaded -= OnLoaded;
 
         var view = _webView;
         if (view is not null)
         {
-            view.EnvironmentRequested -= OnEnvironmentRequested;
-            view.AdapterCreated -= OnAdapterCreated;
-            view.NavigationCompleted -= OnNavigationCompleted;
-            view.NavigationStarted -= OnNavigationStarted;
-            view.NewWindowRequested -= OnNewWindowRequested;
+            UnbindWebView(view);
             _disposeRequestedCount++;
             _diagnostics?.RecordWebAdapterDisposeRequested(_adapterDescription);
             CaptureNativeIdentity();

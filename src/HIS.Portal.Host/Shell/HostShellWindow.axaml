@@ -1272,7 +1272,7 @@
             <Grid
                 x:Name="SessionMask"
                 Grid.RowSpan="3"
-                Background="Transparent"
+                Background="#01000000"
                 Focusable="True"
                 IsTabStop="True"
                 IsVisible="False"

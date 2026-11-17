@@ -164,6 +164,10 @@ public sealed class P2_051_052_HostTabTests(S3UiFixture fixture)
         Assert.Equal("PageOpenFailed", failed.outcome.ReasonCode);
         Assert.Equal(0, failed.TabCount);
         Assert.Equal(0, failed.PageHostViewCount);
+        var failedStatus = fixture.Session.Window.ShellStatusText;
+        var failedScreenshot = await fixture.Session.CaptureAsync("p2-051-page-open-failed");
+        Assert.False(string.IsNullOrWhiteSpace(failedStatus));
+        Assert.True(failedScreenshot is not null && File.Exists(failedScreenshot), failedScreenshot);
 
         var events = S3Lab.ReadJournal(journalDirectory);
         Assert.DoesNotContain(events, item => item.Event == "page-created");
@@ -175,6 +179,14 @@ public sealed class P2_051_052_HostTabTests(S3UiFixture fixture)
         });
         Assert.Equal(PluginTabOpenResult.Opened, recovered.outcome.Result);
         Assert.Equal(1, recovered.TabCount);
+        var retryScreenshot = await fixture.Session.CaptureAsync("p2-051-page-open-retried");
+        Assert.True(retryScreenshot is not null && File.Exists(retryScreenshot), retryScreenshot);
+        await fixture.Session.RunOnUiAsync(async () =>
+        {
+            var page = fixture.Session.Bootstrapper.Tabs.Find(S3UiFixture.Key)!;
+            await fixture.TabHost.CloseAsync(page, CloseDecision.Discard);
+            return true;
+        });
     }
 
     [Theory]

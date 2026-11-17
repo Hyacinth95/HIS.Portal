@@ -61,7 +61,7 @@ public partial class HostShellWindow
 
     internal string ShellPageCountText => _viewModel.PageCountText;
 
-    internal string ShellStatusText => _viewModel.StatusText;
+    public string ShellStatusText => _viewModel.StatusText;
 
     internal bool IsRealGroupExpanded => RealNavItems.IsVisible;
 

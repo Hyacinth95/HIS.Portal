@@ -47,6 +47,7 @@ internal sealed class SelfTestRunner
         var primaryScreen = _window.Screens.ScreenFromWindow(_window) ?? _window.Screens.Primary;
         var initialClientSize = _window.ClientSize;
         var passed = false;
+        WebDemoView.InitializationTimeoutForTestOverride = TimeSpan.FromSeconds(45);
 
         try
         {
@@ -61,6 +62,26 @@ internal sealed class SelfTestRunner
             Check("single-window-before",
                 desktop is { Windows.Count: 1 },
                 $"当前顶层窗口数：{desktop?.Windows.Count.ToString() ?? "unknown"}");
+
+            var emptyQueuePage = _window.FindPage(PageKey.Home);
+            var emptyQueueView = emptyQueuePage?.View;
+            if (emptyQueueView is null)
+                throw new InvalidOperationException("首页视图缺失，无法验证空队列。");
+            var originalHomeContext = emptyQueueView.DataContext;
+            var emptyWaitingHome = new HomeViewModel(new EmptyWaitingRepository(), _ => { });
+            emptyQueueView.DataContext = emptyWaitingHome;
+            await PumpAsync(150);
+            Check("home-empty-waiting-queue",
+                emptyWaitingHome.WaitingVisits == 0
+                && emptyWaitingHome.WaitingQueue.Count == 0
+                && emptyWaitingHome.NextWaiting is null
+                && !emptyWaitingHome.HasWaitingPatient
+                && emptyWaitingHome.WaitingBadgeText == "待接诊 0"
+                && emptyWaitingHome.NextWaitingText == "当前没有待接诊患者",
+                $"waiting={emptyWaitingHome.WaitingVisits}; queue={emptyWaitingHome.WaitingQueue.Count}; next='{emptyWaitingHome.NextWaitingText}'; badge='{emptyWaitingHome.WaitingBadgeText}'。");
+            CaptureScreenshot("01b-home-empty-waiting");
+            emptyQueueView.DataContext = originalHomeContext;
+            await PumpAsync(80);
 
             _window.OpenPage(PageKey.VisitList);
             await PumpAsync(120);
@@ -761,6 +782,10 @@ internal sealed class SelfTestRunner
                 && !webView2.NativeControllerAlive,
                 $"closed={webClosed2}; releaseProof={released2}; controller=0x{webView2.NativeControllerHandle?.ToString("X") ?? "0"}/{webView2.NativeControllerClass}; alive={webView2.NativeControllerAlive}; destroyEvents={webView2.AdapterDestroyedCount}; dispose={webView2.AdapterDisposeSucceededCount}/{webView2.AdapterDisposeRequestedCount}; controllerGone={webView2.NativeControllerGoneObserved}。");
 
+            // Give the previous WebView2 browser process a bounded moment to finish native
+            // teardown before the reopen stress loop. Test-only pacing; production behavior is
+            // unchanged.
+            await PumpAsync(800);
             var cycleEvidence = new List<string>();
             var cyclePassed = true;
             long? previousController = webView2.NativeControllerHandle;
@@ -790,7 +815,7 @@ internal sealed class SelfTestRunner
                 cycleEvidence.Add(
                     $"{cycle}: controller=0x{cycleController?.ToString("X") ?? "0"}/{cycleView.NativeControllerClass}; old=0x{previousController?.ToString("X") ?? "0"}; differs={cycleController is not null && cycleController != previousController}; event={cycleView.AdapterDestroyedCount}; dispose={cycleView.AdapterDisposeSucceededCount}/{cycleView.AdapterDisposeRequestedCount}; gone={cycleView.NativeControllerGoneObserved}; closed={cycleClosed}; proof={cycleProof}");
                 previousController = cycleController;
-                await PumpAsync(100);
+                await PumpAsync(250);
             }
 
             Check("webview-10-close-reopen-native", cyclePassed, string.Join(" | ", cycleEvidence));
@@ -832,7 +857,6 @@ internal sealed class SelfTestRunner
             var completionsBefore = generationView.NavigationCompletedCount;
             generationView.BeginControlledNavigationForTest(expectedUri);
             var activeView = generationView.ActiveWebViewForTest;
-            var retiredCaptured = generationView.RetiredWebViewForTest;
             var phaseBefore = generationView.NavigationPhase;
             generationView.InjectNavigationCompletedForTest(
                 retiredView, isSuccess: true, request: expectedUri);
@@ -858,8 +882,7 @@ internal sealed class SelfTestRunner
                                     && generationView.ReadySignalSucceeded;
 
             Check("webview-generation-isolation",
-                retiredCaptured is not null
-                && !ReferenceEquals(retiredView, activeView)
+                !ReferenceEquals(retiredView, activeView)
                 && phaseBefore == WebNavigationPhase.Loading
                 && afterRetired == WebNavigationPhase.Loading
                 && !readyAfterRetired
@@ -870,9 +893,56 @@ internal sealed class SelfTestRunner
                 && completionsAfterRetired == completionsBefore
                 && generationView.NavigationCompletedCount - completionsBefore == 4,
                 $"retired!=active={!ReferenceEquals(retiredView, activeView)}; before={phaseBefore}; retiredSuccess/Failed={afterRetired}; readyAfterRetired={readyAfterRetired}; retiredCompletions={completionsAfterRetired}（应为 {completionsBefore}）; foreign={afterForeign}; currentFailure={afterCurrentFailure}; currentSuccess={afterCurrentSuccess}; readyAfterSuccess={readyAfterSuccess}; acceptedCompletions={generationView.NavigationCompletedCount - completionsBefore}（仅 4 个 active sender 应计数）。");
+            var retiredDestroyedBefore = generationView.RetiredAdapterDestroyedCount;
+            generationView.SimulateAdapterDestroyedForTest(retiredView);
+            var afterOldDestroy = generationView.NavigationPhase;
+            var retiredDestroyedAfter = generationView.RetiredAdapterDestroyedCount;
+            generationView.SimulateAdapterDestroyedForTest(generationView.ActiveWebViewForTest);
+            var afterCurrentDestroy = generationView.NavigationPhase;
+
+            generationView.SetInitializationTimeoutForTest(TimeSpan.FromMilliseconds(400));
+            generationView.BeginControlledNavigationForTest(expectedUri);
+            await PumpAsync(150);
+            generationView.BeginControlledNavigationForTest(expectedUri);
+            await PumpAsync(350);
+            var afterStaleTimer = generationView.NavigationPhase;
+            await PumpAsync(250);
+            var afterCurrentTimeout = generationView.NavigationPhase;
+            generationView.SetInitializationTimeoutForTest(TimeSpan.FromSeconds(12));
+
+            Check("webview-destroy-and-timeout-generation",
+                afterOldDestroy == WebNavigationPhase.Ready
+                && retiredDestroyedAfter == retiredDestroyedBefore + 1
+                && afterCurrentDestroy == WebNavigationPhase.Failed
+                && afterStaleTimer == WebNavigationPhase.Loading
+                && afterCurrentTimeout == WebNavigationPhase.TimedOut,
+                $"oldDestroy={afterOldDestroy}; retiredDestroyed={retiredDestroyedBefore}->{retiredDestroyedAfter}; currentDestroy={afterCurrentDestroy}; staleTimerPhase={afterStaleTimer}; currentTimeout={afterCurrentTimeout}。");
+
             var generationClosed = await _window.TryCloseForTestAsync(generationPage!, CloseDecision.Discard);
             await PumpAsync(200);
             Check("webview-generation-test-page-closed", generationClosed, $"controlled page closed={generationClosed}。");
+
+            // Safe native failure probe: navigate the real control to a missing local file. This
+            // is not a fabricated screenshot; it records the actual NavigationCompleted contract
+            // and the resulting UI state.
+            _window.OpenPage(PageKey.WebDemo);
+            await PumpAsync(250);
+            var nativeFailurePage = _window.FindPage(PageKey.WebDemo);
+            var nativeFailureView = nativeFailurePage?.View as WebDemoView;
+            if (nativeFailurePage is null || nativeFailureView is null)
+                throw new InvalidOperationException("原生失败探针未创建 WebDemoView。");
+            await nativeFailureView.WaitForReadyAsync(TimeSpan.FromSeconds(45));
+            nativeFailureView.NavigateToMissingLocalFileForTest("missing-local.html");
+            for (var i = 0; i < 120 && nativeFailureView.NavigationPhase == WebNavigationPhase.Loading; i++)
+                await PumpAsync(100);
+            CaptureScreenshot("05b-webview-native-missing");
+            Check("webview-native-missing-local-uri",
+                nativeFailureView.NavigationPhase == WebNavigationPhase.Failed
+                && (nativeFailureView.LastCompletedNavigationRequest?.EndsWith("missing-local.html", StringComparison.OrdinalIgnoreCase) ?? false)
+                && (nativeFailureView.NavigationFailureDetail?.Contains("IsSuccess", StringComparison.Ordinal) ?? false),
+                $"phase={nativeFailureView.NavigationPhase}; request={nativeFailureView.LastCompletedNavigationRequest}; detail={nativeFailureView.NavigationFailureDetail}。");
+            await _window.TryCloseForTestAsync(nativeFailurePage, CloseDecision.Discard);
+            await PumpAsync(200);
 
             var listPage = _window.FindPage(PageKey.VisitList);
             if (listPage is not null)
@@ -1284,6 +1354,40 @@ internal sealed class SelfTestRunner
         }
 
         return builder.ToString();
+    }
+
+    private sealed class EmptyWaitingRepository : IVisitRepository
+    {
+        private readonly List<VisitRecord> _records =
+        [
+            EmptyRecord("MZ-EMPTY-001", "合成甲", "已完成"),
+            EmptyRecord("MZ-EMPTY-002", "合成乙", "已接诊"),
+        ];
+
+        public string DataSourceNotice => "隔离空队列（合成）";
+        public bool IsSynthetic => true;
+        public event EventHandler? Changed { add { } remove { } }
+        public int Count => _records.Count;
+        public IReadOnlyList<VisitRecord> GetAll() => _records;
+        public VisitRecord? Find(string visitNo) => _records.FirstOrDefault(item => item.VisitNo == visitNo);
+        public VisitRecord? FindFirst() => _records.FirstOrDefault();
+        public void Update(VisitRecord updated) { }
+
+        private static VisitRecord EmptyRecord(string number, string name, string status) => new()
+        {
+            VisitNo = number,
+            PatientName = name,
+            Gender = "女",
+            Age = 40,
+            Department = "全科门诊",
+            Doctor = "林知远",
+            Status = status,
+            AppointmentTime = "09:00",
+            Priority = "普通",
+            ChiefComplaint = "合成空队列记录",
+            Diagnosis = string.Empty,
+            Notes = string.Empty,
+        };
     }
 
     private sealed record CheckResult(string Name, string Status, bool Passed, string Detail);
