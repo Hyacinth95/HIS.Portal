@@ -28,6 +28,7 @@
   </Style>
 
   <Style Selector="TextBlock">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalFontFamily}" />
     <Setter Property="Foreground" Value="{DynamicResource PortalTextBrush}" />
     <Setter Property="FontSize" Value="13" />
     <Setter Property="TextWrapping" Value="NoWrap" />
@@ -332,6 +333,12 @@
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+  </Style>
+
+  <!-- The shared TextBlock theme forces 13/Normal; group labels are 12/600 in the design. -->
+  <Style Selector="Button.NavGroupHeader TextBlock">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 
   <Style Selector="Button.NavGroupHeader:pointerover /template/ ContentPresenter#PART_ContentPresenter">
@@ -681,6 +688,7 @@
   <Style Selector="Border.Keycap TextBlock">
     <Setter Property="FontFamily" Value="{DynamicResource PortalMonoFontFamily}" />
     <Setter Property="FontSize" Value="11" />
+    <Setter Property="LineHeight" Value="16" />
     <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />

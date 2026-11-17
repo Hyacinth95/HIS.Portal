@@ -9,8 +9,15 @@
     references the SDK, Runtime, Host or a production service.
   -->
 
-  <FontFamily x:Key="PortalFontFamily">Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI</FontFamily>
-  <FontFamily x:Key="PortalDisplayFontFamily">Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI</FontFamily>
+  <!--
+    Avalonia 12 composite families require the resolved GlyphTypeface.FamilyName to contain the
+    declared family name. "Segoe UI Variable Text/Display" are named instances of the canonical
+    "Segoe UI Variable" family, so the instance name alone is skipped by FontManager. The canonical
+    family is declared after each instance: the instance intent stays visible, and the variable
+    font is actually selected while the explicit Segoe UI / Microsoft YaHei UI fallbacks remain.
+  -->
+  <FontFamily x:Key="PortalFontFamily">Segoe UI Variable Text, Segoe UI Variable, Segoe UI, Microsoft YaHei UI</FontFamily>
+  <FontFamily x:Key="PortalDisplayFontFamily">Segoe UI Variable Display, Segoe UI Variable, Segoe UI, Microsoft YaHei UI</FontFamily>
   <FontFamily x:Key="PortalMonoFontFamily">Cascadia Mono, Consolas, monospace</FontFamily>
   <FontFamily x:Key="PortalIconFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 

@@ -25,6 +25,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="HIS.Portal.Tests.Runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.1.2" />
     <PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
   </ItemGroup>
@@ -35,6 +39,7 @@
     <AvaloniaResource Include="..\Shared\PortalTheme.axaml" Link="Shared\PortalTheme.axaml" />
     <Compile Include="..\Shared\HatchSurface.cs" Link="Shared\HatchSurface.cs" />
     <Compile Include="..\Shared\DashedBorder.cs" Link="Shared\DashedBorder.cs" />
+    <Compile Include="..\Shared\PortalFontProbe.cs" Link="Shared\PortalFontProbe.cs" />
   </ItemGroup>
 
   <ItemGroup>

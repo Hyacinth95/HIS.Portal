@@ -17,6 +17,7 @@ using HIS.Portal.Modules.Home;
 using HIS.Portal.Modules.Outpatient;
 using HIS.Portal.Modules.WebDemo;
 using HIS.Portal.Shell;
+using HIS.Portal.Shared;
 
 namespace HIS.Portal.Diagnostics;
 
@@ -62,6 +63,8 @@ internal sealed class SelfTestRunner
             Check("single-window-before",
                 desktop is { Windows.Count: 1 },
                 $"当前顶层窗口数：{desktop?.Windows.Count.ToString() ?? "unknown"}");
+
+            CheckFontWiring();
 
             var emptyQueuePage = _window.FindPage(PageKey.Home);
             var emptyQueueView = emptyQueuePage?.View;
@@ -1232,6 +1235,113 @@ internal sealed class SelfTestRunner
     private void Check(string name, bool condition, string detail)
     {
         _checks.Add(new CheckResult(name, condition ? "PASS" : "FAIL", condition, detail));
+    }
+
+    /// <summary>
+    /// Real-window font wiring evidence: resolves the effective family/weight/size of representative
+    /// controls and the GlyphTypeface that Avalonia actually shaped for Chinese/Latin runs.
+    /// </summary>
+    private void CheckFontWiring()
+    {
+        var titleBar = _window.FindControl<Control>("TitleBarRoot");
+        var navHost = _window.FindControl<Control>("NavHost");
+        var searchHost = _window.FindControl<Control>("SearchHost");
+        static TextBlock? FirstText(IEnumerable<TextBlock>? blocks, string text) =>
+            blocks?.FirstOrDefault(block => block.Text == text);
+        var titleBlocks = titleBar?.GetVisualDescendants().OfType<TextBlock>().ToArray();
+        var navBlocks = navHost?.GetVisualDescendants().OfType<TextBlock>().ToArray();
+        var searchBlocks = searchHost?.GetVisualDescendants().OfType<TextBlock>().ToArray();
+        var keycap = searchBlocks?.FirstOrDefault(block => block.Text == "Ctrl"
+            && block.GetVisualAncestors().OfType<Border>().Any(border => border.Classes.Contains("Keycap")));
+        var icon = titleBlocks?.FirstOrDefault(block => block.Classes.Contains("Icon12"))
+                   ?? searchBlocks?.FirstOrDefault(block => block.Classes.Contains("Icon12"));
+
+        var controls = new List<(string Name, Control Control)>();
+        void Add(string name, Control? control)
+        {
+            if (control is not null)
+                controls.Add((name, control));
+        }
+
+        Add("title-product", FirstText(titleBlocks, "AvaClient 门户"));
+        Add("nav-group", FirstText(navBlocks, "临床工作台"));
+        Add("nav-item", FirstText(navBlocks, "工作台首页"));
+        Add("nav-button", _window.FindControl<Button>("NavHome"));
+        Add("welcome-h1",
+            _window.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(block => block.Classes.Contains("H1Large")));
+        Add("clock-mono", _window.FindControl<TextBlock>("HeaderClockText"));
+        Add("date-caption", _window.FindControl<TextBlock>("HeaderDateText"));
+        Add("keycap-ctrl", keycap);
+        Add("icon-search", icon);
+        Add("textbox-search", _window.FindControl<TextBox>("GlobalSearchBox"));
+
+        var report = PortalFontProbe.Inspect(_window, controls.ToArray());
+        var directory = Path.GetDirectoryName(_outputPath) ?? AppContext.BaseDirectory;
+        File.WriteAllText(
+            Path.Combine(directory, "font-app.json"),
+            JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
+
+        static PortalFontControlInfo? Find(PortalFontProbeReport report, string name) =>
+            report.Controls.FirstOrDefault(control => control.Name == name);
+        static bool LatinUses(PortalFontControlInfo? control, string family) =>
+            control is not null && control.StandardRuns.Any(
+                run => run.Text.Any(char.IsAsciiLetter)
+                       && run.FamilyName.Contains(family, StringComparison.Ordinal));
+        static bool ChineseUsesYaHei(PortalFontControlInfo? control)
+        {
+            var runs = control?.VisibleRuns
+                .Concat(control.StandardRuns)
+                .Where(run => run.Text.Any(character => character is >= '\u4E00' and <= '\u9FFF'))
+                .ToArray();
+            return runs is { Length: > 0 } && runs.All(
+                run => run.FamilyName.Contains("YaHei", StringComparison.Ordinal)
+                       || (run.TypographicFamilyName?.Contains("YaHei", StringComparison.Ordinal) ?? false));
+        }
+
+        var plain = Find(report, "title-product");
+        var navGroup = Find(report, "nav-group");
+        var navItem = Find(report, "nav-item");
+        var navButton = Find(report, "nav-button");
+        var h1 = Find(report, "welcome-h1");
+        var clock = Find(report, "clock-mono");
+        var keycapControl = Find(report, "keycap-ctrl");
+        var iconControl = Find(report, "icon-search");
+        var textBox = Find(report, "textbox-search");
+
+        var passed = plain is not null
+                     && plain.FontFamily.Contains("Segoe UI Variable Text", StringComparison.Ordinal)
+                     && plain.FontFamily.Contains("Microsoft YaHei UI", StringComparison.Ordinal)
+                     && plain.FontWeight == "DemiBold"
+                     && LatinUses(plain, "Segoe UI Semibold")
+                     && ChineseUsesYaHei(plain)
+                     && navGroup is { FontWeight: "DemiBold" }
+                     && LatinUses(navGroup, "Segoe UI Semibold")
+                     && ChineseUsesYaHei(navGroup)
+                     && navItem is { FontWeight: "Normal" }
+                     && LatinUses(navItem, "Segoe UI Variable")
+                     && ChineseUsesYaHei(navItem)
+                     && navButton is not null
+                     && LatinUses(navButton, "Segoe UI Semibold")
+                     && h1 is { FontSize: 20, LineHeight: 28, FontWeight: "DemiBold" }
+                     && h1.FontFamily.Contains("Segoe UI Variable Display", StringComparison.Ordinal)
+                     && LatinUses(h1, "Segoe UI Semibold")
+                     && ChineseUsesYaHei(h1)
+                     && clock is not null
+                     && clock.FontFamily.Contains("Cascadia Mono", StringComparison.Ordinal)
+                     && LatinUses(clock, "Cascadia Mono")
+                     && keycapControl is { FontSize: 11, LineHeight: 16 }
+                     && keycapControl.FontFamily.Contains("Cascadia Mono", StringComparison.Ordinal)
+                     && iconControl is not null
+                     && iconControl.FontFamily.Contains("Segoe Fluent Icons", StringComparison.Ordinal)
+                     && iconControl.VisibleRuns.Any(run => run.FamilyName.Contains("Segoe Fluent Icons", StringComparison.Ordinal))
+                     && textBox is not null
+                     && textBox.FontFamily.Contains("Microsoft YaHei UI", StringComparison.Ordinal)
+                     && ChineseUsesYaHei(textBox);
+
+        Check(
+            "font-wiring-shared",
+            passed,
+            $"title={plain?.FontFamily}/{plain?.FontWeight}; nav={navGroup?.FontFamily}; button={navButton?.FontFamily}; h1={h1?.FontFamily}/{h1?.FontSize}/{h1?.LineHeight}/{h1?.FontWeight}; clock={clock?.FontFamily}; keycap={keycapControl?.FontFamily}/{keycapControl?.FontSize}; icon={iconControl?.FontFamily}; textbox={textBox?.FontFamily}。");
     }
 
     private static bool IsInsideWindow(Control control, Window window)

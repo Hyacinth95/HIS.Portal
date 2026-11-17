@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -5,6 +6,7 @@ using Avalonia.VisualTree;
 using HIS.Portal.Host.Navigation;
 using HIS.Portal.Host.Routing;
 using HIS.Portal.SDK.Routing;
+using HIS.Portal.Shared;
 using Xunit;
 
 namespace HIS.Portal.Tests.Runtime;
@@ -261,6 +263,146 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         await Task.Delay(350);
         Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
         Assert.Equal("就绪", await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.ShellStatusText)));
+    }
+
+    [Fact]
+    public async Task S1_UI_FontWiringUsesPortalFamiliesForPlainTextAndKeepsDisplayMonoIcon()
+    {
+        await _fixture.ResetAsync();
+        await Task.Delay(300);
+
+        var report = await Ui.RunOnUiAsync(() =>
+        {
+            var window = Ui.Window;
+            var titleBar = window.FindControl<Control>("TitleBarRoot");
+            var navHost = window.FindControl<Control>("NavHost");
+            var emptyState = window.FindControl<Control>("EmptyState");
+            var quickEntry = window.FindControl<Control>("QuickEntryButton");
+            static TextBlock? FirstText(IEnumerable<TextBlock>? blocks, string text) =>
+                blocks?.FirstOrDefault(block => block.Text == text);
+            var titleBlocks = titleBar?.GetVisualDescendants().OfType<TextBlock>().ToArray();
+            var navBlocks = navHost?.GetVisualDescendants().OfType<TextBlock>().ToArray();
+            var welcomeBlocks = emptyState?.GetVisualDescendants().OfType<TextBlock>().ToArray();
+            var keycap = titleBlocks?.FirstOrDefault(block => block.Text == "Ctrl"
+                && block.GetVisualAncestors().OfType<Border>().Any(border => border.Classes.Contains("Keycap")));
+            var icon = titleBlocks?.FirstOrDefault(block => block.Classes.Contains("Icon12"));
+
+            var controls = new List<(string Name, Control Control)>();
+            void Add(string name, Control? control)
+            {
+                if (control is not null)
+                    controls.Add((name, control));
+            }
+
+            Add("title-product", FirstText(titleBlocks, "AvaClient 门户"));
+            Add("nav-group", FirstText(navBlocks, "页面导航"));
+            Add("nav-item", FirstText(navBlocks, "平台工作区"));
+            Add("welcome-h1", welcomeBlocks?.FirstOrDefault(block => block.Classes.Contains("H1Large")));
+            Add("clock-mono", window.FindControl<TextBlock>("HeaderClockText"));
+            Add("date-caption", window.FindControl<TextBlock>("HeaderDateText"));
+            Add("keycap-ctrl", keycap);
+            Add("icon-search", icon);
+            Add("button-text", FirstText(quickEntry?.GetVisualDescendants().OfType<TextBlock>(), "快捷入口"));
+            Add("textbox-search",
+                window.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(box => box.Name == "GlobalSearchBox"));
+
+            return Task.FromResult(PortalFontProbe.Inspect(window, controls.ToArray()));
+        });
+
+        var lab = await S3Lab.GetAsync();
+        await File.WriteAllTextAsync(
+            Path.Combine(lab.EvidenceDirectory, "font-host.json"),
+            JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
+        Assert.NotNull(await Ui.CaptureAsync("font-host-after"));
+
+        var plain = report.Controls.Single(control => control.Name == "title-product");
+        Assert.Contains("Segoe UI Variable Text", plain.FontFamily, StringComparison.Ordinal);
+        Assert.Contains("Microsoft YaHei UI", plain.FontFamily, StringComparison.Ordinal);
+        Assert.DoesNotContain("Inter", plain.FontFamily, StringComparison.Ordinal);
+        Assert.Equal(13, plain.FontSize);
+        Assert.Equal("DemiBold", plain.FontWeight);
+        Assert.Contains(
+            plain.StandardRuns,
+            run => run.Text.Contains('A', StringComparison.Ordinal)
+                   && run.FamilyName.Contains("Segoe UI Semibold", StringComparison.Ordinal));
+        AssertChineseUsesYaHei(plain, "title-product");
+
+        var navGroup = report.Controls.Single(control => control.Name == "nav-group");
+        Assert.Contains("Microsoft YaHei UI", navGroup.FontFamily, StringComparison.Ordinal);
+        Assert.Equal(12, navGroup.FontSize);
+        Assert.Equal("DemiBold", navGroup.FontWeight);
+        Assert.Contains(
+            navGroup.StandardRuns,
+            run => run.Text.Contains('A', StringComparison.Ordinal)
+                   && run.FamilyName.Contains("Segoe UI Semibold", StringComparison.Ordinal));
+        AssertChineseUsesYaHei(navGroup, "nav-group");
+        var navItem = report.Controls.Single(control => control.Name == "nav-item");
+        Assert.Contains("Microsoft YaHei UI", navItem.FontFamily, StringComparison.Ordinal);
+        Assert.Equal(13, navItem.FontSize);
+        Assert.Equal("Normal", navItem.FontWeight);
+        Assert.Contains(
+            navItem.StandardRuns,
+            run => run.Text.Contains('A', StringComparison.Ordinal)
+                   && run.FamilyName.Contains("Segoe UI Variable", StringComparison.Ordinal));
+        AssertChineseUsesYaHei(navItem, "nav-item");
+
+        var h1 = report.Controls.Single(control => control.Name == "welcome-h1");
+        Assert.Contains("Segoe UI Variable Display", h1.FontFamily, StringComparison.Ordinal);
+        Assert.Equal(20, h1.FontSize);
+        Assert.Equal("DemiBold", h1.FontWeight);
+        Assert.Equal(28, h1.LineHeight);
+        Assert.Contains(
+            h1.StandardRuns,
+            run => run.Text.Contains('A', StringComparison.Ordinal)
+                   && run.FamilyName.Contains("Segoe UI Semibold", StringComparison.Ordinal));
+        AssertChineseUsesYaHei(h1, "welcome-h1");
+
+        var clock = report.Controls.Single(control => control.Name == "clock-mono");
+        Assert.Contains("Cascadia Mono", clock.FontFamily, StringComparison.Ordinal);
+        Assert.Contains(
+            clock.StandardRuns,
+            run => run.Text.Contains('0', StringComparison.Ordinal)
+                   && run.FamilyName.Contains("Cascadia Mono", StringComparison.Ordinal));
+
+        var keycap = report.Controls.Single(control => control.Name == "keycap-ctrl");
+        Assert.Contains("Cascadia Mono", keycap.FontFamily, StringComparison.Ordinal);
+        Assert.Equal(11, keycap.FontSize);
+        Assert.Equal(16, keycap.LineHeight);
+        Assert.Contains(
+            keycap.StandardRuns,
+            run => run.Text.Contains('A', StringComparison.Ordinal)
+                   && run.FamilyName.Contains("Cascadia Mono", StringComparison.Ordinal));
+
+        var icon = report.Controls.Single(control => control.Name == "icon-search");
+        Assert.Contains("Segoe Fluent Icons", icon.FontFamily, StringComparison.Ordinal);
+        Assert.Contains(
+            icon.VisibleRuns,
+            run => run.FamilyName.Contains("Segoe Fluent Icons", StringComparison.Ordinal));
+
+        var button = report.Controls.Single(control => control.Name == "button-text");
+        Assert.Contains("Microsoft YaHei UI", button.FontFamily, StringComparison.Ordinal);
+        AssertChineseUsesYaHei(button, "button-text");
+
+        if (report.Controls.FirstOrDefault(control => control.Name == "textbox-search") is { } textBox)
+        {
+            Assert.Contains("Microsoft YaHei UI", textBox.FontFamily, StringComparison.Ordinal);
+            AssertChineseUsesYaHei(textBox, "textbox-search");
+        }
+    }
+
+    private static void AssertChineseUsesYaHei(PortalFontControlInfo control, string label)
+    {
+        var chineseRuns = control.VisibleRuns
+            .Concat(control.StandardRuns)
+            .Where(run => run.Text.Any(character => character is >= '\u4E00' and <= '\u9FFF'))
+            .ToArray();
+        Assert.True(chineseRuns.Length > 0, $"{label}: no shaped Chinese run was produced.");
+        Assert.All(
+            chineseRuns,
+            run => Assert.True(
+                run.FamilyName.Contains("YaHei", StringComparison.Ordinal)
+                || (run.TypographicFamilyName?.Contains("YaHei", StringComparison.Ordinal) ?? false),
+                $"{label}: Chinese run '{run.Text}' resolved to '{run.FamilyName}' ({run.TypographicFamilyName}), expected Microsoft YaHei UI."));
     }
 
     [Fact]
