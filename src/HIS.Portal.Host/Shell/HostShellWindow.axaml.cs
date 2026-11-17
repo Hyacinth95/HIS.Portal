@@ -111,6 +111,10 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
     /// <summary>True while the opaque session mask covers the page host and shell interaction is blocked.</summary>
     public bool SessionMaskVisible => SessionMask.IsVisible;
 
+    public bool PageHostVisible => PageHost.IsVisible;
+
+    public bool PageSurfaceVisible => PageSurface.IsVisible;
+
     public bool SessionProtected => SessionMask.IsVisible;
 
     /// <summary>True only when the shell chrome/tabs/content can receive input (no modal mask).</summary>
@@ -345,6 +349,13 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
         SessionMaskTitle.Text = title;
         SessionMaskDetail.Text = detail;
         SessionMaskStateText.Text = $"当前真实会话状态：{title}";
+        // Do not merely paint over protected workspace content: remove every content surface
+        // (page host, page surface and welcome empty state) from rendering while the real session
+        // is frozen/sealed. The controls and their drafts stay mounted for the original
+        // re-authentication path.
+        PageHost.IsVisible = false;
+        PageSurface.IsVisible = false;
+        EmptyState.IsVisible = false;
         SessionMask.IsVisible = true;
         SessionMask.Focus();
         Classes.Add("session-locked");
@@ -360,7 +371,7 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
         Classes.Remove("session-locked");
         SetStatusDot("#0F7B0F");
         _viewModel.SetStatus("就绪");
-        SetShellInteractionEnabled(!DemoOverlay.IsVisible && !CloseDialogOverlay.IsVisible);
+        UpdateShell();
         _diagnostics.Record("s4", "Session mask hidden.");
     }
 
@@ -1553,7 +1564,7 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
         OpenDemoPreview("quick-actions", sender as Control);
 
     private void OnNotificationClick(object? sender, RoutedEventArgs e) =>
-        OpenDemoPreview("notifications", sender as Control);
+        OpenDemoPreview("notifications", sender as Control, large: true);
 
     private void OnIdentityClick(object? sender, RoutedEventArgs e) =>
         OpenDemoPreview("identity", sender as Control);
@@ -1603,7 +1614,7 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
         e.Handled = true;
     }
 
-    private void OpenDemoPreview(string key, Control? returnFocus)
+    private void OpenDemoPreview(string key, Control? returnFocus, bool large = false)
     {
         var preview = DemoShellPreview.Find(key);
         if (preview is null || _shutdownInProgress || _shutdownApproved)
@@ -1620,7 +1631,7 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
         DemoIcon.Text = DemoGlyph(preview.Key);
         DemoIntro.Text = preview.Summary;
         DemoNote.Text = preview.Footer;
-        BuildDemoPreviewBody(preview);
+        BuildDemoPreviewBody(preview, large);
         SetShellInteractionEnabled(false);
         DemoOverlay.IsVisible = true;
         SetActiveDemoNavigation(preview.Key);
@@ -1628,10 +1639,11 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
         DemoCloseButton.Focus();
     }
 
-    private void BuildDemoPreviewBody(DemoPreviewItem preview)
+    private void BuildDemoPreviewBody(DemoPreviewItem preview, bool large = false)
     {
         DemoFactsPanel.Children.Clear();
         DemoItemsPanel.Children.Clear();
+        DemoNote.Text = large ? preview.FooterLarge ?? preview.Footer : preview.Footer;
 
         for (var i = 0; i < preview.Facts.Count && i < 4; i++)
         {
@@ -1841,8 +1853,8 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
         PageHost.SetActive(active);
         var hasPages = _tabs.Documents.Count > 0;
         EmptyState.IsVisible = !hasPages;
-        PageSurface.IsVisible = hasPages;
-        PageHost.IsVisible = hasPages;
+        PageSurface.IsVisible = hasPages && !SessionMask.IsVisible;
+        PageHost.IsVisible = hasPages && !SessionMask.IsVisible;
         TabsHint.IsVisible = hasPages;
         TabsEmptyBar.IsVisible = !hasPages;
         TabsEmptyHint.IsVisible = !hasPages;

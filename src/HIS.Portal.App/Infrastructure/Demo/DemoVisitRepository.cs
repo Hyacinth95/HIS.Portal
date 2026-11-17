@@ -53,6 +53,12 @@ public sealed class DemoVisitRepository : IVisitRepository
     public void Update(VisitRecord updated)
     {
         ArgumentNullException.ThrowIfNull(updated);
+#if DEBUG
+        // Non-production evidence hook only. The normal demo repository never fails; this lets
+        // the real window exercise the "保存失败但保留草稿" state. Release builds do not contain it.
+        if (Environment.GetEnvironmentVariable("HIS_PORTAL_SIMULATE_SAVE_FAILURE") == "1")
+            throw new InvalidOperationException("非生产故障注入：演示仓储写入被拒绝。");
+#endif
         lock (_gate)
         {
             var index = _records.FindIndex(

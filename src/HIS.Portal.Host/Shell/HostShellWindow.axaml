@@ -1279,7 +1279,7 @@
                 ZIndex="40"
                 AutomationProperties.AutomationId="SessionMask"
                 AutomationProperties.Name="会话已冻结，页面受保护">
-              <shared:HatchSurface LineColor="#29102826" SurfaceBrush="#B8F0F4F3" />
+              <shared:HatchSurface LineColor="#29102826" SurfaceBrush="#FAF0F4F3" />
               <Border
                   Width="440"
                   Padding="0"
@@ -1550,7 +1550,7 @@
               LineColor="#577B4B94"
               SurfaceBrush="{DynamicResource PortalSynSoftBrush}" />
 
-          <Border Grid.Row="1" Padding="14,12,14,10">
+          <Border Grid.Row="1" Padding="18,14,18,12">
             <Grid ColumnDefinitions="Auto,*,Auto">
               <Border
                   Width="32"
@@ -1595,7 +1595,7 @@
               Grid.Row="2"
               HorizontalScrollBarVisibility="Disabled"
               VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="14,0,14,12" Spacing="8">
+            <StackPanel Margin="18,0,18,12" Spacing="8">
               <TextBlock
                   x:Name="DemoIntro"
                   FontSize="12"
@@ -1634,7 +1634,7 @@
 
           <Border
               Grid.Row="3"
-              Padding="14,8"
+              Padding="16,10"
               Background="{DynamicResource PortalSunkenBrush}"
               BorderBrush="{DynamicResource PortalStrokeBrush}"
               BorderThickness="0,1,0,0">

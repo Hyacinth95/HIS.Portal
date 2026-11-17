@@ -158,6 +158,9 @@ public sealed partial class VisitDetailViewModel : PageViewModelBase
     private bool _isSaving;
 
     [ObservableProperty]
+    private bool _isSaveFailed;
+
+    [ObservableProperty]
     private string _savedAtText;
 
     [ObservableProperty]
@@ -169,6 +172,7 @@ public sealed partial class VisitDetailViewModel : PageViewModelBase
             return false;
 
         IsSaving = true;
+        IsSaveFailed = false;
         SaveState = "正在保存到内存仓储…";
         try
         {
@@ -184,12 +188,14 @@ public sealed partial class VisitDetailViewModel : PageViewModelBase
             _baseline = updated.Clone();
             SetIsDirty(false);
             SavedAtText = DateTime.Now.ToString("HH:mm:ss");
+            IsSaveFailed = false;
             SaveState = "已写入内存仓储（演示数据）";
             NotifyDraftDerived();
             return true;
         }
         catch (Exception ex)
         {
+            IsSaveFailed = true;
             SaveState = $"保存失败：{ex.Message}";
             return false;
         }

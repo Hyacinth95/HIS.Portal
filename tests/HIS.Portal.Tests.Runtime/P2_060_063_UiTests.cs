@@ -124,6 +124,7 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         Assert.True(
             await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SearchPopupVisible)),
             "the A6 search popup should open above the title bar before the session freeze");
+        var principal = Ui.Composition.Sessions.Current.Principal!;
 
         await Ui.RunOnUiAsync(() =>
         {
@@ -139,6 +140,12 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         Assert.Equal(1, Ui.Window.TabCount);
         Assert.Equal(1, Ui.Window.PageHostViewCount);
         Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.IsShellInteractionEnabled)));
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.PageHostVisible)),
+            "the mounted protected page host must not render while the session mask is shown");
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.PageSurfaceVisible)),
+            "the protected page surface must not render while the session mask is shown");
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.EmptyStateVisible)),
+            "the welcome/empty content must not render while the session mask is shown");
 
         var hit = await Ui.RunOnUiAsync(() =>
         {
@@ -173,6 +180,28 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         var activation = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(NavigationEntryKind.TabSelection, Main));
         Assert.False(activation.Succeeded);
         Assert.Equal(tabCountBefore, Ui.Window.TabCount);
+
+        var reauthStarted = await Ui.RunOnUiAsync(() =>
+            Task.FromResult(Ui.Composition.Sessions.BeginReauthentication()));
+        Assert.True(reauthStarted);
+        var wrong = principal with { SubjectId = "subject-neutral-wrong" };
+        var rejected = await Ui.RunOnUiAsync(() =>
+            Task.FromResult(Ui.Composition.Sessions.CompleteReauthentication(wrong)));
+        Assert.NotEqual(HIS.Portal.Runtime.Sessions.ReauthenticationStatus.Completed, rejected.Status);
+        await Task.Delay(250);
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.PageHostVisible)));
+
+        var reauth = await Ui.RunOnUiAsync(() =>
+            Task.FromResult(Ui.Composition.Sessions.CompleteReauthentication(principal)));
+        Assert.Equal(HIS.Portal.Runtime.Sessions.ReauthenticationStatus.Completed, reauth.Status);
+        await Task.Delay(350);
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.PageHostVisible)),
+            "successful re-authentication must restore the mounted page host");
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.PageSurfaceVisible)),
+            "successful re-authentication must restore the page surface");
+        Assert.NotNull(await Ui.CaptureAsync("p2-060-session-restored"));
     }
 
     [Fact]

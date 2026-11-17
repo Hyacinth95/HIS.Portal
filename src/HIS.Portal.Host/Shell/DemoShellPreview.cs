@@ -18,7 +18,8 @@ public sealed record DemoPreviewItem(
     string SearchKeywords,
     IReadOnlyList<DemoPreviewFact> Facts,
     IReadOnlyList<DemoPreviewCard> Cards,
-    string Footer)
+    string Footer,
+    string? FooterLarge = null)
 {
     public const string Marker = "待开发 · 合成演示";
 
@@ -132,7 +133,8 @@ public static class DemoShellPreview
                 new DemoPreviewCard("宿主已完成空启动（示例）", string.Empty, "当天 · 08:31"),
                 new DemoPreviewCard("插件目录示例数据已更新（示例）", string.Empty, "昨天 · 17:05"),
             ],
-            "仅预览 · 不发送通知，不建立真实已读记录。"),
+            "仅预览 · 不发送通知，不建立真实已读记录。",
+            "仅用于预览，不会改变真实状态。不发送通知，不建立真实已读记录。"),
 
         new DemoPreviewItem(
             "plugins",
