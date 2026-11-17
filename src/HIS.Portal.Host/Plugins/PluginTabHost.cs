@@ -169,7 +169,10 @@ public sealed class PluginTabHost
             }
             catch (OperationCanceledException)
             {
-                return Failed("PageOpenCancelled", "the caller cancelled the page open");
+                // Cancellation is not a page-open failure: keep the caller-visible result contract
+                // (Failed + PageOpenCancelled) but do not publish a failure banner over the current
+                // page. Busy results are likewise never reported by this host.
+                return Failed("PageOpenCancelled", "the caller cancelled the page open", report: false);
             }
             finally
             {
@@ -291,10 +294,11 @@ public sealed class PluginTabHost
             _ = CloseAsync(adapter);
     }
 
-    private PluginTabOpenOutcome Failed(string reasonCode, string detail)
+    private PluginTabOpenOutcome Failed(string reasonCode, string detail, bool report = true)
     {
         var outcome = new PluginTabOpenOutcome(PluginTabOpenResult.Failed, reasonCode, detail, null);
-        _viewHost.ReportPageOpenFailure(outcome);
+        if (report)
+            _viewHost.ReportPageOpenFailure(outcome);
         return outcome;
     }
 }

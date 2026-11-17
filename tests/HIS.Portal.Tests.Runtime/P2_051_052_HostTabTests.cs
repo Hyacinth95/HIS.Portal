@@ -209,6 +209,176 @@ public sealed class P2_051_052_HostTabTests(S3UiFixture fixture)
     }
 
     [Fact]
+    public async Task P2_051_BusyCancelledAndRolledBackOpensKeepThePreviousFailure()
+    {
+        await fixture.ResetAsync();
+        await fixture.EnsureStartedAsync();
+
+        // A real failed open creates the visible previous error that must survive non-success
+        // outcomes below.
+        var failed = await fixture.Session.RunOnUiAsync(async () =>
+        {
+            Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_THROW_PAGE", "1");
+            var outcome = await fixture.TabHost.OpenAsync(S3UiFixture.Key);
+            return (outcome,
+                fixture.Session.Window.ShellStatusText,
+                fixture.Session.Window.PageErrorTextForSelfTest,
+                fixture.Session.Window.PageErrorVisible);
+        });
+        Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_THROW_PAGE", null);
+        Assert.Equal(PluginTabOpenResult.Failed, failed.outcome.Result);
+        Assert.Equal("PageOpenFailed", failed.outcome.ReasonCode);
+        Assert.True(failed.PageErrorVisible);
+
+        // Busy happens after the view is prepared; it must keep the previous error and publish
+        // nothing new.
+        var busy = await fixture.Session.RunOnUiAsync(async () =>
+        {
+            Assert.True(fixture.Session.Bootstrapper.Tabs.TryBeginExit());
+            try
+            {
+                var outcome = await fixture.TabHost.OpenAsync(S3UiFixture.Key);
+                return (outcome,
+                    fixture.Session.Window.TabCount,
+                    fixture.Session.Window.RegisteredViewCount,
+                    fixture.Session.Window.ShellStatusText,
+                    fixture.Session.Window.PageErrorTextForSelfTest,
+                    fixture.Session.Window.PageErrorVisible);
+            }
+            finally
+            {
+                fixture.Session.Bootstrapper.Tabs.EndExit();
+            }
+        });
+        Assert.Equal(PluginTabOpenResult.Busy, busy.outcome.Result);
+        Assert.Equal("TabBusy", busy.outcome.ReasonCode);
+        Assert.Equal(0, busy.TabCount);
+        Assert.Equal(0, busy.RegisteredViewCount);
+        Assert.True(busy.PageErrorVisible);
+        Assert.Equal(failed.ShellStatusText, busy.ShellStatusText);
+        Assert.Equal(failed.PageErrorTextForSelfTest, busy.PageErrorTextForSelfTest);
+
+        // Caller cancellation before the open gate keeps the documented PluginTabHost contract
+        // (OperationCanceledException reaches the caller) and leaves the error untouched.
+        var preGateCancelled = await fixture.Session.RunOnUiAsync(async () =>
+        {
+            using var cts = new CancellationTokenSource();
+            cts.Cancel();
+            var threw = false;
+            try
+            {
+                await fixture.TabHost.OpenAsync(S3UiFixture.Key, parameters: null, cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                threw = true;
+            }
+
+            return (threw,
+                fixture.Session.Window.ShellStatusText,
+                fixture.Session.Window.PageErrorTextForSelfTest,
+                fixture.Session.Window.PageErrorVisible);
+        });
+        Assert.True(preGateCancelled.threw);
+        Assert.True(preGateCancelled.PageErrorVisible);
+        Assert.Equal(failed.ShellStatusText, preGateCancelled.ShellStatusText);
+        Assert.Equal(failed.PageErrorTextForSelfTest, preGateCancelled.PageErrorTextForSelfTest);
+
+        // Post-gate cancellation: hold the real plugin lifecycle transition with a delayed stop,
+        // then cancel while PluginTabHost waits for the page hold. This exercises the
+        // OperationCanceledException branch that used to be published as a visible failure.
+        var postGate = await fixture.Session.RunOnUiAsync(async () =>
+        {
+            var pluginId = new PluginId(S3Lab.PluginId);
+            Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_STOP_HANG_MS", "1500");
+            try
+            {
+                var stopTask = fixture.Session.Runtime.StopAndUnloadAsync(pluginId).AsTask();
+                for (var i = 0;
+                     i < 100 && fixture.Session.Runtime.GetState(pluginId) != PluginInstanceState.Stopping;
+                     i++)
+                    await Task.Delay(10);
+                Assert.Equal(PluginInstanceState.Stopping, fixture.Session.Runtime.GetState(pluginId));
+
+                using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(250));
+                var outcome = await fixture.TabHost.OpenAsync(S3UiFixture.Key, parameters: null, cts.Token);
+                var stopped = await stopTask;
+                Assert.True(stopped.Unloaded, stopped.Detail);
+                return (outcome,
+                    fixture.Session.Window.TabCount,
+                    fixture.Session.Window.RegisteredViewCount,
+                    fixture.Session.Window.ShellStatusText,
+                    fixture.Session.Window.PageErrorTextForSelfTest,
+                    fixture.Session.Window.PageErrorVisible);
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_STOP_HANG_MS", null);
+            }
+        });
+        Assert.Equal(PluginTabOpenResult.Failed, postGate.outcome.Result);
+        Assert.Equal("PageOpenCancelled", postGate.outcome.ReasonCode);
+        Assert.Equal(0, postGate.TabCount);
+        Assert.Equal(0, postGate.RegisteredViewCount);
+        Assert.True(postGate.PageErrorVisible);
+        Assert.Equal(failed.ShellStatusText, postGate.ShellStatusText);
+        Assert.Equal(failed.PageErrorTextForSelfTest, postGate.PageErrorTextForSelfTest);
+        var cancelledScreenshot = await fixture.Session.CaptureAsync("p2-051-cancelled-open-keeps-error");
+        Assert.True(cancelledScreenshot is not null && File.Exists(cancelledScreenshot), cancelledScreenshot);
+
+        await fixture.EnsureStartedAsync();
+
+        // Activation failure after the commit/prepare still shows the new genuine failure and
+        // leaves no half-open tab or view.
+        var rollback = await fixture.Session.RunOnUiAsync(async () =>
+        {
+            Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_FAIL_ACTIVATE", "1");
+            Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_CAN_CLOSE_FALSE", "1");
+            try
+            {
+                var outcome = await fixture.TabHost.OpenAsync(S3UiFixture.Key);
+                return (outcome,
+                    fixture.Session.Window.TabCount,
+                    fixture.Session.Window.RegisteredViewCount,
+                    fixture.Session.Window.ShellStatusText,
+                    fixture.Session.Window.PageErrorTextForSelfTest,
+                    fixture.Session.Window.PageErrorVisible);
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_FAIL_ACTIVATE", null);
+                Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_CAN_CLOSE_FALSE", null);
+            }
+        });
+        Assert.Equal(PluginTabOpenResult.Failed, rollback.outcome.Result);
+        Assert.Equal(0, rollback.TabCount);
+        Assert.Equal(0, rollback.RegisteredViewCount);
+        Assert.True(rollback.PageErrorVisible);
+        Assert.Contains("activation failure (v1)", rollback.PageErrorTextForSelfTest, StringComparison.Ordinal);
+
+        // A genuine successful retry clears the previous error at the activation outlet.
+        var recovered = await fixture.Session.RunOnUiAsync(async () =>
+        {
+            var outcome = await fixture.TabHost.OpenAsync(S3UiFixture.Key);
+            return (outcome,
+                fixture.Session.Window.TabCount,
+                fixture.Session.Window.ShellStatusText,
+                fixture.Session.Window.PageErrorVisible);
+        });
+        Assert.Equal(PluginTabOpenResult.Opened, recovered.outcome.Result);
+        Assert.Equal(1, recovered.TabCount);
+        Assert.False(recovered.PageErrorVisible);
+        Assert.Equal("就绪", recovered.ShellStatusText);
+
+        await fixture.Session.RunOnUiAsync(async () =>
+        {
+            var page = fixture.Session.Bootstrapper.Tabs.Find(S3UiFixture.Key)!;
+            await fixture.TabHost.CloseAsync(page, CloseDecision.Discard);
+            return true;
+        });
+    }
+
+    [Fact]
     public async Task P2_051_OpenFailureKeepsTheCurrentPageAndRetryClearsTheError()
     {
         await fixture.ResetAsync();
@@ -600,12 +770,15 @@ public sealed class P2_051_052_HostTabTests(S3UiFixture fixture)
         Assert.Equal(0, closed.ViewCount);
         Assert.Single(S3Lab.ReadJournal(journalDirectory), item => item.Event == "page-released");
 
+        // The runtime diagnostics are append-only and shared by the whole fixture; an earlier test
+        // may legitimately have completed another unload. Assert this stop added exactly one.
+        var unloadsBefore = fixture.Session.Runtime.Diagnostics.Unloads.Count;
         var unloaded = await fixture.Session.RunOnUiAsync(async () =>
             await fixture.Session.Runtime.StopAndUnloadAsync(new PluginId(S3Lab.PluginId)));
         Assert.True(unloaded.Unloaded, unloaded.Detail);
         Assert.False(unloaded.Pending);
         Assert.Equal(0, fixture.Session.Runtime.Diagnostics.Instances.Count);
-        Assert.Single(fixture.Session.Runtime.Diagnostics.Unloads);
+        Assert.Equal(unloadsBefore + 1, fixture.Session.Runtime.Diagnostics.Unloads.Count);
 
         // The shared UI fixture keeps serving later tests: reload the same committed version.
         await fixture.EnsureStartedAsync();

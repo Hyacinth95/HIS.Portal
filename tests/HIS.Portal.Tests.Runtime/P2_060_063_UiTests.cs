@@ -155,6 +155,55 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         Assert.Contains("打开页面失败", Ui.Window.ShellStatusText, StringComparison.Ordinal);
         Assert.Equal(HostPageKeys.Workspace, Ui.Window.ActivePageKey);
 
+        // Busy arrives after PreparePluginView (the commit returns Busy while an exit is in
+        // progress). It must not swallow the previous failure and must publish nothing new.
+        var busy = await Ui.RunOnUiAsync(async () =>
+        {
+            Assert.True(Ui.Bootstrapper.Tabs.TryBeginExit());
+            try
+            {
+                var outcome = await Ui.Window.NavigateAsync(NavigationEntryKind.Menu, Main);
+                return (outcome,
+                    tabs: Ui.Window.TabCount,
+                    banner: Ui.Window.PageErrorVisible,
+                    text: Ui.Window.PageErrorTextForSelfTest,
+                    status: Ui.Window.ShellStatusText);
+            }
+            finally
+            {
+                Ui.Bootstrapper.Tabs.EndExit();
+            }
+        });
+        Assert.Equal(NavigationResult.Busy, busy.outcome.Result);
+        Assert.False(busy.outcome.Succeeded);
+        Assert.Equal(1, busy.tabs);
+        Assert.True(busy.banner);
+        Assert.Equal(failed.text, busy.text);
+        Assert.Equal(failed.status, busy.status);
+        Assert.Equal(HostPageKeys.Workspace, Ui.Window.ActivePageKey);
+
+        // A request cancelled while HostNavigationService waits for its open gate (outside its own
+        // OperationCanceledException mapping) is mapped to Busy/CANCELLED at the Shell boundary:
+        // no failure banner, no exception, and the old error stays.
+        var cancelled = await Ui.RunOnUiAsync(async () =>
+        {
+            using var cts = new CancellationTokenSource();
+            cts.Cancel();
+            var outcome = await Ui.Window.NavigateAsync(
+                NavigationEntryKind.Menu, Main, cancellationToken: cts.Token);
+            return (outcome,
+                tabs: Ui.Window.TabCount,
+                banner: Ui.Window.PageErrorVisible,
+                text: Ui.Window.PageErrorTextForSelfTest,
+                status: Ui.Window.ShellStatusText);
+        });
+        Assert.Equal(NavigationResult.Busy, cancelled.outcome.Result);
+        Assert.Equal("CANCELLED", cancelled.outcome.ReasonCode);
+        Assert.Equal(1, cancelled.tabs);
+        Assert.True(cancelled.banner);
+        Assert.Equal(failed.text, cancelled.text);
+        Assert.Equal(failed.status, cancelled.status);
+
         // The successful retry of the same entry clears the banner and the failure status.
         var retry = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(NavigationEntryKind.Menu, Main));
         Assert.True(retry.Succeeded, retry.ReasonCode + ": " + retry.Detail);

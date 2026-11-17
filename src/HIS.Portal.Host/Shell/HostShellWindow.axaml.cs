@@ -63,6 +63,7 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
     private string? _pageErrorStatus;
     private bool _pageErrorVisible;
     private string _pageErrorText = string.Empty;
+    private IHostPage? _pendingOpenedPage;
 
     public HostShellWindow(HostBootstrapper host)
     {
@@ -136,10 +137,23 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
         IReadOnlyDictionary<string, string>? parameters = null,
         CancellationToken cancellationToken = default)
     {
-        var outcome = _navigation is null
-            ? new Routing.HostNavigationOutcome(
-                NavigationResult.Denied, "S4_NOT_COMPOSED", "no S4 navigation composition is attached", null)
-            : await _navigation.OpenAsync(entry, key, parameters, cancellationToken).ConfigureAwait(true);
+        Routing.HostNavigationOutcome outcome;
+        try
+        {
+            outcome = _navigation is null
+                ? new Routing.HostNavigationOutcome(
+                    NavigationResult.Denied, "S4_NOT_COMPOSED", "no S4 navigation composition is attached", null)
+                : await _navigation.OpenAsync(entry, key, parameters, cancellationToken).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            // HostNavigationService waits for its open gate before its own cancellation mapping
+            // (HostNavigationService.cs:112). Map the cancelled request at the UI boundary: no
+            // failure banner, no unobserved exception, and no clearing of an existing failure.
+            _diagnostics.Record("s4", "Navigation cancelled at the shell boundary; no failure feedback.");
+            return new Routing.HostNavigationOutcome(
+                NavigationResult.Busy, "CANCELLED", "the navigation was cancelled", null);
+        }
 
         if (outcome.Succeeded)
         {
@@ -544,10 +558,9 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
     /// <summary>Registers the plugin view before the tab manager raises PageOpened.</summary>
     public void PreparePluginView(IHostPage page, Control view)
     {
-        // A page that is actually being mounted is the successful retry path: clear the previous
-        // open failure instead of leaving it on screen or in the status bar.
-        if (ClearPageError())
-            SetStatus("就绪");
+        // Registering the view is not a successful open: the route commit and activation still
+        // follow, and both can fail/roll back. The previous failure is cleared only at the real
+        // success outlets (activation of the new page, or Shell.NavigateAsync success).
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(view);
         if (_views.ContainsKey(page))
@@ -883,11 +896,16 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
 
         PageHost.Add(e.Page, view);
         _diagnostics.RecordPageOpened(e.Page.Key.ToString());
+        // Registered by the commit/open path, but not necessarily activated yet. The error is
+        // cleared only when this exact page becomes active (activation succeeded).
+        _pendingOpenedPage = e.Page;
         UpdateShell();
     }
 
     private void OnPageReleasing(object? sender, HostPageEventArgs e)
     {
+        if (ReferenceEquals(_pendingOpenedPage, e.Page))
+            _pendingOpenedPage = null;
         try
         {
             PageHost.Remove(e.Page);
@@ -906,6 +924,8 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
 
     private void OnPageClosed(object? sender, HostPageEventArgs e)
     {
+        if (ReferenceEquals(_pendingOpenedPage, e.Page))
+            _pendingOpenedPage = null;
         _diagnostics.RecordPageClosed(e.Page.Key.ToString());
         _diagnostics.RecordPageReleased(e.Page.Key.ToString());
         TryUpdateShell();
@@ -933,6 +953,25 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
     private void OnActiveChanged(object? sender, EventArgs e)
     {
         PageHost.SetActive(_tabs.Active);
+
+        // Activation is the first point where a newly opened page is really usable. Only then may
+        // an older failure be cleared; pre-registration, Busy, cancellation and rollback all leave
+        // it untouched. Clear only for the page that just went through PageOpened, so an ordinary
+        // tab switch never hides an unresolved failure.
+        if (_pendingOpenedPage is { } pending)
+        {
+            if (ReferenceEquals(_tabs.Active, pending) && _tabs.Find(pending.Key) is not null)
+            {
+                _pendingOpenedPage = null;
+                if (ClearPageError())
+                    SetStatus("就绪");
+            }
+            else if (_tabs.Find(pending.Key) is null)
+            {
+                _pendingOpenedPage = null;
+            }
+        }
+
         UpdateShell();
     }
 
