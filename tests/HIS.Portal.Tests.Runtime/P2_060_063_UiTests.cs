@@ -271,7 +271,7 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         await _fixture.ResetAsync();
         await Task.Delay(300);
 
-        var report = await Ui.RunOnUiAsync(() =>
+        var report = await Ui.RunOnUiAsync(async () =>
         {
             var window = Ui.Window;
             var titleBar = window.FindControl<Control>("TitleBarRoot");
@@ -303,10 +303,33 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
             Add("keycap-ctrl", keycap);
             Add("icon-search", icon);
             Add("button-text", FirstText(quickEntry?.GetVisualDescendants().OfType<TextBlock>(), "快捷入口"));
-            Add("textbox-search",
-                window.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(box => box.Name == "GlobalSearchBox"));
+            Add("button-semibold", FirstText(titleBlocks, "示例用户"));
 
-            return Task.FromResult(PortalFontProbe.Inspect(window, controls.ToArray()));
+            // The search TextBox lives in the real flyout: open it, type mixed text, let the
+            // inner TextPresenter lay out, then probe its actual GlyphRuns before closing it.
+            Ui.Window.OpenSearchForSelfTest();
+            await Task.Delay(300);
+            var searchBox = window.FindControl<TextBox>("GlobalSearchBox")
+                ?? window.GetVisualDescendants().OfType<TextBox>()
+                    .FirstOrDefault(box => box.Name == "GlobalSearchBox");
+            if (searchBox is not null)
+            {
+                searchBox.Text = "门户 页面 Ava 0123";
+                searchBox.CaretIndex = searchBox.Text.Length;
+                searchBox.Focus();
+                await Task.Delay(250);
+                Add("textbox-search", searchBox);
+            }
+            else
+            {
+                throw new InvalidOperationException("GlobalSearchBox was not found after opening the real search flyout.");
+            }
+
+            var probe = PortalFontProbe.Inspect(window, controls.ToArray());
+            if (searchBox is not null)
+                searchBox.Text = string.Empty;
+            Ui.Window.CloseSearchForSelfTest();
+            return probe;
         });
 
         var lab = await S3Lab.GetAsync();
@@ -358,20 +381,21 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         AssertChineseUsesYaHei(h1, "welcome-h1");
 
         var clock = report.Controls.Single(control => control.Name == "clock-mono");
-        Assert.Contains("Cascadia Mono", clock.FontFamily, StringComparison.Ordinal);
-        Assert.Contains(
-            clock.StandardRuns,
-            run => run.Text.Contains('0', StringComparison.Ordinal)
-                   && run.FamilyName.Contains("Cascadia Mono", StringComparison.Ordinal));
+        Assert.Contains("Fira Code", clock.FontFamily, StringComparison.Ordinal);
+        var clockRun = clock.VisibleRuns.FirstOrDefault(run => run.Text.Any(char.IsDigit));
+        Assert.NotNull(clockRun);
+        Assert.Equal("DemiBold", clockRun.Weight);
+        Assert.False(clockRun.SimulatedBold);
+        Assert.Contains("Fira Code", clockRun.FamilyName, StringComparison.Ordinal);
+        Assert.Equal("DemiBold", clock.StandardRuns.First(run => run.Text.Contains('0')).Weight);
 
         var keycap = report.Controls.Single(control => control.Name == "keycap-ctrl");
         Assert.Contains("Cascadia Mono", keycap.FontFamily, StringComparison.Ordinal);
         Assert.Equal(11, keycap.FontSize);
         Assert.Equal(16, keycap.LineHeight);
-        Assert.Contains(
-            keycap.StandardRuns,
-            run => run.Text.Contains('A', StringComparison.Ordinal)
-                   && run.FamilyName.Contains("Cascadia Mono", StringComparison.Ordinal));
+        var keycapRun = keycap.VisibleRuns.First(run => run.Text.Contains("Ctrl", StringComparison.Ordinal));
+        Assert.Equal("Normal", keycapRun.Weight);
+        Assert.False(keycapRun.SimulatedBold);
 
         var icon = report.Controls.Single(control => control.Name == "icon-search");
         Assert.Contains("Segoe Fluent Icons", icon.FontFamily, StringComparison.Ordinal);
@@ -383,11 +407,53 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         Assert.Contains("Microsoft YaHei UI", button.FontFamily, StringComparison.Ordinal);
         AssertChineseUsesYaHei(button, "button-text");
 
-        if (report.Controls.FirstOrDefault(control => control.Name == "textbox-search") is { } textBox)
-        {
-            Assert.Contains("Microsoft YaHei UI", textBox.FontFamily, StringComparison.Ordinal);
-            AssertChineseUsesYaHei(textBox, "textbox-search");
-        }
+        var buttonSemiBold = report.Controls.Single(control => control.Name == "button-semibold");
+        Assert.NotNull(buttonSemiBold.ButtonAncestor);
+        Assert.Contains("Button", buttonSemiBold.ButtonAncestor, StringComparison.Ordinal);
+        var semiBoldRun = buttonSemiBold.VisibleRuns.First(run => run.Text.Contains("示例", StringComparison.Ordinal));
+        Assert.NotEqual("Normal", semiBoldRun.Weight);
+
+        var textBox = report.Controls.Single(control => control.Name == "textbox-search");
+        Assert.NotEmpty(textBox.VisibleRuns);
+        Assert.Contains(
+            textBox.VisibleRuns,
+            run => run.Text.Any(character => character is >= '\u4E00' and <= '\u9FFF')
+                   && run.FamilyName.Contains("YaHei", StringComparison.Ordinal));
+        Assert.Contains(
+            textBox.VisibleRuns,
+            run => run.Text.Any(char.IsAsciiLetter)
+                   && run.FamilyName.Contains("Segoe UI Variable", StringComparison.Ordinal)
+                   && run.Weight == "Normal");
+        Assert.Contains(
+            textBox.VisibleRuns,
+            run => run.Text.Any(char.IsDigit)
+                   && run.FamilyName.Contains("Segoe UI Variable", StringComparison.Ordinal)
+                   && run.Weight == "Normal");
+
+        // Variable Text/Display themselves cannot provide a real or simulated 600 face here; the
+        // complete Portal stack therefore resolves to the Segoe UI family's real DemiBold face.
+        var variableText600 = report.FaceProbes.Single(
+            face => face.RequestedFamily == "Segoe UI Variable Text" && face.RequestedWeight == "DemiBold");
+        Assert.Equal("Normal", variableText600.ActualWeight);
+        Assert.Equal("None", variableText600.Simulations);
+        var variableDisplay600 = report.FaceProbes.Single(
+            face => face.RequestedFamily == "Segoe UI Variable Display" && face.RequestedWeight == "DemiBold");
+        Assert.Equal("Normal", variableDisplay600.ActualWeight);
+        Assert.Equal("None", variableDisplay600.Simulations);
+        var cascadia600 = report.FaceProbes.Single(
+            face => face.RequestedFamily == "Cascadia Mono" && face.RequestedWeight == "DemiBold");
+        Assert.Equal("Normal", cascadia600.ActualWeight);
+        Assert.Equal("None", cascadia600.Simulations);
+        var fira600 = report.MonospaceCandidates.Single(
+            face => face.RequestedFamily == "Fira Code" && face.RequestedWeight == "DemiBold");
+        Assert.Equal("DemiBold", fira600.ActualWeight);
+        Assert.Equal("None", fira600.Simulations);
+        var fullStack600 = report.CompositeProbes.Single(
+            probe => probe.FamilyList.StartsWith("Segoe UI Variable Text, Segoe UI Variable", StringComparison.Ordinal)
+                     && probe.RequestedWeight == "DemiBold");
+        Assert.Equal("DemiBold", fullStack600.LatinLayoutWeight);
+        Assert.Equal("Segoe UI", fullStack600.GlyphTypographicFamily);
+        Assert.Equal("None", fullStack600.LatinLayoutSimulations);
     }
 
     private static void AssertChineseUsesYaHei(PortalFontControlInfo control, string label)

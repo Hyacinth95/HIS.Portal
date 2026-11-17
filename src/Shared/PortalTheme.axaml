@@ -103,7 +103,7 @@
   </Style>
 
   <Style Selector="TextBlock.MonoStrong">
-    <Setter Property="FontFamily" Value="{DynamicResource PortalMonoFontFamily}" />
+    <Setter Property="FontFamily" Value="{DynamicResource PortalMonoStrongFontFamily}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 

@@ -64,7 +64,7 @@ internal sealed class SelfTestRunner
                 desktop is { Windows.Count: 1 },
                 $"当前顶层窗口数：{desktop?.Windows.Count.ToString() ?? "unknown"}");
 
-            CheckFontWiring();
+            await CheckFontWiring();
 
             var emptyQueuePage = _window.FindPage(PageKey.Home);
             var emptyQueueView = emptyQueuePage?.View;
@@ -1241,7 +1241,7 @@ internal sealed class SelfTestRunner
     /// Real-window font wiring evidence: resolves the effective family/weight/size of representative
     /// controls and the GlyphTypeface that Avalonia actually shaped for Chinese/Latin runs.
     /// </summary>
-    private void CheckFontWiring()
+    private async Task CheckFontWiring()
     {
         var titleBar = _window.FindControl<Control>("TitleBarRoot");
         var navHost = _window.FindControl<Control>("NavHost");
@@ -1255,6 +1255,7 @@ internal sealed class SelfTestRunner
             && block.GetVisualAncestors().OfType<Border>().Any(border => border.Classes.Contains("Keycap")));
         var icon = titleBlocks?.FirstOrDefault(block => block.Classes.Contains("Icon12"))
                    ?? searchBlocks?.FirstOrDefault(block => block.Classes.Contains("Icon12"));
+        var searchBox = _window.FindControl<TextBox>("GlobalSearchBox");
 
         var controls = new List<(string Name, Control Control)>();
         void Add(string name, Control? control)
@@ -1273,9 +1274,19 @@ internal sealed class SelfTestRunner
         Add("date-caption", _window.FindControl<TextBlock>("HeaderDateText"));
         Add("keycap-ctrl", keycap);
         Add("icon-search", icon);
-        Add("textbox-search", _window.FindControl<TextBox>("GlobalSearchBox"));
+
+        if (searchBox is not null)
+        {
+            searchBox.Text = "门户 页面 Ava 0123";
+            searchBox.CaretIndex = searchBox.Text.Length;
+            searchBox.Focus();
+            await PumpAsync(160);
+            Add("textbox-search", searchBox);
+        }
 
         var report = PortalFontProbe.Inspect(_window, controls.ToArray());
+        if (searchBox is not null)
+            searchBox.Text = string.Empty;
         var directory = Path.GetDirectoryName(_outputPath) ?? AppContext.BaseDirectory;
         File.WriteAllText(
             Path.Combine(directory, "font-app.json"),
@@ -1307,6 +1318,23 @@ internal sealed class SelfTestRunner
         var keycapControl = Find(report, "keycap-ctrl");
         var iconControl = Find(report, "icon-search");
         var textBox = Find(report, "textbox-search");
+        var navItemRun = navItem?.VisibleRuns.FirstOrDefault(
+            run => run.Text.Contains("工作台", StringComparison.Ordinal));
+
+        var clockRun = clock?.VisibleRuns.FirstOrDefault(run => run.Text.Any(char.IsDigit));
+        var keycapRun = keycapControl?.VisibleRuns.FirstOrDefault(
+            run => run.Text.Contains("Ctrl", StringComparison.Ordinal));
+        var variableText600 = report.FaceProbes.FirstOrDefault(
+            face => face.RequestedFamily == "Segoe UI Variable Text" && face.RequestedWeight == "DemiBold");
+        var variableDisplay600 = report.FaceProbes.FirstOrDefault(
+            face => face.RequestedFamily == "Segoe UI Variable Display" && face.RequestedWeight == "DemiBold");
+        var cascadia600 = report.FaceProbes.FirstOrDefault(
+            face => face.RequestedFamily == "Cascadia Mono" && face.RequestedWeight == "DemiBold");
+        var fira600 = report.MonospaceCandidates.FirstOrDefault(
+            face => face.RequestedFamily == "Fira Code" && face.RequestedWeight == "DemiBold");
+        var fullStack600 = report.CompositeProbes.FirstOrDefault(
+            probe => probe.FamilyList.StartsWith("Segoe UI Variable Text, Segoe UI Variable", StringComparison.Ordinal)
+                     && probe.RequestedWeight == "DemiBold");
 
         var passed = plain is not null
                      && plain.FontFamily.Contains("Segoe UI Variable Text", StringComparison.Ordinal)
@@ -1320,6 +1348,8 @@ internal sealed class SelfTestRunner
                      && navItem is { FontWeight: "Normal" }
                      && LatinUses(navItem, "Segoe UI Variable")
                      && ChineseUsesYaHei(navItem)
+                     && navItem.ButtonAncestor is not null
+                     && navItemRun is { Weight: "Normal" }
                      && navButton is not null
                      && LatinUses(navButton, "Segoe UI Semibold")
                      && h1 is { FontSize: 20, LineHeight: 28, FontWeight: "DemiBold" }
@@ -1327,21 +1357,38 @@ internal sealed class SelfTestRunner
                      && LatinUses(h1, "Segoe UI Semibold")
                      && ChineseUsesYaHei(h1)
                      && clock is not null
-                     && clock.FontFamily.Contains("Cascadia Mono", StringComparison.Ordinal)
-                     && LatinUses(clock, "Cascadia Mono")
+                     && clock.FontFamily.Contains("Fira Code", StringComparison.Ordinal)
+                     && clockRun is { Weight: "DemiBold", SimulatedBold: false }
+                     && clockRun.FamilyName.Contains("Fira Code", StringComparison.Ordinal)
                      && keycapControl is { FontSize: 11, LineHeight: 16 }
                      && keycapControl.FontFamily.Contains("Cascadia Mono", StringComparison.Ordinal)
+                     && keycapRun is { Weight: "Normal", SimulatedBold: false }
                      && iconControl is not null
                      && iconControl.FontFamily.Contains("Segoe Fluent Icons", StringComparison.Ordinal)
                      && iconControl.VisibleRuns.Any(run => run.FamilyName.Contains("Segoe Fluent Icons", StringComparison.Ordinal))
                      && textBox is not null
-                     && textBox.FontFamily.Contains("Microsoft YaHei UI", StringComparison.Ordinal)
-                     && ChineseUsesYaHei(textBox);
+                     && textBox.VisibleRuns.Any(
+                         run => run.Text.Any(character => character is >= '\u4E00' and <= '\u9FFF')
+                                && run.FamilyName.Contains("YaHei", StringComparison.Ordinal))
+                     && textBox.VisibleRuns.Any(
+                         run => run.Text.Any(char.IsAsciiLetter)
+                                && run.FamilyName.Contains("Segoe UI Variable", StringComparison.Ordinal)
+                                && run.Weight == "Normal")
+                     && textBox.VisibleRuns.Any(
+                         run => run.Text.Any(char.IsDigit)
+                                && run.FamilyName.Contains("Segoe UI Variable", StringComparison.Ordinal)
+                                && run.Weight == "Normal")
+                     && variableText600 is { ActualWeight: "Normal", Simulations: "None" }
+                     && variableDisplay600 is { ActualWeight: "Normal", Simulations: "None" }
+                     && cascadia600 is { ActualWeight: "Normal", Simulations: "None" }
+                     && fira600 is { ActualWeight: "DemiBold", Simulations: "None" }
+                     && fullStack600 is { LatinLayoutWeight: "DemiBold", LatinLayoutSimulations: "None" }
+                     && fullStack600.GlyphTypographicFamily == "Segoe UI";
 
         Check(
             "font-wiring-shared",
             passed,
-            $"title={plain?.FontFamily}/{plain?.FontWeight}; nav={navGroup?.FontFamily}; button={navButton?.FontFamily}; h1={h1?.FontFamily}/{h1?.FontSize}/{h1?.LineHeight}/{h1?.FontWeight}; clock={clock?.FontFamily}; keycap={keycapControl?.FontFamily}/{keycapControl?.FontSize}; icon={iconControl?.FontFamily}; textbox={textBox?.FontFamily}。");
+            $"title={plain?.FontFamily}/{plain?.FontWeight}; nav={navGroup?.FontFamily}; navItemAncestor={navItem?.ButtonAncestor}; button={navButton?.FontFamily}; h1={h1?.FontFamily}/{h1?.FontSize}/{h1?.LineHeight}/{h1?.FontWeight}; clock={clock?.FontFamily} run={clockRun?.FamilyName}/{clockRun?.Weight}/{clockRun?.Simulations}; keycap={keycapControl?.FontFamily}/{keycapControl?.FontSize} run={keycapRun?.Weight}/{keycapRun?.Simulations}; icon={iconControl?.FontFamily}; textbox={textBox?.FontFamily} runs={textBox?.VisibleRuns.Count}; variable600={variableText600?.ActualWeight}/{variableText600?.Simulations}; cascadia600={cascadia600?.ActualWeight}/{cascadia600?.Simulations}; fira600={fira600?.ActualWeight}/{fira600?.Simulations}; full600={fullStack600?.LatinLayoutWeight}/{fullStack600?.GlyphTypographicFamily}。");
     }
 
     private static bool IsInsideWindow(Control control, Window window)
