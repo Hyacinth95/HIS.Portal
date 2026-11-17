@@ -84,6 +84,23 @@ internal sealed class SelfTestRunner
                 listViewModel.VisibleVisits.Count == 30,
                 $"清除筛选后记录数：{listViewModel.VisibleVisits.Count}");
 
+            var refreshGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            listViewModel.RefreshTestGate = refreshGate;
+            var refreshTask = listViewModel.RefreshAsync();
+            await PumpAsync(100);
+            Check("visit-list-refresh-in-progress",
+                listViewModel.RefreshInProgress,
+                $"RefreshInProgress={listViewModel.RefreshInProgress}（可控测试门保持打开，不改变生产 160ms 延迟）。");
+            CaptureScreenshot("02b-visit-list-refreshing");
+            refreshGate.TrySetResult();
+            listViewModel.RefreshTestGate = null;
+            await refreshTask;
+            await PumpAsync(120);
+            Check("visit-list-refresh-completes",
+                !listViewModel.RefreshInProgress
+                && listViewModel.LastRefreshText.StartsWith("已刷新", StringComparison.Ordinal),
+                $"RefreshInProgress={listViewModel.RefreshInProgress}; status={listViewModel.LastRefreshText}。");
+
             var documentCountBeforeSelection = _window.Tabs.Documents.Count;
             var pageCreatedBeforeSelection = _window.Diagnostics.PageCreated;
             listViewModel.SelectedVisit = listViewModel.VisibleVisits[1];
@@ -99,8 +116,9 @@ internal sealed class SelfTestRunner
             Check("visit-list-filter-clears-vanished-selection",
                 listViewModel.VisibleVisits.Count == 1
                 && listViewModel.SelectedVisit is null
+                && listViewModel.ShellStatusText.EndsWith("已选中清空", StringComparison.Ordinal)
                 && _window.Tabs.Documents.Count == documentCountBeforeSelection,
-                $"筛选“陆景行”后选中项={listViewModel.SelectedVisit?.VisitNo ?? "null"}，未自动选中首行，也未打开页面。");
+                $"筛选“陆景行”后选中项={listViewModel.SelectedVisit?.VisitNo ?? "null"}，状态='{listViewModel.ShellStatusText}'，未自动选中首行，也未打开页面。");
 
             listViewModel.ClearFilters();
             await PumpAsync(80);
@@ -776,6 +794,85 @@ internal sealed class SelfTestRunner
             }
 
             Check("webview-10-close-reopen-native", cyclePassed, string.Join(" | ", cycleEvidence));
+
+            // Normal reload must also start a new native generation and become Ready on the
+            // replacement, not on the retired control.
+            _window.OpenPage(PageKey.WebDemo);
+            await PumpAsync(250);
+            var reloadPage = _window.FindPage(PageKey.WebDemo);
+            var reloadView = reloadPage?.View as WebDemoView;
+            if (reloadPage is null || reloadView is null)
+                throw new InvalidOperationException("重载测试未创建 WebDemoView。");
+            await reloadView.WaitForReadyAsync(TimeSpan.FromSeconds(45));
+            var reloadOldView = reloadView.ActiveWebViewForTest;
+            reloadView.ReloadForTest();
+            await reloadView.WaitForReadyAsync(TimeSpan.FromSeconds(45));
+            await PumpAsync(250);
+            Check("webview-reload-new-generation",
+                !ReferenceEquals(reloadOldView, reloadView.ActiveWebViewForTest)
+                && reloadView.NavigationPhase == WebNavigationPhase.Ready
+                && reloadView.HasLiveAdapter,
+                $"old=0x{reloadOldView.GetHashCode():X}; new=0x{reloadView.ActiveWebViewForTest.GetHashCode():X}; phase={reloadView.NavigationPhase}; adapter={reloadView.AdapterCreatedCount}; ready={reloadView.ReadySignalSucceeded}。");
+            await _window.TryCloseForTestAsync(reloadPage, CloseDecision.Discard);
+            await PumpAsync(300);
+
+            // Entry-level generation isolation: use the real view handlers with controlled
+            // completion events on the retired and active NativeWebView instances. This is not a
+            // substitute coordinator test: the old sender must be rejected by the view wiring.
+            _window.OpenPage(PageKey.WebDemo);
+            await PumpAsync(250);
+            var generationPage = _window.FindPage(PageKey.WebDemo);
+            var generationView = generationPage?.View as WebDemoView;
+            if (generationView is null)
+                throw new InvalidOperationException("生成隔离测试未创建 WebDemoView。");
+            await generationView.WaitForReadyAsync(TimeSpan.FromSeconds(45));
+            var retiredView = generationView.ActiveWebViewForTest;
+            var expectedUri = new Uri(Path.GetFullPath(
+                Path.Combine(AppContext.BaseDirectory, "Assets", "Web", "demo.html")));
+            var completionsBefore = generationView.NavigationCompletedCount;
+            generationView.BeginControlledNavigationForTest(expectedUri);
+            var activeView = generationView.ActiveWebViewForTest;
+            var retiredCaptured = generationView.RetiredWebViewForTest;
+            var phaseBefore = generationView.NavigationPhase;
+            generationView.InjectNavigationCompletedForTest(
+                retiredView, isSuccess: true, request: expectedUri);
+            generationView.InjectNavigationCompletedForTest(
+                retiredView, isSuccess: false, request: expectedUri);
+            var afterRetired = generationView.NavigationPhase;
+            var readyAfterRetired = generationView.ReadySignalCompleted;
+            var completionsAfterRetired = generationView.NavigationCompletedCount;
+            generationView.InjectNavigationCompletedForTest(
+                activeView, isSuccess: true, request: new Uri("https://example.invalid/F:/demo/index.html"));
+            generationView.InjectNavigationCompletedForTest(
+                activeView, isSuccess: true, request: null);
+            var afterForeign = generationView.NavigationPhase;
+            generationView.InjectNavigationCompletedForTest(
+                activeView, isSuccess: false, request: expectedUri);
+            var afterCurrentFailure = generationView.NavigationPhase;
+            generationView.BeginControlledNavigationForTest(expectedUri);
+            var successView = generationView.ActiveWebViewForTest;
+            generationView.InjectNavigationCompletedForTest(
+                successView, isSuccess: true, request: expectedUri);
+            var afterCurrentSuccess = generationView.NavigationPhase;
+            var readyAfterSuccess = generationView.ReadySignalCompleted
+                                    && generationView.ReadySignalSucceeded;
+
+            Check("webview-generation-isolation",
+                retiredCaptured is not null
+                && !ReferenceEquals(retiredView, activeView)
+                && phaseBefore == WebNavigationPhase.Loading
+                && afterRetired == WebNavigationPhase.Loading
+                && !readyAfterRetired
+                && afterForeign == WebNavigationPhase.Loading
+                && afterCurrentFailure == WebNavigationPhase.Failed
+                && afterCurrentSuccess == WebNavigationPhase.Ready
+                && readyAfterSuccess
+                && completionsAfterRetired == completionsBefore
+                && generationView.NavigationCompletedCount - completionsBefore == 4,
+                $"retired!=active={!ReferenceEquals(retiredView, activeView)}; before={phaseBefore}; retiredSuccess/Failed={afterRetired}; readyAfterRetired={readyAfterRetired}; retiredCompletions={completionsAfterRetired}（应为 {completionsBefore}）; foreign={afterForeign}; currentFailure={afterCurrentFailure}; currentSuccess={afterCurrentSuccess}; readyAfterSuccess={readyAfterSuccess}; acceptedCompletions={generationView.NavigationCompletedCount - completionsBefore}（仅 4 个 active sender 应计数）。");
+            var generationClosed = await _window.TryCloseForTestAsync(generationPage!, CloseDecision.Discard);
+            await PumpAsync(200);
+            Check("webview-generation-test-page-closed", generationClosed, $"controlled page closed={generationClosed}。");
 
             var listPage = _window.FindPage(PageKey.VisitList);
             if (listPage is not null)

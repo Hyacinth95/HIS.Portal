@@ -94,6 +94,51 @@ public sealed class WebNavigationCoordinatorTests
             gate.Complete(gate.Attempt, isSuccess: true, request: Expected));
     }
 
+
+    [Fact]
+    public void EmptyRequestIsIgnoredForSuccessAndFailure()
+    {
+        var gate = new WebNavigationCoordinator();
+        gate.Begin(Expected);
+
+        Assert.Equal(
+            WebNavigationCompletion.Ignored,
+            gate.Complete(gate.Attempt, isSuccess: true, request: null));
+        Assert.Equal(
+            WebNavigationCompletion.Ignored,
+            gate.Complete(gate.Attempt, isSuccess: false, request: null));
+        Assert.Equal(WebNavigationPhase.Loading, gate.Phase);
+    }
+
+    [Fact]
+    public void ForeignFailureIsRejectedBeforeItCanEnterFailedState()
+    {
+        var gate = new WebNavigationCoordinator();
+        gate.Begin(Expected);
+
+        Assert.Equal(
+            WebNavigationCompletion.Ignored,
+            gate.Complete(gate.Attempt, isSuccess: false, request: new Uri("https://example.invalid/F:/demo/index.html")));
+        Assert.Equal(WebNavigationPhase.Loading, gate.Phase);
+
+        Assert.Equal(
+            WebNavigationCompletion.Failed,
+            gate.Complete(gate.Attempt, isSuccess: false, request: Expected));
+        Assert.Equal(WebNavigationPhase.Failed, gate.Phase);
+    }
+
+    [Fact]
+    public void RemoteUriIsNotAcceptedByFileLocalPathFallback()
+    {
+        var gate = new WebNavigationCoordinator();
+        gate.Begin(Expected);
+
+        Assert.Equal(
+            WebNavigationCompletion.Ignored,
+            gate.Complete(gate.Attempt, isSuccess: true, request: new Uri("https://example.invalid/F:/demo/index.html")));
+        Assert.Equal(WebNavigationPhase.Loading, gate.Phase);
+    }
+
     [Fact]
     public void DisposedCoordinatorIgnoresEveryLateSignal()
     {

@@ -37,6 +37,8 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
     private Control? _closeDialogFocusReturn;
     private Control? _searchReturnFocus;
     private Control? _demoReturnFocus;
+    private Control? _sessionReturnFocus;
+    private bool _sessionReturnFocusAllowed;
     private bool _syncingTabs;
     private bool _shutdownApproved;
     private bool _shutdownInProgress;
@@ -343,8 +345,24 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
 
     private void ShowSessionMask(string title, string detail)
     {
+        var focusedBeforeMask = FocusManager?.GetFocusedElement() as Control;
+        var focusedTopLevel = focusedBeforeMask is null ? null : TopLevel.GetTopLevel(focusedBeforeMask);
+        var focusWasInOverlayOrPopup = focusedBeforeMask is not null
+            && (!ReferenceEquals(focusedTopLevel, this)
+                || IsWithin(focusedBeforeMask, DemoOverlay)
+                || IsWithin(focusedBeforeMask, CloseDialogOverlay));
+
+        // A cancel here only closes the modal prompt; it never saves, discards or exits.
+        if (CloseDialogOverlay.IsVisible)
+            CompleteCloseDialog(CloseDecision.Cancel);
+        if (DemoOverlay.IsVisible)
+            CloseDemoPreview(restoreFocus: false);
         if (_searchOpen)
             CloseSearch(restoreFocus: false);
+
+        _sessionReturnFocus = focusWasInOverlayOrPopup ? null : focusedBeforeMask;
+        _sessionReturnFocusAllowed = !string.Equals(title, "已切换身份", StringComparison.Ordinal);
+        SessionFocusRestored = false;
 
         SessionMaskTitle.Text = title;
         SessionMaskDetail.Text = detail;
@@ -372,6 +390,11 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
         SetStatusDot("#0F7B0F");
         _viewModel.SetStatus("就绪");
         UpdateShell();
+
+        var preferred = _sessionReturnFocusAllowed ? _sessionReturnFocus : null;
+        SessionFocusRestored = RestoreFocus(preferred, NavWorkspace, BusinessTabs, GlobalSearchBox);
+        _sessionReturnFocus = null;
+        _sessionReturnFocusAllowed = false;
         _diagnostics.Record("s4", "Session mask hidden.");
     }
 
@@ -400,6 +423,38 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
     public bool SearchPopupVisible => SearchPopupLayer.IsOpen;
 
     public bool DemoPreviewVisible => DemoOverlay.IsVisible;
+
+    public bool SessionFocusRestored { get; private set; }
+
+    public Control? FocusedElementForSelfTest => FocusManager?.GetFocusedElement() as Control;
+
+    public string FocusedElementNameForSelfTest => FocusedElementForSelfTest?.Name ?? string.Empty;
+
+    public bool OpenDemoPreviewForSelfTest(string key)
+    {
+        if (SessionMask.IsVisible)
+            return false;
+        OpenDemoPreview(key, NavWorkspace);
+        return DemoOverlay.IsVisible;
+    }
+
+    public bool OpenClosePromptForSelfTest()
+    {
+        if (SessionMask.IsVisible || BusinessTabs.SelectedItem is not IHostPage page)
+            return false;
+        _ = PromptCloseAsync(page);
+        return CloseDialogOverlay.IsVisible;
+    }
+
+    public bool OpenExitPromptForSelfTest()
+    {
+        if (SessionMask.IsVisible || BusinessTabs.SelectedItem is not IHostPage page)
+            return false;
+        _ = PromptCloseAsync(page, forExit: true);
+        return CloseDialogOverlay.IsVisible;
+    }
+
+    public void CancelClosePromptForSelfTest() => CompleteCloseDialog(CloseDecision.Cancel);
 
     public bool GlobalSearchFocused => GlobalSearchBox.IsFocused;
 
@@ -924,6 +979,8 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
 
     private Task<CloseDecision> PromptCloseAsync(IHostPage page, bool forExit)
     {
+        if (SessionMask.IsVisible)
+            return Task.FromResult(CloseDecision.Cancel);
         if (!Dispatcher.UIThread.CheckAccess())
             throw new InvalidOperationException("The close prompt must run on the UI thread.");
 
@@ -958,7 +1015,7 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
         var completion = _closeDialogCompletion;
         _closeDialogCompletion = null;
         CloseDialogOverlay.IsVisible = false;
-        SetShellInteractionEnabled(!DemoOverlay.IsVisible);
+        SetShellInteractionEnabled(!DemoOverlay.IsVisible && !SessionMask.IsVisible);
         var focusReturn = _closeDialogFocusReturn;
         _closeDialogFocusReturn = null;
         _closeDialogFocusRestored = RestoreFocus(focusReturn, BusinessTabs, NavWorkspace, GlobalSearchBox);
@@ -1616,6 +1673,8 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
 
     private void OpenDemoPreview(string key, Control? returnFocus, bool large = false)
     {
+        if (SessionMask.IsVisible)
+            return;
         var preview = DemoShellPreview.Find(key);
         if (preview is null || _shutdownInProgress || _shutdownApproved)
             return;
@@ -1727,7 +1786,7 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
         DemoItemsPanel.Children.Clear();
         SetActiveDemoNavigation(null);
         SetStatusDot("#0F7B0F");
-        SetShellInteractionEnabled(true);
+        SetShellInteractionEnabled(!CloseDialogOverlay.IsVisible && !SessionMask.IsVisible);
 
         if (!restoreFocus)
             return;
@@ -1852,7 +1911,7 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
 
         PageHost.SetActive(active);
         var hasPages = _tabs.Documents.Count > 0;
-        EmptyState.IsVisible = !hasPages;
+        EmptyState.IsVisible = !hasPages && !SessionMask.IsVisible;
         PageSurface.IsVisible = hasPages && !SessionMask.IsVisible;
         PageHost.IsVisible = hasPages && !SessionMask.IsVisible;
         TabsHint.IsVisible = hasPages;
@@ -1906,6 +1965,11 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
                 : (current + 1) % focusables.Length);
         focusables[next].Focus();
     }
+
+    private static bool IsWithin(Control? control, Control ancestor) =>
+        control is not null
+        && (ReferenceEquals(control, ancestor)
+            || control.GetSelfAndVisualAncestors().Contains(ancestor));
 
     private bool RestoreFocus(Control? preferred, params Control?[] fallbacks)
     {

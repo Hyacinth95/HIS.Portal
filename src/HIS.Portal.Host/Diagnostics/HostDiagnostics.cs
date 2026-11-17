@@ -48,7 +48,12 @@ public sealed class HostDiagnostics
     private int _pagesReleased;
     private int _pageOpenFailures;
 
-    public HostDiagnostics(HostOptions options, bool isPrimaryInstance, bool abandonedMutexRecovered, string mutexName)
+    public HostDiagnostics(
+        HostOptions options,
+        bool isPrimaryInstance,
+        bool abandonedMutexRecovered,
+        string mutexName,
+        bool seedStartupEvents = true)
     {
         Options = options;
         IsPrimaryInstance = isPrimaryInstance;
@@ -56,6 +61,8 @@ public sealed class HostDiagnostics
         MutexName = mutexName;
         InstanceId = $"{DateTime.UtcNow:yyyyMMddTHHmmssfffZ}-{Environment.ProcessId}-{Guid.NewGuid():N}";
         StartedAtUtc = DateTimeOffset.UtcNow;
+        if (!seedStartupEvents)
+            return;
         Record("host", $"Started; primary={isPrimaryInstance}; abandonedMutexRecovered={abandonedMutexRecovered}");
         Record("host", "Plugin loading is not implemented in S0; zero plugins are loaded.");
         if (options.SafeMode)

@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using HIS.Portal.Host.Bootstrap;
+using HIS.Portal.Host.Diagnostics;
 using HIS.Portal.Host.Infrastructure;
 using HIS.Portal.Host.Navigation;
 using HIS.Portal.Host.Shell;
@@ -90,6 +91,18 @@ public sealed class HostSelfTestRunner
 
         Check("main-window-visible", required: true, _window.IsVisible && _window.Bounds.Width > 1,
             $"visible={_window.IsVisible}; bounds={_window.Bounds}");
+
+        // S1-03 evidence uses an isolated seedless diagnostics source. Real startup events are not
+        // cleared and the production diagnostics page is not mutated.
+        using (var emptyDiagnostics = new DiagnosticsView(new HostDiagnostics(
+                   _host.Options, isPrimaryInstance: true, abandonedMutexRecovered: false,
+                   mutexName: "isolated-empty-source", seedStartupEvents: false)))
+        {
+            emptyDiagnostics.Refresh();
+            Check("diagnostics-empty-isolated-source", required: true,
+                emptyDiagnostics.EmptyEventStateVisible,
+                "isolated seedless HostDiagnostics events=0；真实诊断日志未清空。");
+        }
         Check("empty-workspace-at-startup", required: true,
             _window.TabCount == 0 && _window.EmptyStateVisible,
             $"tabs={_window.TabCount}; emptyState={_window.EmptyStateVisible}");

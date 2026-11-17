@@ -41,6 +41,7 @@ public sealed partial class VisitListViewModel : PageViewModelBase
 
     [ObservableProperty]
     private VisitRecord? _selectedVisit;
+    private bool _selectionCleared;
 
     [ObservableProperty]
     private bool _isEmpty;
@@ -86,9 +87,17 @@ public sealed partial class VisitListViewModel : PageViewModelBase
         SelectedVisit is { } visit ? $"已选中 {visit.VisitNo} {visit.PatientName}" : "未选中任何行";
 
     public string ShellStatusText =>
-        SelectedVisit is null ? LastRefreshText : $"{LastRefreshText} · 已选中 1 条";
+        SelectedVisit is not null
+            ? $"{LastRefreshText} · 已选中 1 条"
+            : _selectionCleared
+                ? $"{LastRefreshText} · 已选中清空"
+                : LastRefreshText;
 
     public bool HasSelection => SelectedVisit is not null;
+
+    /// <summary>Test-only gate for capturing the transient refresh state without changing the
+    /// production 160ms refresh path. Null in every production code path.</summary>
+    internal TaskCompletionSource? RefreshTestGate { get; set; }
 
     public void SetStatusFilter(string status)
     {
@@ -101,6 +110,8 @@ public sealed partial class VisitListViewModel : PageViewModelBase
         RefreshInProgress = true;
         try
         {
+            if (RefreshTestGate is { } gate)
+                await gate.Task;
             await Task.Delay(160);
             Load();
             LastRefreshText = $"已刷新 {DateTime.Now:HH:mm:ss}";
@@ -171,6 +182,8 @@ public sealed partial class VisitListViewModel : PageViewModelBase
             ? null
             : VisibleVisits.FirstOrDefault(visit =>
                 string.Equals(visit.VisitNo, selectedNo, StringComparison.OrdinalIgnoreCase));
+        _selectionCleared = selectedNo is not null && SelectedVisit is null;
+        OnPropertyChanged(nameof(ShellStatusText));
         IsEmpty = VisibleVisits.Count == 0;
         ResultSummary = $"共 {_allVisits.Count} 条，当前显示 {VisibleVisits.Count} 条";
         var waiting = _allVisits.Count(visit => visit.Status == "待接诊");
@@ -188,6 +201,8 @@ public sealed partial class VisitListViewModel : PageViewModelBase
 
     partial void OnSelectedVisitChanged(VisitRecord? value)
     {
+        if (value is not null)
+            _selectionCleared = false;
         OpenSelectedCommand?.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(SelectedVisitText));
         OnPropertyChanged(nameof(HasSelection));

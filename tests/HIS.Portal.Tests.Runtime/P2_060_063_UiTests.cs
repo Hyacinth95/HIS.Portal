@@ -204,6 +204,138 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         Assert.NotNull(await Ui.CaptureAsync("p2-060-session-restored"));
     }
 
+
+
+    [Fact]
+    public async Task S4_UI_HostExitPromptIsCancelOnlyAndKeepsDraftTab()
+    {
+        await _fixture.ResetAsync();
+        var opened = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(NavigationEntryKind.Menu, Main));
+        Assert.True(opened.Succeeded, opened.ReasonCode);
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(
+            Ui.Window.OpenExitPromptForSelfTest())));
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.CloseDialogVisible)));
+        Assert.NotNull(await Ui.CaptureAsync("p2-060-host-exit-prompt"));
+        Assert.Equal(1, Ui.Window.TabCount);
+
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Window.CancelClosePromptForSelfTest();
+            return Task.CompletedTask;
+        });
+        await Task.Delay(200);
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.CloseDialogVisible)));
+        Assert.Equal(1, Ui.Window.TabCount);
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+    }
+
+    [Fact]
+    public async Task S4_UI_FreezeClosesPreviewAndRestoresLegalFocus()
+    {
+        await _fixture.ResetAsync();
+        var opened = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(NavigationEntryKind.Menu, Main));
+        Assert.True(opened.Succeeded, opened.ReasonCode);
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(
+            Ui.Window.OpenDemoPreviewForSelfTest("notifications"))));
+        Assert.NotNull(await Ui.CaptureAsync("p2-060-preview-before-freeze"));
+        var principal = Ui.Composition.Sessions.Current.Principal!;
+
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Composition.Sessions.Expire();
+            return Task.CompletedTask;
+        });
+        await Task.Delay(300);
+
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.DemoPreviewVisible)));
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.PageHostVisible)));
+        Assert.NotNull(await Ui.CaptureAsync("p2-060-preview-freeze-mask"));
+
+        Assert.True(await Ui.RunOnUiAsync(() =>
+            Task.FromResult(Ui.Composition.Sessions.BeginReauthentication())));
+        var reauth = await Ui.RunOnUiAsync(() =>
+            Task.FromResult(Ui.Composition.Sessions.CompleteReauthentication(principal)));
+        Assert.Equal(HIS.Portal.Runtime.Sessions.ReauthenticationStatus.Completed, reauth.Status);
+        await Task.Delay(300);
+
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionFocusRestored)));
+        Assert.NotEqual("DemoCloseButton", await Ui.RunOnUiAsync(
+            () => Task.FromResult(Ui.Window.FocusedElementNameForSelfTest)));
+    }
+
+    [Fact]
+    public async Task S4_UI_FreezeCancelsDirtyClosePromptWithoutSavingOrExiting()
+    {
+        await _fixture.ResetAsync();
+        var opened = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(NavigationEntryKind.Menu, Main));
+        Assert.True(opened.Succeeded, opened.ReasonCode);
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(
+            Ui.Window.OpenClosePromptForSelfTest())));
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.CloseDialogVisible)));
+        Assert.NotNull(await Ui.CaptureAsync("p2-060-dirty-close-before-freeze"));
+        var principal = Ui.Composition.Sessions.Current.Principal!;
+
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Composition.Sessions.Expire();
+            return Task.CompletedTask;
+        });
+        await Task.Delay(300);
+
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.CloseDialogVisible)));
+        Assert.Equal(1, Ui.Window.TabCount);
+        Assert.NotNull(await Ui.CaptureAsync("p2-060-dirty-close-freeze-mask"));
+
+        Assert.True(await Ui.RunOnUiAsync(() =>
+            Task.FromResult(Ui.Composition.Sessions.BeginReauthentication())));
+        var reauth = await Ui.RunOnUiAsync(() =>
+            Task.FromResult(Ui.Composition.Sessions.CompleteReauthentication(principal)));
+        Assert.Equal(HIS.Portal.Runtime.Sessions.ReauthenticationStatus.Completed, reauth.Status);
+        await Task.Delay(300);
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.PageHostVisible)));
+    }
+
+    [Fact]
+    public async Task S4_UI_UpdateShellDoesNotRevealEmptyStateUnderMask()
+    {
+        await _fixture.ResetAsync();
+        var principal = Ui.Composition.Sessions.Current.Principal!;
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Composition.Sessions.Expire();
+            return Task.CompletedTask;
+        });
+        await Task.Delay(300);
+
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.EmptyStateVisible)));
+        Assert.NotNull(await Ui.CaptureAsync("p2-060-empty-state-freeze-mask"));
+
+        // Any shell refresh while frozen must preserve all three hidden content layers.
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Window.SetNavigationCollapsedForSelfTest(true);
+            return Task.CompletedTask;
+        });
+        await Task.Delay(200);
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.EmptyStateVisible)));
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.PageHostVisible)));
+
+        Assert.True(await Ui.RunOnUiAsync(() =>
+            Task.FromResult(Ui.Composition.Sessions.BeginReauthentication())));
+        var reauth = await Ui.RunOnUiAsync(() =>
+            Task.FromResult(Ui.Composition.Sessions.CompleteReauthentication(principal)));
+        Assert.Equal(HIS.Portal.Runtime.Sessions.ReauthenticationStatus.Completed, reauth.Status);
+        await Task.Delay(300);
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.EmptyStateVisible)));
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionFocusRestored)));
+    }
+
     [Fact]
     public async Task S4_UI_SealingForAnotherIdentity_HidesTabsAndRetainsTheMountedView_ThenRestores()
     {

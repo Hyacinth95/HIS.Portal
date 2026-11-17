@@ -59,21 +59,21 @@ internal sealed class WebNavigationCoordinator
             return WebNavigationCompletion.Ignored;
 
         CompletionCount++;
+
+        // A foreign request is rejected before either success or failure can mutate state. An
+        // empty request is likewise not proof that this generation completed the local file.
+        if (request is null
+            || _expectedRequest is null
+            || !SameRequest(_expectedRequest, request))
+        {
+            return WebNavigationCompletion.Ignored;
+        }
+
         if (!isSuccess)
         {
             Phase = WebNavigationPhase.Failed;
             FailureDetail = "WebViewNavigationCompletedEventArgs.IsSuccess == false";
             return WebNavigationCompletion.Failed;
-        }
-
-        // The local form navigates to one file. If the platform reports a different request, do
-        // not accept it as the current successful load; leave the attempt loading for the real
-        // request (or the bounded timeout) to settle.
-        if (_expectedRequest is not null
-            && request is not null
-            && !SameRequest(_expectedRequest, request))
-        {
-            return WebNavigationCompletion.Ignored;
         }
 
         Phase = WebNavigationPhase.Ready;
@@ -113,10 +113,19 @@ internal sealed class WebNavigationCoordinator
         Phase = WebNavigationPhase.Disposed;
     }
 
-    private static bool SameRequest(Uri expected, Uri actual) =>
-        string.Equals(expected.AbsoluteUri, actual.AbsoluteUri, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(
-            Path.GetFullPath(expected.LocalPath),
-            Path.GetFullPath(actual.LocalPath),
-            StringComparison.OrdinalIgnoreCase);
+    private static bool SameRequest(Uri expected, Uri actual)
+    {
+        if (!string.Equals(expected.Scheme, actual.Scheme, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (expected.IsFile && actual.IsFile)
+        {
+            return string.Equals(
+                Path.GetFullPath(expected.LocalPath),
+                Path.GetFullPath(actual.LocalPath),
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        return string.Equals(expected.AbsoluteUri, actual.AbsoluteUri, StringComparison.OrdinalIgnoreCase);
+    }
 }

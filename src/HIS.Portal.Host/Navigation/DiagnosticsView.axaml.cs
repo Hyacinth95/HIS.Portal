@@ -28,6 +28,8 @@ public partial class DiagnosticsView : UserControl, IDisposable
 
     public bool IsDisposed => _disposed;
 
+    public bool EmptyEventStateVisible => EventEmptyState.IsVisible;
+
     public void Refresh()
     {
         if (_disposed)

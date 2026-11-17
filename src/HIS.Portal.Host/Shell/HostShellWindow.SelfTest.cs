@@ -26,7 +26,7 @@ public partial class HostShellWindow
         bool HasEllipsis,
         string? ToolTip);
 
-    internal bool CloseDialogVisible => CloseDialogOverlay.IsVisible;
+    public bool CloseDialogVisible => CloseDialogOverlay.IsVisible;
 
     internal bool DemoModalOpen => DemoOverlay.IsVisible;
 
@@ -245,7 +245,7 @@ public partial class HostShellWindow
         }
     }
 
-    internal void SetNavigationCollapsedForSelfTest(bool collapsed) =>
+    public void SetNavigationCollapsedForSelfTest(bool collapsed) =>
         SetNavigationCollapsed(collapsed);
 
     internal void ToggleRealGroupForSelfTest() =>

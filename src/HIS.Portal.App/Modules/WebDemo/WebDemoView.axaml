@@ -102,8 +102,8 @@
           </Border>
 
           <Grid Grid.Row="1">
-            <webview:NativeWebView
-                x:Name="WebView"
+            <Grid
+                x:Name="WebViewHost"
                 Background="White" />
             <Border
                 Padding="34"

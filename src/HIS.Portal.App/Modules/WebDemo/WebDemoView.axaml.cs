@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using HIS.Portal.Diagnostics;
@@ -26,6 +27,9 @@ public partial class WebDemoView : UserControl, IDisposable
     private readonly IWebViewPlatformAdapter _platform;
     private readonly string? _userDataFolder;
     private readonly WebNavigationCoordinator _navigation = new();
+    private NativeWebView? _webView;
+    private DateTime _attemptStartedUtc;
+    private int _retiredAdapterDestroyedEvents;
     private TaskCompletionSource<bool> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly DispatcherTimer _initializationTimeout;
     private readonly DispatcherTimer _stateTimer;
@@ -47,6 +51,9 @@ public partial class WebDemoView : UserControl, IDisposable
     private IntPtr _nativeControllerHandle;
     private string _nativeControllerClass = string.Empty;
     private string _adapterDescription = "NativeWebView";
+
+    private NativeWebView WebView => _webView
+        ?? throw new InvalidOperationException("The active NativeWebView instance is not available.");
 
     public WebDemoView()
         : this(null)
@@ -70,12 +77,7 @@ public partial class WebDemoView : UserControl, IDisposable
         _initializationTimeout.Tick += OnInitializationTimeout;
 
         Loaded += OnLoaded;
-        WebView.EnvironmentRequested += OnEnvironmentRequested;
-        WebView.AdapterCreated += OnAdapterCreated;
-        WebView.AdapterDestroyed += OnAdapterDestroyed;
-        WebView.NavigationCompleted += OnNavigationCompleted;
-        WebView.NavigationStarted += OnNavigationStarted;
-        WebView.NewWindowRequested += OnNewWindowRequested;
+        CreateWebView();
 
         if (DataContext is WebDemoViewModel viewModel)
             viewModel.ReloadRequested += OnReloadRequested;
@@ -100,6 +102,15 @@ public partial class WebDemoView : UserControl, IDisposable
     internal long NavigationAttempt => _navigation.Attempt;
 
     internal string? NavigationFailureDetail => _navigation.FailureDetail;
+
+    internal NativeWebView ActiveWebViewForTest => WebView;
+
+    internal NativeWebView? RetiredWebViewForTest { get; private set; }
+
+    internal bool ReadySignalCompleted => _ready.Task.IsCompleted;
+
+    internal bool ReadySignalSucceeded =>
+        _ready.Task.Status == TaskStatus.RanToCompletion && _ready.Task.Result;
 
     public bool NativeControllerObserved => _nativeControllerHandle != IntPtr.Zero;
 
@@ -160,9 +171,11 @@ public partial class WebDemoView : UserControl, IDisposable
         await _ready.Task.WaitAsync(timeout);
     }
 
-    public async Task<WebDemoState?> ReadStateAsync()
+    public Task<WebDemoState?> ReadStateAsync() => ReadStateAsync(WebView);
+
+    private async Task<WebDemoState?> ReadStateAsync(NativeWebView view)
     {
-        var json = await InvokeJsonAsync("JSON.stringify(window.portalDemo.getState())");
+        var json = await InvokeJsonAsync(view, "JSON.stringify(window.portalDemo.getState())");
         return json is null
             ? null
             : JsonSerializer.Deserialize<WebDemoState>(json.Value.GetRawText(), new JsonSerializerOptions
@@ -198,6 +211,90 @@ public partial class WebDemoView : UserControl, IDisposable
 
     public Task<string?> ExecuteScriptAsync(string script) => WebView.InvokeScript(script);
 
+    private NativeWebView CreateWebView()
+    {
+        var view = new NativeWebView
+        {
+            Background = Brushes.White,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch,
+        };
+        view.EnvironmentRequested += OnEnvironmentRequested;
+        view.AdapterCreated += OnAdapterCreated;
+        view.AdapterDestroyed += OnAdapterDestroyed;
+        view.NavigationCompleted += OnNavigationCompleted;
+        view.NavigationStarted += OnNavigationStarted;
+        view.NewWindowRequested += OnNewWindowRequested;
+        WebViewHost.Children.Add(view);
+        _webView = view;
+        return view;
+    }
+
+    /// <summary>
+    /// Retires the current native control before a reload/retry creates a fresh generation. The
+    /// active reference is cleared first, so every callback already queued by the old control is
+    /// rejected by reference and cannot mutate the replacement's TCS, phase or polling.
+    /// </summary>
+    private NativeWebView ReplaceWebView(string reason)
+    {
+        var old = _webView;
+        RetiredWebViewForTest = old;
+        _webView = null;
+        _initializationTimeout.Stop();
+        _stateTimer.Stop();
+        _adapterSeen = false;
+        _nativeAdapterDisposed = false;
+        _adapterHandle = IntPtr.Zero;
+        _nativeControllerHandle = IntPtr.Zero;
+        _nativeControllerClass = string.Empty;
+        _adapterDescription = "NativeWebView";
+
+        if (old is not null)
+        {
+            _diagnostics?.RecordNote($"NativeWebView retired: {reason}");
+            var oldHandle = _platform.TakeAdapterHandle(old);
+            _platform.DetachFromParent(old);
+            try
+            {
+                oldHandle?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                _diagnostics?.RecordNote($"NativeWebView retired adapter disposal failed: {ex.Message}");
+            }
+        }
+
+        var next = CreateWebView();
+        _diagnostics?.RecordNote($"NativeWebView replacement created: {reason}");
+        return next;
+    }
+
+    /// <summary>Test entry point for the real view wiring: replace the native generation without
+    /// starting a platform navigation, then inject controlled completion events on either the
+    /// retired or active control instance.</summary>
+    internal void ReloadForTest() => OnReloadRequested(this, EventArgs.Empty);
+
+    internal void BeginControlledNavigationForTest(Uri expected)
+    {
+        ResetReadySignal();
+        _sourceUri = expected;
+        _sourceLoaded = true;
+        _navigation.Begin(expected);
+        var next = ReplaceWebView("controlled-test");
+        StartInitializationTimeout();
+        _diagnostics?.RecordNote($"Controlled navigation started attempt={_navigation.Attempt} view=0x{next.GetHashCode():X}");
+    }
+
+    internal void InjectNavigationCompletedForTest(
+        NativeWebView sender, bool isSuccess, Uri? request)
+    {
+        OnNavigationCompleted(sender, new WebViewNavigationCompletedEventArgs
+        {
+            IsSuccess = isSuccess,
+            Request = request!,
+        });
+    }
+
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
         if (DataContext is not WebDemoViewModel viewModel)
@@ -224,12 +321,15 @@ public partial class WebDemoView : UserControl, IDisposable
         _navigation.Begin(_sourceUri);
         ResetReadySignal();
         ViewModel?.MarkLoading();
-        _initializationTimeout.Start();
+        StartInitializationTimeout();
         WebView.Source = _sourceUri;
     }
 
     private void OnEnvironmentRequested(object? sender, WebViewEnvironmentRequestedEventArgs e)
     {
+        if (!ReferenceEquals(sender, _webView))
+            return;
+
         if (_userDataFolder is null || e is not WindowsWebView2EnvironmentRequestedEventArgs windows)
             return;
 
@@ -286,7 +386,7 @@ public partial class WebDemoView : UserControl, IDisposable
 
     private void OnAdapterCreated(object? sender, WebViewAdapterEventArgs e)
     {
-        if (_disposed)
+        if (!ReferenceEquals(sender, _webView) || _disposed)
             return;
 
         _adapterSeen = true;
@@ -295,9 +395,10 @@ public partial class WebDemoView : UserControl, IDisposable
         CaptureNativeIdentity(e);
         _diagnostics?.RecordWebAdapterCreated(_adapterDescription);
 
+        var view = _webView;
         Dispatcher.UIThread.Post(() =>
         {
-            if (_disposed || ViewModel is null)
+            if (_disposed || !ReferenceEquals(_webView, view) || ViewModel is null)
                 return;
 
             ViewModel.AdapterState = "WebView2 已连接";
@@ -307,6 +408,13 @@ public partial class WebDemoView : UserControl, IDisposable
 
     private void OnAdapterDestroyed(object? sender, WebViewAdapterEventArgs e)
     {
+        if (!ReferenceEquals(sender, _webView))
+        {
+            _retiredAdapterDestroyedEvents++;
+            _diagnostics?.RecordNote("Retired NativeWebView adapter destroyed; ignored by the active generation.");
+            return;
+        }
+
         _adapterDestroyedEvents++;
         var eventHandle = e.TryGetPlatformHandle();
         var eventInfo = _platform.DescribeHandle(eventHandle);
@@ -322,26 +430,31 @@ public partial class WebDemoView : UserControl, IDisposable
         if (_disposed)
             return;
 
+        var view = _webView;
         Dispatcher.UIThread.Post(() =>
         {
-            if (!_disposed)
+            if (!_disposed && ReferenceEquals(_webView, view))
                 MarkUnavailable("WebView 原生适配器已销毁。请重新打开本标签以创建新的实例。");
         });
     }
 
     private void OnNavigationStarted(object? sender, WebViewNavigationStartingEventArgs e)
     {
-        NavigationStartedCount++;
-        if (_disposed)
+        if (!ReferenceEquals(sender, _webView) || _disposed)
             return;
 
+        NavigationStartedCount++;
         _navigation.Begin(_sourceUri);
         _stateTimer.Stop();
         // Start (or restart) one bounded attempt window. An adapter can already be present and
         // still never complete the local document; that must not silence the timeout.
-        _initializationTimeout.Stop();
-        _initializationTimeout.Start();
-        Dispatcher.UIThread.Post(() => ViewModel?.MarkLoading());
+        StartInitializationTimeout();
+        var view = _webView;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!_disposed && ReferenceEquals(_webView, view))
+                ViewModel?.MarkLoading();
+        });
     }
 
     private void OnToggleDiagnostics(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
@@ -370,10 +483,11 @@ public partial class WebDemoView : UserControl, IDisposable
 
     private void OnNavigationCompleted(object? sender, WebViewNavigationCompletedEventArgs e)
     {
-        if (_disposed)
+        if (!ReferenceEquals(sender, _webView) || _disposed)
             return;
 
         _navigationCompletedCount++;
+        var view = _webView;
         CaptureNativeIdentity();
         var disposition = _navigation.Complete(_navigation.Attempt, e.IsSuccess, e.Request);
         if (disposition == WebNavigationCompletion.Ignored)
@@ -396,34 +510,36 @@ public partial class WebDemoView : UserControl, IDisposable
         _ready.TrySetResult(true);
         Dispatcher.UIThread.Post(() =>
         {
-            if (_disposed || ViewModel is null)
+            if (_disposed || !ReferenceEquals(_webView, view) || ViewModel is null)
                 return;
 
             ViewModel.MarkReady($"{_platform.BuildSummary(_adapterDescription)}；已加载 Assets/Web/demo.html");
             ViewModel.DomState = "DOM 会话已就绪";
         });
 
-        _ = RefreshSessionAsync();
+        _ = RefreshSessionAsync(view);
         _stateTimer.Start();
     }
 
     private async void OnStateTimerTick(object? sender, EventArgs e) => await RefreshSessionAsync();
 
-    private async Task RefreshSessionAsync()
+    private async Task RefreshSessionAsync(NativeWebView? source = null)
     {
-        if (_probing || _disposed)
+        var view = source ?? _webView;
+        if (_probing || _disposed || view is null || !ReferenceEquals(_webView, view)
+            || _navigation.Phase != WebNavigationPhase.Ready)
             return;
 
         _probing = true;
         try
         {
-            var state = await ReadStateAsync();
-            if (state is null || _disposed)
+            var state = await ReadStateAsync(view);
+            if (state is null || _disposed || !ReferenceEquals(_webView, view))
                 return;
 
             Dispatcher.UIThread.Post(() =>
             {
-                if (!_disposed && ViewModel is { } viewModel)
+                if (!_disposed && ReferenceEquals(_webView, view) && ViewModel is { } viewModel)
                     viewModel.ApplySession(
                         state.SessionId,
                         state.Counter,
@@ -441,9 +557,19 @@ public partial class WebDemoView : UserControl, IDisposable
         }
     }
 
+    private void StartInitializationTimeout()
+    {
+        _attemptStartedUtc = DateTime.UtcNow;
+        _initializationTimeout.Stop();
+        _initializationTimeout.Start();
+    }
+
     private void OnInitializationTimeout(object? sender, EventArgs e)
     {
         _initializationTimeout.Stop();
+        // A queued tick from the previous native generation is not allowed to time out the new one.
+        if ((DateTime.UtcNow - _attemptStartedUtc).TotalSeconds < 11)
+            return;
         if (_disposed || _navigation.Phase is WebNavigationPhase.Ready
             or WebNavigationPhase.Failed or WebNavigationPhase.TimedOut
             or WebNavigationPhase.Disposed)
@@ -473,31 +599,26 @@ public partial class WebDemoView : UserControl, IDisposable
             return;
 
         ResetReadySignal();
-        _navigation.Begin(_sourceUri);
         _stateTimer.Stop();
         _initializationTimeout.Stop();
-        _initializationTimeout.Start();
-        ViewModel?.MarkLoading();
-        ViewModel?.NoteReload();
-        _diagnostics?.RecordNote(
-            $"WebView retry requested attempt={_navigation.Attempt} adapter={_adapterSeen} loaded={_sourceLoaded}");
-        if (_sourceLoaded)
-        {
-            WebView.Refresh();
-            return;
-        }
-
         var htmlPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Web", "demo.html");
         if (!File.Exists(htmlPath))
         {
+            // Keep the unavailable state on the current view; the next retry will replace it.
             MarkUnavailable($"未找到本地演示页面：{htmlPath}");
             return;
         }
 
         _sourceLoaded = true;
         _sourceUri = new Uri(Path.GetFullPath(htmlPath));
+        var next = ReplaceWebView("reload");
         _navigation.Begin(_sourceUri);
-        WebView.Source = _sourceUri;
+        StartInitializationTimeout();
+        ViewModel?.MarkLoading();
+        ViewModel?.NoteReload();
+        _diagnostics?.RecordNote(
+            $"WebView retry requested attempt={_navigation.Attempt} adapter={_adapterSeen} loaded={_sourceLoaded}");
+        next.Source = _sourceUri;
     }
 
     private void ResetReadySignal()
@@ -515,9 +636,9 @@ public partial class WebDemoView : UserControl, IDisposable
 
     private WebDemoViewModel? ViewModel => DataContext as WebDemoViewModel;
 
-    private async Task<JsonElement?> InvokeJsonAsync(string script)
+    private async Task<JsonElement?> InvokeJsonAsync(NativeWebView view, string script)
     {
-        var raw = await WebView.InvokeScript(script);
+        var raw = await view.InvokeScript(script);
         if (string.IsNullOrWhiteSpace(raw))
             return null;
 
@@ -545,29 +666,36 @@ public partial class WebDemoView : UserControl, IDisposable
         _initializationTimeout.Tick -= OnInitializationTimeout;
         Loaded -= OnLoaded;
 
-        WebView.AdapterCreated -= OnAdapterCreated;
-        _disposeRequestedCount++;
-        _diagnostics?.RecordWebAdapterDisposeRequested(_adapterDescription);
-        CaptureNativeIdentity();
-        _diagnostics?.RecordNote(
-            $"WebDemoView.Dispose requested parent={WebView.Parent?.GetType().Name ?? "null"} topLevel={TopLevel.GetTopLevel(WebView) is not null}; {NativeIdentitySummary}");
+        var view = _webView;
+        if (view is not null)
+        {
+            view.EnvironmentRequested -= OnEnvironmentRequested;
+            view.AdapterCreated -= OnAdapterCreated;
+            view.NavigationCompleted -= OnNavigationCompleted;
+            view.NavigationStarted -= OnNavigationStarted;
+            view.NewWindowRequested -= OnNewWindowRequested;
+            _disposeRequestedCount++;
+            _diagnostics?.RecordWebAdapterDisposeRequested(_adapterDescription);
+            CaptureNativeIdentity();
+            _diagnostics?.RecordNote(
+                $"WebDemoView.Dispose requested parent={view.Parent?.GetType().Name ?? "null"} topLevel={TopLevel.GetTopLevel(view) is not null}; {NativeIdentitySummary}");
 
-        // Detach the native control host before disposing the adapter. Disposing while the
-        // WebView was still parented left the WebView2 browser process alive and a reopened
-        // tab could time out waiting for a fresh adapter.
-        var adapterHandle = _platform.TakeAdapterHandle(WebView);
-        _platform.DetachFromParent(WebView);
-        if (DisposeNativeAdapter(adapterHandle))
-            _disposeSucceededCount++;
-        _nativeControllerGone = _nativeControllerHandle != IntPtr.Zero
-                                 && !_platform.IsWindowAlive(_nativeControllerHandle);
+            // Detach the native control host before disposing the adapter. Disposing while the
+            // WebView was still parented left the WebView2 browser process alive and a reopened
+            // tab could time out waiting for a fresh adapter.
+            var adapterHandle = _platform.TakeAdapterHandle(view);
+            _platform.DetachFromParent(view);
+            if (DisposeNativeAdapter(adapterHandle))
+                _disposeSucceededCount++;
+            _nativeControllerGone = _nativeControllerHandle != IntPtr.Zero
+                                     && !_platform.IsWindowAlive(_nativeControllerHandle);
+            _webView = null;
+        }
 
         // AdapterDestroyed intentionally stays subscribed: the native adapter can be torn
         // down asynchronously after the page leaves the visual tree. Only the real event is
-        // counted; explicit Dispose is tracked separately.
-        WebView.NavigationCompleted -= OnNavigationCompleted;
-        WebView.NavigationStarted -= OnNavigationStarted;
-        WebView.NewWindowRequested -= OnNewWindowRequested;
+        // counted; explicit Dispose is tracked separately. A retired instance is ignored by
+        // the active-reference check and cannot change a later generation.
         if (DataContext is WebDemoViewModel viewModel)
             viewModel.ReloadRequested -= OnReloadRequested;
         _ready.TrySetCanceled();
