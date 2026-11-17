@@ -381,12 +381,14 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         AssertChineseUsesYaHei(h1, "welcome-h1");
 
         var clock = report.Controls.Single(control => control.Name == "clock-mono");
-        Assert.Contains("Fira Code", clock.FontFamily, StringComparison.Ordinal);
+        Assert.Contains("Cascadia Mono SemiBold", clock.FontFamily, StringComparison.Ordinal);
+        Assert.DoesNotContain("Fira", clock.FontFamily, StringComparison.Ordinal);
         var clockRun = clock.VisibleRuns.FirstOrDefault(run => run.Text.Any(char.IsDigit));
         Assert.NotNull(clockRun);
         Assert.Equal("DemiBold", clockRun.Weight);
         Assert.False(clockRun.SimulatedBold);
-        Assert.Contains("Fira Code", clockRun.FamilyName, StringComparison.Ordinal);
+        Assert.Equal("Cascadia Mono SemiBold", clockRun.FamilyName);
+        Assert.Equal("Cascadia Mono", clockRun.TypographicFamilyName);
         Assert.Equal("DemiBold", clock.StandardRuns.First(run => run.Text.Contains('0')).Weight);
 
         var keycap = report.Controls.Single(control => control.Name == "keycap-ctrl");
@@ -396,6 +398,7 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         var keycapRun = keycap.VisibleRuns.First(run => run.Text.Contains("Ctrl", StringComparison.Ordinal));
         Assert.Equal("Normal", keycapRun.Weight);
         Assert.False(keycapRun.SimulatedBold);
+        Assert.Equal("Cascadia Mono", keycapRun.FamilyName);
 
         var icon = report.Controls.Single(control => control.Name == "icon-search");
         Assert.Contains("Segoe Fluent Icons", icon.FontFamily, StringComparison.Ordinal);
@@ -411,7 +414,9 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         Assert.NotNull(buttonSemiBold.ButtonAncestor);
         Assert.Contains("Button", buttonSemiBold.ButtonAncestor, StringComparison.Ordinal);
         var semiBoldRun = buttonSemiBold.VisibleRuns.First(run => run.Text.Contains("示例", StringComparison.Ordinal));
-        Assert.NotEqual("Normal", semiBoldRun.Weight);
+        Assert.Equal("Microsoft YaHei UI", semiBoldRun.FamilyName);
+        Assert.Equal("Bold", semiBoldRun.Weight);
+        Assert.Equal("None", semiBoldRun.Simulations);
 
         var textBox = report.Controls.Single(control => control.Name == "textbox-search");
         Assert.NotEmpty(textBox.VisibleRuns);
@@ -430,6 +435,26 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
                    && run.FamilyName.Contains("Segoe UI Variable", StringComparison.Ordinal)
                    && run.Weight == "Normal");
 
+        // The original design stack still resolves Cascadia Mono at 400/600/700 to its Regular
+        // face with no simulation; this is the defect the embedded static SemiBold replaces.
+        var mono400 = report.MonoStackProbes.Single(probe => probe.RequestedWeight == "Normal");
+        var mono600 = report.MonoStackProbes.Single(probe => probe.RequestedWeight == "DemiBold");
+        var mono700 = report.MonoStackProbes.Single(probe => probe.RequestedWeight == "Bold");
+        foreach (var probe in new[] { mono400, mono600, mono700 })
+        {
+            Assert.Equal("Cascadia Mono", probe.GlyphFamily);
+            Assert.Equal("Normal", probe.GlyphWeight);
+            Assert.Equal("None", probe.Simulations);
+            Assert.Equal("Cascadia Mono", probe.DigitFamily);
+            Assert.Equal("Normal", probe.DigitWeight);
+            Assert.Equal("None", probe.DigitSimulations);
+            Assert.True(probe.Width > 0);
+        }
+
+        Assert.Equal(
+            "8e04c1b811913a20773a3761d8994f15efe3029509c8d0556d74ae989558146d",
+            PortalFontProbe.HashAsset(new Uri("avares://HIS.Portal.Host/Assets/Fonts/CascadiaMono-SemiBold.ttf")));
+
         // Variable Text/Display themselves cannot provide a real or simulated 600 face here; the
         // complete Portal stack therefore resolves to the Segoe UI family's real DemiBold face.
         var variableText600 = report.FaceProbes.Single(
@@ -444,10 +469,6 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
             face => face.RequestedFamily == "Cascadia Mono" && face.RequestedWeight == "DemiBold");
         Assert.Equal("Normal", cascadia600.ActualWeight);
         Assert.Equal("None", cascadia600.Simulations);
-        var fira600 = report.MonospaceCandidates.Single(
-            face => face.RequestedFamily == "Fira Code" && face.RequestedWeight == "DemiBold");
-        Assert.Equal("DemiBold", fira600.ActualWeight);
-        Assert.Equal("None", fira600.Simulations);
         var fullStack600 = report.CompositeProbes.Single(
             probe => probe.FamilyList.StartsWith("Segoe UI Variable Text, Segoe UI Variable", StringComparison.Ordinal)
                      && probe.RequestedWeight == "DemiBold");

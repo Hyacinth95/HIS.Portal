@@ -19,12 +19,6 @@
   <FontFamily x:Key="PortalFontFamily">Segoe UI Variable Text, Segoe UI Variable, Segoe UI, Microsoft YaHei UI</FontFamily>
   <FontFamily x:Key="PortalDisplayFontFamily">Segoe UI Variable Display, Segoe UI Variable, Segoe UI, Microsoft YaHei UI</FontFamily>
   <FontFamily x:Key="PortalMonoFontFamily">Cascadia Mono, Consolas, monospace</FontFamily>
-  <!--
-    Avalonia 12 resolves Cascadia Mono at 600 to its Regular face with no Bold simulation, so the
-    clock's 600 request had no visible effect. Fira Code exposes a real SemiBold (600) face on this
-    platform; Cascadia Mono and Consolas remain the fallbacks. Keycap/Mono keep the 400 stack.
-  -->
-  <FontFamily x:Key="PortalMonoStrongFontFamily">Fira Code, Cascadia Mono, Consolas, monospace</FontFamily>
   <FontFamily x:Key="PortalIconFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
   <Color x:Key="PortalBaseColor">#EDF1F0</Color>
@@ -170,3 +164,4 @@
   <x:String x:Key="GlyphMaximize">&#xE922;</x:String>
 
 </ResourceDictionary>
+

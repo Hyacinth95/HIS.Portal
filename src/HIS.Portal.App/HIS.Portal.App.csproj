@@ -38,6 +38,8 @@
     <AvaloniaResource Include="Assets\**" />
     <AvaloniaResource Include="..\Shared\PortalResources.axaml" Link="Shared\PortalResources.axaml" />
     <AvaloniaResource Include="..\Shared\PortalTheme.axaml" Link="Shared\PortalTheme.axaml" />
+    <AvaloniaResource Include="..\Shared\Assets\Fonts\CascadiaMono-SemiBold.ttf" Link="Assets\Fonts\CascadiaMono-SemiBold.ttf" />
+    <None Include="..\Shared\Assets\Fonts\LICENSE-CascadiaCode.txt" Link="Assets\Fonts\LICENSE-CascadiaCode.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Compile Include="..\Shared\HatchSurface.cs" Link="Shared\HatchSurface.cs" />
     <Compile Include="..\Shared\DashedBorder.cs" Link="Shared\DashedBorder.cs" />
     <Compile Include="..\Shared\PortalFontProbe.cs" Link="Shared\PortalFontProbe.cs" />

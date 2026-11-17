@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json.Serialization;
 using Avalonia;
 using Avalonia.Controls;
@@ -6,6 +7,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Avalonia.Platform;
 using Avalonia.VisualTree;
 
 namespace HIS.Portal.Shared;
@@ -80,6 +82,22 @@ internal sealed record PortalFontCompositeProbe(
     [property: JsonPropertyName("chineseLayoutFamily")] string? ChineseLayoutFamily,
     [property: JsonPropertyName("sampleWidth")] double SampleWidth);
 
+internal sealed record PortalFontMonoStackProbe(
+    [property: JsonPropertyName("familyList")] string FamilyList,
+    [property: JsonPropertyName("requestedWeight")] string RequestedWeight,
+    [property: JsonPropertyName("glyphFamily")] string? GlyphFamily,
+    [property: JsonPropertyName("glyphTypographicFamily")] string? GlyphTypographicFamily,
+    [property: JsonPropertyName("glyphFaceName")] string? GlyphFaceName,
+    [property: JsonPropertyName("glyphWeight")] string? GlyphWeight,
+    [property: JsonPropertyName("simulations")] string? Simulations,
+    [property: JsonPropertyName("digitText")] string? DigitText,
+    [property: JsonPropertyName("digitFamily")] string? DigitFamily,
+    [property: JsonPropertyName("digitTypographicFamily")] string? DigitTypographicFamily,
+    [property: JsonPropertyName("digitFaceName")] string? DigitFaceName,
+    [property: JsonPropertyName("digitWeight")] string? DigitWeight,
+    [property: JsonPropertyName("digitSimulations")] string? DigitSimulations,
+    [property: JsonPropertyName("width")] double Width);
+
 internal sealed record PortalFontProbeReport(
     [property: JsonPropertyName("sample")] string Sample,
     [property: JsonPropertyName("renderScaling")] double RenderScaling,
@@ -90,7 +108,7 @@ internal sealed record PortalFontProbeReport(
     [property: JsonPropertyName("familyAvailability")] IReadOnlyList<PortalFontFamilyAvailability> FamilyAvailability,
     [property: JsonPropertyName("faceProbes")] IReadOnlyList<PortalFontFaceInfo> FaceProbes,
     [property: JsonPropertyName("compositeProbes")] IReadOnlyList<PortalFontCompositeProbe> CompositeProbes,
-    [property: JsonPropertyName("monospaceCandidates")] IReadOnlyList<PortalFontFaceInfo> MonospaceCandidates);
+    [property: JsonPropertyName("monoStackProbes")] IReadOnlyList<PortalFontMonoStackProbe> MonoStackProbes);
 
 internal static class PortalFontProbe
 {
@@ -159,24 +177,44 @@ internal static class PortalFontProbe
                 "Segoe UI Variable Text, Segoe UI Variable, Segoe UI, Microsoft YaHei UI",
                 "Segoe UI Variable Display, Segoe UI Variable, Segoe UI, Microsoft YaHei UI",
                 "Segoe UI, Microsoft YaHei UI"),
-            ProbeMonospaceCandidates());
+            ProbeMonoStack("Cascadia Mono, Consolas, monospace"));
     }
 
-    internal static IReadOnlyList<PortalFontFaceInfo> ProbeMonospaceCandidates()
+    internal static IReadOnlyList<PortalFontMonoStackProbe> ProbeMonoStack(string familyList)
     {
-        var families = new List<string>();
-        foreach (var family in FontManager.Current.SystemFonts)
+        var result = new List<PortalFontMonoStackProbe>(3);
+        foreach (var weight in new[] { FontWeight.Normal, FontWeight.DemiBold, FontWeight.Bold })
         {
-            if (family.Name.Contains("Cascadia", StringComparison.OrdinalIgnoreCase)
-                || family.Name.Contains("Consolas", StringComparison.OrdinalIgnoreCase)
-                || family.Name.Contains("Mono", StringComparison.OrdinalIgnoreCase)
-                || family.Name.Contains("Code", StringComparison.OrdinalIgnoreCase))
-            {
-                families.Add(family.Name);
-            }
+            var typeface = new Typeface(new FontFamily(familyList), FontStyle.Normal, weight);
+            GlyphTypeface? glyph = null;
+            FontManager.Current.TryGetGlyphTypeface(typeface, out glyph);
+            var layout = new TextLayout("0123456789", typeface, 12, Brushes.Black);
+            var digit = ReadRuns(layout).FirstOrDefault(run => run.Text.Any(char.IsDigit));
+            result.Add(new PortalFontMonoStackProbe(
+                familyList,
+                weight.ToString(),
+                glyph?.FamilyName,
+                glyph?.TypographicFamilyName,
+                glyph?.FaceNames.Values.FirstOrDefault(),
+                glyph?.Weight.ToString(),
+                glyph?.FontSimulations.ToString(),
+                digit?.Text,
+                digit?.FamilyName,
+                digit?.TypographicFamilyName,
+                digit?.FaceName,
+                digit?.Weight,
+                digit?.Simulations,
+                layout.Width));
         }
 
-        return ProbeFaces(families.Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+        return result;
+    }
+
+    internal static string HashAsset(Uri uri)
+    {
+        using var stream = AssetLoader.Open(uri);
+        using var sha = SHA256.Create();
+        return Convert.ToHexString(sha.ComputeHash(stream)).ToLowerInvariant();
     }
 
     internal static IReadOnlyList<PortalFontCompositeProbe> ProbeComposites(params string[] familyLists)

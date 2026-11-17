@@ -1330,11 +1330,13 @@ internal sealed class SelfTestRunner
             face => face.RequestedFamily == "Segoe UI Variable Display" && face.RequestedWeight == "DemiBold");
         var cascadia600 = report.FaceProbes.FirstOrDefault(
             face => face.RequestedFamily == "Cascadia Mono" && face.RequestedWeight == "DemiBold");
-        var fira600 = report.MonospaceCandidates.FirstOrDefault(
-            face => face.RequestedFamily == "Fira Code" && face.RequestedWeight == "DemiBold");
+        var mono600 = report.MonoStackProbes.FirstOrDefault(
+            probe => probe.RequestedWeight == "DemiBold");
         var fullStack600 = report.CompositeProbes.FirstOrDefault(
             probe => probe.FamilyList.StartsWith("Segoe UI Variable Text, Segoe UI Variable", StringComparison.Ordinal)
                      && probe.RequestedWeight == "DemiBold");
+        var embeddedFontHash = PortalFontProbe.HashAsset(
+            new Uri("avares://HIS.Portal.App/Assets/Fonts/CascadiaMono-SemiBold.ttf"));
 
         var passed = plain is not null
                      && plain.FontFamily.Contains("Segoe UI Variable Text", StringComparison.Ordinal)
@@ -1357,12 +1359,15 @@ internal sealed class SelfTestRunner
                      && LatinUses(h1, "Segoe UI Semibold")
                      && ChineseUsesYaHei(h1)
                      && clock is not null
-                     && clock.FontFamily.Contains("Fira Code", StringComparison.Ordinal)
+                     && clock.FontFamily.Contains("Cascadia Mono SemiBold", StringComparison.Ordinal)
+                     && !clock.FontFamily.Contains("Fira", StringComparison.Ordinal)
                      && clockRun is { Weight: "DemiBold", SimulatedBold: false }
-                     && clockRun.FamilyName.Contains("Fira Code", StringComparison.Ordinal)
+                     && clockRun.FamilyName == "Cascadia Mono SemiBold"
+                     && clockRun.TypographicFamilyName == "Cascadia Mono"
                      && keycapControl is { FontSize: 11, LineHeight: 16 }
                      && keycapControl.FontFamily.Contains("Cascadia Mono", StringComparison.Ordinal)
                      && keycapRun is { Weight: "Normal", SimulatedBold: false }
+                     && keycapRun.FamilyName == "Cascadia Mono"
                      && iconControl is not null
                      && iconControl.FontFamily.Contains("Segoe Fluent Icons", StringComparison.Ordinal)
                      && iconControl.VisibleRuns.Any(run => run.FamilyName.Contains("Segoe Fluent Icons", StringComparison.Ordinal))
@@ -1381,14 +1386,18 @@ internal sealed class SelfTestRunner
                      && variableText600 is { ActualWeight: "Normal", Simulations: "None" }
                      && variableDisplay600 is { ActualWeight: "Normal", Simulations: "None" }
                      && cascadia600 is { ActualWeight: "Normal", Simulations: "None" }
-                     && fira600 is { ActualWeight: "DemiBold", Simulations: "None" }
+                     && mono600 is { GlyphFamily: "Cascadia Mono", GlyphWeight: "Normal", Simulations: "None" }
+                     && mono600.DigitFamily == "Cascadia Mono"
+                     && mono600.DigitWeight == "Normal"
+                     && mono600.DigitSimulations == "None"
+                     && embeddedFontHash == "8e04c1b811913a20773a3761d8994f15efe3029509c8d0556d74ae989558146d"
                      && fullStack600 is { LatinLayoutWeight: "DemiBold", LatinLayoutSimulations: "None" }
                      && fullStack600.GlyphTypographicFamily == "Segoe UI";
 
         Check(
             "font-wiring-shared",
             passed,
-            $"title={plain?.FontFamily}/{plain?.FontWeight}; nav={navGroup?.FontFamily}; navItemAncestor={navItem?.ButtonAncestor}; button={navButton?.FontFamily}; h1={h1?.FontFamily}/{h1?.FontSize}/{h1?.LineHeight}/{h1?.FontWeight}; clock={clock?.FontFamily} run={clockRun?.FamilyName}/{clockRun?.Weight}/{clockRun?.Simulations}; keycap={keycapControl?.FontFamily}/{keycapControl?.FontSize} run={keycapRun?.Weight}/{keycapRun?.Simulations}; icon={iconControl?.FontFamily}; textbox={textBox?.FontFamily} runs={textBox?.VisibleRuns.Count}; variable600={variableText600?.ActualWeight}/{variableText600?.Simulations}; cascadia600={cascadia600?.ActualWeight}/{cascadia600?.Simulations}; fira600={fira600?.ActualWeight}/{fira600?.Simulations}; full600={fullStack600?.LatinLayoutWeight}/{fullStack600?.GlyphTypographicFamily}。");
+            $"title={plain?.FontFamily}/{plain?.FontWeight}; nav={navGroup?.FontFamily}; navItemAncestor={navItem?.ButtonAncestor}; button={navButton?.FontFamily}; h1={h1?.FontFamily}/{h1?.FontSize}/{h1?.LineHeight}/{h1?.FontWeight}; clock={clock?.FontFamily} run={clockRun?.FamilyName}/{clockRun?.TypographicFamilyName}/{clockRun?.Weight}/{clockRun?.Simulations}; keycap={keycapControl?.FontFamily}/{keycapControl?.FontSize} run={keycapRun?.Weight}/{keycapRun?.Simulations}; icon={iconControl?.FontFamily}; textbox={textBox?.FontFamily} runs={textBox?.VisibleRuns.Count}; variable600={variableText600?.ActualWeight}/{variableText600?.Simulations}; cascadia600={cascadia600?.ActualWeight}/{cascadia600?.Simulations}; mono600={mono600?.GlyphFamily}/{mono600?.GlyphWeight}/{mono600?.Simulations}; embeddedHash={embeddedFontHash}; full600={fullStack600?.LatinLayoutWeight}/{fullStack600?.GlyphTypographicFamily}。");
     }
 
     private static bool IsInsideWindow(Control control, Window window)

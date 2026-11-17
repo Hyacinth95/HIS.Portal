@@ -11,6 +11,9 @@
         <ResourceInclude Source="avares://HIS.Portal.App/Shared/PortalResources.axaml" />
       </ResourceDictionary.MergedDictionaries>
 
+      <!--  Official static Cascadia Mono SemiBold, scoped to this assembly's avares collection.  -->
+      <FontFamily x:Key="PortalMonoStrongFontFamily">avares://HIS.Portal.App/Assets/Fonts#Cascadia Mono SemiBold</FontFamily>
+
       <FontFamily x:Key="SymbolFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
       <!--  The compact table header does not reserve a hidden sort-icon column.  -->
