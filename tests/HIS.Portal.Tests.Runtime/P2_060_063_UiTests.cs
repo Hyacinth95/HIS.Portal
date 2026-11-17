@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using HIS.Portal.Host.Navigation;
 using HIS.Portal.Host.Routing;
 using HIS.Portal.SDK.Routing;
 using Xunit;
@@ -100,6 +101,117 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         Assert.Equal(tabs, Ui.Window.TabCount);
         Assert.Equal(views, Ui.Window.PageHostViewCount);
         Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+    }
+
+    [Fact]
+    public async Task S1_UI_ShellNavigationFailureIsVisibleAndRetryClearsIt()
+    {
+        await _fixture.ResetAsync();
+
+        var workspace = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(
+            NavigationEntryKind.Menu, HostPageKeys.Workspace));
+        Assert.True(workspace.Succeeded, workspace.ReasonCode + ": " + workspace.Detail);
+        Assert.Equal(1, Ui.Window.TabCount);
+
+        var failed = await Ui.RunOnUiAsync(async () =>
+        {
+            Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_THROW_PAGE", "1");
+            try
+            {
+                var outcome = await Ui.Window.NavigateAsync(NavigationEntryKind.Menu, Main);
+                return (outcome,
+                    tabs: Ui.Window.TabCount,
+                    views: Ui.Window.PageHostViewCount,
+                    active: Ui.Window.ActivePageKey,
+                    status: Ui.Window.ShellStatusText,
+                    banner: Ui.Window.PageErrorVisible,
+                    text: Ui.Window.PageErrorTextForSelfTest);
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_THROW_PAGE", null);
+            }
+        });
+
+        Assert.Equal(NavigationResult.Failed, failed.outcome.Result);
+        Assert.Equal("NAVIGATION_FAILED", failed.outcome.ReasonCode);
+        Assert.False(string.IsNullOrWhiteSpace(failed.outcome.Detail));
+        Assert.Equal(1, failed.tabs);
+        Assert.Equal(1, failed.views);
+        Assert.Equal(HostPageKeys.Workspace, failed.active);
+        Assert.True(failed.banner, "a failed shell navigation must show the real error banner.");
+        Assert.Contains(failed.outcome.Detail, failed.text, StringComparison.Ordinal);
+        Assert.Contains("已保留当前页面", failed.text, StringComparison.Ordinal);
+        Assert.Contains("打开页面失败", failed.status, StringComparison.Ordinal);
+        Assert.NotNull(await Ui.CaptureAsync("s1-ui-shell-open-failure"));
+
+        // The ordinary shell refresh must keep the failure visible instead of restoring "就绪".
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Window.RefreshShellForSelfTest();
+            return Task.CompletedTask;
+        });
+        Assert.True(Ui.Window.PageErrorVisible);
+        Assert.Contains("打开页面失败", Ui.Window.ShellStatusText, StringComparison.Ordinal);
+        Assert.Equal(HostPageKeys.Workspace, Ui.Window.ActivePageKey);
+
+        // The successful retry of the same entry clears the banner and the failure status.
+        var retry = await Ui.RunOnUiAsync(() => Ui.Window.NavigateAsync(NavigationEntryKind.Menu, Main));
+        Assert.True(retry.Succeeded, retry.ReasonCode + ": " + retry.Detail);
+        Assert.Equal(2, Ui.Window.TabCount);
+        Assert.False(Ui.Window.PageErrorVisible);
+        Assert.Equal("就绪", Ui.Window.ShellStatusText);
+        Assert.NotNull(await Ui.CaptureAsync("s1-ui-shell-open-retried"));
+
+        // Reopen the failure once, then freeze the real session: the error must not override the
+        // true session-safety status, and the mask must own the screen.
+        await Ui.RunOnUiAsync(async () =>
+        {
+            var mainPage = Ui.Bootstrapper.Tabs.Find(Main)!;
+            await Ui.Window.ClosePageAsync(mainPage);
+            return true;
+        });
+        Assert.Equal(1, Ui.Window.TabCount);
+
+        var failedAgain = await Ui.RunOnUiAsync(async () =>
+        {
+            Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_THROW_PAGE", "1");
+            try
+            {
+                var outcome = await Ui.Window.NavigateAsync(NavigationEntryKind.Menu, Main);
+                return (outcome, banner: Ui.Window.PageErrorVisible);
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_THROW_PAGE", null);
+            }
+        });
+        Assert.Equal(NavigationResult.Failed, failedAgain.outcome.Result);
+        Assert.True(failedAgain.banner);
+
+        var principal = await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Composition.Sessions.Current.Principal!));
+        await Ui.RunOnUiAsync(() =>
+        {
+            Ui.Composition.Sessions.Expire();
+            return Task.CompletedTask;
+        });
+        await Task.Delay(300);
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.PageErrorVisible)),
+            "the page-error banner must not compete with the session-safety mask.");
+        Assert.Contains(
+            "会话已冻结",
+            await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.ShellStatusText)),
+            StringComparison.Ordinal);
+        Assert.NotNull(await Ui.CaptureAsync("s1-ui-shell-failure-frozen"));
+
+        Assert.True(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Composition.Sessions.BeginReauthentication())));
+        var restored = await Ui.RunOnUiAsync(() =>
+            Task.FromResult(Ui.Composition.Sessions.CompleteReauthentication(principal)));
+        Assert.Equal(HIS.Portal.Runtime.Sessions.ReauthenticationStatus.Completed, restored.Status);
+        await Task.Delay(350);
+        Assert.False(await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.SessionMaskVisible)));
+        Assert.Equal("就绪", await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.ShellStatusText)));
     }
 
     [Fact]

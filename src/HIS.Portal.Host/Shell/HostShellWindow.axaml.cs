@@ -60,6 +60,9 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
     private Routing.HostNavigationService? _navigation;
     private Runtime.Sessions.RuntimeSessionManager? _sessionManager;
     private string? _sealedOwnerDigest;
+    private string? _pageErrorStatus;
+    private bool _pageErrorVisible;
+    private string _pageErrorText = string.Empty;
 
     public HostShellWindow(HostBootstrapper host)
     {
@@ -127,15 +130,67 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
     public string? SealedOwnerDigest => _sealedOwnerDigest;
 
     /// <summary>The single navigation entry used by menu/search/tab/restore/deep-link/plugin requests.</summary>
-    public Task<Routing.HostNavigationOutcome> NavigateAsync(
+    public async Task<Routing.HostNavigationOutcome> NavigateAsync(
         Routing.NavigationEntryKind entry,
         PageKey key,
         IReadOnlyDictionary<string, string>? parameters = null,
         CancellationToken cancellationToken = default)
-        => _navigation is null
-            ? Task.FromResult(new Routing.HostNavigationOutcome(
-                NavigationResult.Denied, "S4_NOT_COMPOSED", "no S4 navigation composition is attached", null))
-            : _navigation.OpenAsync(entry, key, parameters, cancellationToken);
+    {
+        var outcome = _navigation is null
+            ? new Routing.HostNavigationOutcome(
+                NavigationResult.Denied, "S4_NOT_COMPOSED", "no S4 navigation composition is attached", null)
+            : await _navigation.OpenAsync(entry, key, parameters, cancellationToken).ConfigureAwait(true);
+
+        if (outcome.Succeeded)
+        {
+            if (ClearPageError())
+                SetStatus("就绪");
+        }
+        else if (outcome.Result is NavigationResult.Failed or NavigationResult.Denied)
+        {
+            ShowNavigationFailure(outcome);
+        }
+
+        return outcome;
+    }
+
+    public bool PageErrorVisible => _pageErrorVisible;
+
+    public string PageErrorTextForSelfTest => _pageErrorText;
+
+    public void ReportPageOpenFailure(PluginTabOpenOutcome outcome)
+    {
+        if (SessionMask.IsVisible)
+            return;
+        ShowNavigationFailure(new Routing.HostNavigationOutcome(
+            NavigationResult.Failed, outcome.ReasonCode, outcome.Detail, null));
+    }
+
+    private void ShowNavigationFailure(Routing.HostNavigationOutcome outcome)
+    {
+        var detail = string.IsNullOrWhiteSpace(outcome.Detail)
+            ? outcome.ReasonCode ?? "未知原因"
+            : outcome.Detail;
+        ShowOpenFailure(outcome.ReasonCode, detail);
+    }
+
+    /// <summary>
+    /// The single visible failure outlet for page opens. It keeps the current page and draft,
+    /// shows a short retry hint, and records the error status so an ordinary shell refresh cannot
+    /// silently restore "就绪". A successful retry clears it.
+    /// </summary>
+    private void ShowOpenFailure(string? reasonCode, string detail)
+    {
+        if (SessionMask.IsVisible)
+            return;
+
+        var reason = string.IsNullOrWhiteSpace(reasonCode) ? null : reasonCode;
+        var text = string.IsNullOrWhiteSpace(detail) ? reason ?? "未知原因" : detail;
+        ShowPageError($"无法打开页面 · {text}，已保留当前页面，可重试。");
+        _pageErrorStatus = $"打开页面失败：{text}；已保留当前页面，可重试。";
+        _viewModel.SetStatus(_pageErrorStatus);
+        SetStatusDot("#9D5D00");
+    }
 
     private void WireSessionComposition()
     {
@@ -377,6 +432,7 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
         SessionMask.IsVisible = true;
         SessionMask.Focus();
         Classes.Add("session-locked");
+        ClearPageError();
         SetStatusDot("#9D5D00");
         _viewModel.SetStatus("会话已冻结 · 受保护内容已封存");
         SetShellInteractionEnabled(false);
@@ -488,6 +544,10 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
     /// <summary>Registers the plugin view before the tab manager raises PageOpened.</summary>
     public void PreparePluginView(IHostPage page, Control view)
     {
+        // A page that is actually being mounted is the successful retry path: clear the previous
+        // open failure instead of leaving it on screen or in the status bar.
+        if (ClearPageError())
+            SetStatus("就绪");
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(view);
         if (_views.ContainsKey(page))
@@ -590,8 +650,7 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
         catch (Exception ex)
         {
             _diagnostics.RecordPageOpenFailure(key.ToString(), ex.GetBaseException().Message);
-            SetStatus($"无法打开页面：{ex.GetBaseException().Message}，已保留当前页面");
-            ShowPageError($"无法打开页面 · 未找到该页面，已保留当前页面");
+            ShowOpenFailure("PlatformPageMissing", "未找到该页面");
             return null;
         }
 
@@ -615,8 +674,7 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
             _views.Remove(descriptor.Page);
             (descriptor.View as IDisposable)?.Dispose();
             _diagnostics.RecordPageOpenFailure(key.ToString(), ex.GetBaseException().Message);
-            SetStatus($"打开页面失败：{ex.GetBaseException().Message}");
-            ShowPageError($"无法打开页面 · {ex.GetBaseException().Message}，已保留当前页面");
+            ShowOpenFailure("PlatformPageMountFailed", ex.GetBaseException().Message);
 
             var opened = _tabs.Find(key);
             if (opened is not null)
@@ -1661,15 +1719,39 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
 
     private void ShowPageError(string message)
     {
+        if (SessionMask.IsVisible)
+            return;
         PageErrorText.Text = message;
         PageErrorBanner.IsVisible = true;
+        _pageErrorText = message;
+        _pageErrorVisible = true;
+    }
+
+    private bool ClearPageError()
+    {
+        var hadError = PageErrorBanner.IsVisible || _pageErrorStatus is not null || _pageErrorVisible;
+        _pageErrorStatus = null;
+        _pageErrorVisible = false;
+        _pageErrorText = string.Empty;
+        PageErrorText.Text = string.Empty;
+        PageErrorBanner.IsVisible = false;
+        return hadError;
     }
 
     private void OnPageErrorCloseClick(object? sender, RoutedEventArgs e)
     {
+        // Dismissing the banner acknowledges the failure; the next shell refresh returns to 就绪.
+        _pageErrorStatus = null;
+        _pageErrorVisible = false;
+        _pageErrorText = string.Empty;
+        PageErrorText.Text = string.Empty;
         PageErrorBanner.IsVisible = false;
+        SetStatus("就绪");
         e.Handled = true;
     }
+
+    /// <summary>Runs the ordinary shell refresh without touching tabs; used by real-window tests.</summary>
+    public void RefreshShellForSelfTest() => UpdateShell();
 
     private void OpenDemoPreview(string key, Control? returnFocus, bool large = false)
     {
@@ -1898,6 +1980,8 @@ public partial class HostShellWindow : FluentWindow, IPluginViewHost
 
         if (SessionMask.IsVisible)
             _viewModel.SetStatus("会话已冻结 · 受保护内容已封存");
+        else if (_pageErrorVisible && _pageErrorStatus is not null)
+            _viewModel.SetStatus(_pageErrorStatus);
 
         _syncingTabs = true;
         try

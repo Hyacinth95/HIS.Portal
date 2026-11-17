@@ -156,18 +156,35 @@ public sealed class P2_051_052_HostTabTests(S3UiFixture fixture)
         {
             Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_THROW_PAGE", "1");
             var outcome = await fixture.TabHost.OpenAsync(S3UiFixture.Key);
-            return (outcome, fixture.Session.Window.TabCount, fixture.Session.Window.PageHostViewCount);
+            return (outcome,
+                tabs: fixture.Session.Window.TabCount,
+                views: fixture.Session.Window.PageHostViewCount,
+                empty: fixture.Session.Window.EmptyStateVisible);
         });
         Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_THROW_PAGE", null);
 
         Assert.Equal(PluginTabOpenResult.Failed, failed.outcome.Result);
         Assert.Equal("PageOpenFailed", failed.outcome.ReasonCode);
-        Assert.Equal(0, failed.TabCount);
-        Assert.Equal(0, failed.PageHostViewCount);
+        Assert.False(string.IsNullOrWhiteSpace(failed.outcome.Detail));
+        Assert.Equal(0, failed.tabs);
+        Assert.Equal(0, failed.views);
         var failedStatus = fixture.Session.Window.ShellStatusText;
+        Assert.Contains("打开页面失败", failedStatus, StringComparison.Ordinal);
+        Assert.True(fixture.Session.Window.PageErrorVisible);
+        Assert.Contains(failed.outcome.Detail, fixture.Session.Window.PageErrorTextForSelfTest, StringComparison.Ordinal);
+        Assert.Contains("已保留当前页面", fixture.Session.Window.PageErrorTextForSelfTest, StringComparison.Ordinal);
+        Assert.True(failed.empty, "the welcome state must stay mounted and visible.");
         var failedScreenshot = await fixture.Session.CaptureAsync("p2-051-page-open-failed");
-        Assert.False(string.IsNullOrWhiteSpace(failedStatus));
         Assert.True(failedScreenshot is not null && File.Exists(failedScreenshot), failedScreenshot);
+
+        // An ordinary shell refresh must not silently restore "就绪" while the failure is on screen.
+        await fixture.Session.RunOnUiAsync(() =>
+        {
+            fixture.Session.Window.RefreshShellForSelfTest();
+            return Task.CompletedTask;
+        });
+        Assert.True(fixture.Session.Window.PageErrorVisible);
+        Assert.Contains("打开页面失败", fixture.Session.Window.ShellStatusText, StringComparison.Ordinal);
 
         var events = S3Lab.ReadJournal(journalDirectory);
         Assert.DoesNotContain(events, item => item.Event == "page-created");
@@ -179,12 +196,89 @@ public sealed class P2_051_052_HostTabTests(S3UiFixture fixture)
         });
         Assert.Equal(PluginTabOpenResult.Opened, recovered.outcome.Result);
         Assert.Equal(1, recovered.TabCount);
+        Assert.False(fixture.Session.Window.PageErrorVisible);
+        Assert.Equal("就绪", fixture.Session.Window.ShellStatusText);
         var retryScreenshot = await fixture.Session.CaptureAsync("p2-051-page-open-retried");
         Assert.True(retryScreenshot is not null && File.Exists(retryScreenshot), retryScreenshot);
         await fixture.Session.RunOnUiAsync(async () =>
         {
             var page = fixture.Session.Bootstrapper.Tabs.Find(S3UiFixture.Key)!;
             await fixture.TabHost.CloseAsync(page, CloseDecision.Discard);
+            return true;
+        });
+    }
+
+    [Fact]
+    public async Task P2_051_OpenFailureKeepsTheCurrentPageAndRetryClearsTheError()
+    {
+        await fixture.ResetAsync();
+
+        var original = await fixture.Session.RunOnUiAsync(async () =>
+        {
+            var page = await fixture.Session.Window.OpenPlatformPageAsync(HostPageKeys.Workspace);
+            return (page, fixture.Session.Window.TabCount, fixture.Session.Window.PageHostViewCount, fixture.Session.Window.ActivePageKey);
+        });
+        Assert.NotNull(original.page);
+        Assert.Equal(1, original.TabCount);
+        Assert.Equal(1, original.PageHostViewCount);
+        Assert.Equal(HostPageKeys.Workspace, original.ActivePageKey);
+
+        var failed = await fixture.Session.RunOnUiAsync(async () =>
+        {
+            Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_THROW_PAGE", "1");
+            var outcome = await fixture.TabHost.OpenAsync(S3UiFixture.Key);
+            return (outcome,
+                fixture.Session.Window.TabCount,
+                fixture.Session.Window.PageHostViewCount,
+                fixture.Session.Window.ActivePageKey,
+                fixture.Session.Window.ShellStatusText,
+                fixture.Session.Window.PageErrorVisible,
+                fixture.Session.Window.PageErrorTextForSelfTest);
+        });
+        Environment.SetEnvironmentVariable("HIS_PORTAL_FIXTURE_THROW_PAGE", null);
+
+        Assert.Equal(PluginTabOpenResult.Failed, failed.outcome.Result);
+        Assert.Equal("PageOpenFailed", failed.outcome.ReasonCode);
+        Assert.Equal(1, failed.TabCount);
+        Assert.Equal(1, failed.PageHostViewCount);
+        Assert.Equal(HostPageKeys.Workspace, failed.ActivePageKey);
+        Assert.True(failed.PageErrorVisible);
+        Assert.Contains(failed.outcome.Detail, failed.PageErrorTextForSelfTest, StringComparison.Ordinal);
+        Assert.Contains("已保留当前页面", failed.PageErrorTextForSelfTest, StringComparison.Ordinal);
+        Assert.Contains("打开页面失败", failed.ShellStatusText, StringComparison.Ordinal);
+        var failedScreenshot = await fixture.Session.CaptureAsync("p2-051-open-failure-keeps-page");
+        Assert.True(failedScreenshot is not null && File.Exists(failedScreenshot), failedScreenshot);
+
+        await fixture.Session.RunOnUiAsync(() =>
+        {
+            fixture.Session.Window.RefreshShellForSelfTest();
+            return Task.CompletedTask;
+        });
+        Assert.True(fixture.Session.Window.PageErrorVisible);
+        Assert.Contains("打开页面失败", fixture.Session.Window.ShellStatusText, StringComparison.Ordinal);
+        Assert.Equal(HostPageKeys.Workspace, fixture.Session.Window.ActivePageKey);
+
+        var recovered = await fixture.Session.RunOnUiAsync(async () =>
+        {
+            var outcome = await fixture.TabHost.OpenAsync(S3UiFixture.Key);
+            return (outcome,
+                fixture.Session.Window.TabCount,
+                fixture.Session.Window.PageErrorVisible,
+                fixture.Session.Window.ShellStatusText);
+        });
+        Assert.Equal(PluginTabOpenResult.Opened, recovered.outcome.Result);
+        Assert.Equal(2, recovered.TabCount);
+        Assert.False(recovered.PageErrorVisible);
+        Assert.Equal("就绪", recovered.ShellStatusText);
+        var retryScreenshot = await fixture.Session.CaptureAsync("p2-051-open-failure-retried");
+        Assert.True(retryScreenshot is not null && File.Exists(retryScreenshot), retryScreenshot);
+
+        await fixture.Session.RunOnUiAsync(async () =>
+        {
+            var pluginPage = fixture.Session.Bootstrapper.Tabs.Find(S3UiFixture.Key)!;
+            await fixture.TabHost.CloseAsync(pluginPage, CloseDecision.Discard);
+            var workspace = fixture.Session.Bootstrapper.Tabs.Find(HostPageKeys.Workspace)!;
+            await fixture.TabHost.CloseAsync(workspace, CloseDecision.Discard);
             return true;
         });
     }

@@ -893,6 +893,57 @@ internal sealed class SelfTestRunner
                 && completionsAfterRetired == completionsBefore
                 && generationView.NavigationCompletedCount - completionsBefore == 4,
                 $"retired!=active={!ReferenceEquals(retiredView, activeView)}; before={phaseBefore}; retiredSuccess/Failed={afterRetired}; readyAfterRetired={readyAfterRetired}; retiredCompletions={completionsAfterRetired}（应为 {completionsBefore}）; foreign={afterForeign}; currentFailure={afterCurrentFailure}; currentSuccess={afterCurrentSuccess}; readyAfterSuccess={readyAfterSuccess}; acceptedCompletions={generationView.NavigationCompletedCount - completionsBefore}（仅 4 个 active sender 应计数）。");
+
+            // Actual-entry regression for the documented race: the delay has already completed and
+            // its continuation is queued, then the UI thread cancels and disposes the CTS before the
+            // continuation runs. The continuation may only use the captured token, must not fault
+            // unobserved, and must not time out the next generation.
+            var phaseBeforeDelayRace = generationView.NavigationPhase;
+            var attemptBeforeDelayRace = generationView.NavigationAttempt;
+            var delayCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var delayRaceTask = Task.CompletedTask;
+            var delayRaceThrew = false;
+            var nextAttempt = attemptBeforeDelayRace;
+            var loadingAfterRace = phaseBeforeDelayRace;
+            var faultsAfterRace = 0;
+            var restoredPhase = phaseBeforeDelayRace;
+            try
+            {
+                generationView.SetInitializationDelayForTest(_ => delayCompleted.Task);
+                delayRaceTask = generationView.BeginInitializationTimeoutForTest();
+                delayCompleted.SetResult();
+                generationView.StopInitializationTimeoutForTest();
+                generationView.SetInitializationDelayForTest(null);
+                generationView.BeginControlledNavigationForTest(expectedUri);
+                nextAttempt = generationView.NavigationAttempt;
+                try
+                {
+                    await delayRaceTask;
+                }
+                catch
+                {
+                    delayRaceThrew = true;
+                }
+                loadingAfterRace = generationView.NavigationPhase;
+                faultsAfterRace = generationView.InitializationTimeoutFaultCount;
+                generationView.InjectNavigationCompletedForTest(
+                    generationView.ActiveWebViewForTest, isSuccess: true, request: expectedUri);
+                restoredPhase = generationView.NavigationPhase;
+            }
+            finally
+            {
+                generationView.SetInitializationDelayForTest(null);
+            }
+            Check("webview-init-timeout-delay-complete-cancel",
+                !delayRaceThrew
+                && delayRaceTask.IsCompletedSuccessfully
+                && faultsAfterRace == 0
+                && phaseBeforeDelayRace == WebNavigationPhase.Ready
+                && nextAttempt == attemptBeforeDelayRace + 1
+                && loadingAfterRace == WebNavigationPhase.Loading
+                && restoredPhase == WebNavigationPhase.Ready,
+                $"threw={delayRaceThrew}; completed={delayRaceTask.Status}; faults={faultsAfterRace}; phase={phaseBeforeDelayRace}->{loadingAfterRace}->{restoredPhase}; attempt={attemptBeforeDelayRace}->{nextAttempt};（旧代际续体不得使新代际超时）。");
+
             var retiredDestroyedBefore = generationView.RetiredAdapterDestroyedCount;
             generationView.SimulateAdapterDestroyedForTest(retiredView);
             var afterOldDestroy = generationView.NavigationPhase;

@@ -29,6 +29,9 @@ public partial class WebDemoView : UserControl, IDisposable
     private readonly WebNavigationCoordinator _navigation = new();
     private NativeWebView? _webView;
     private CancellationTokenSource? _initializationCts;
+    private Task? _initializationTimeoutTask;
+    private Func<CancellationToken, Task>? _initializationDelayForTest;
+    private int _initializationTimeoutFaults;
     internal static TimeSpan? InitializationTimeoutForTestOverride { get; set; }
     private TimeSpan _initializationTimeoutDuration =
         InitializationTimeoutForTestOverride ?? TimeSpan.FromSeconds(12);
@@ -634,31 +637,77 @@ public partial class WebDemoView : UserControl, IDisposable
         StopInitializationTimeout();
         var cts = new CancellationTokenSource();
         _initializationCts = cts;
+        // Capture the token once, before the continuation can race with StopInitializationTimeout.
+        // The continuation must never read cts.Token again: Stop cancels and disposes the source,
+        // and reading Token from a disposed source throws ObjectDisposedException.
+        var token = cts.Token;
         var attempt = _navigation.Attempt;
         var view = _webView;
-        _ = RunInitializationTimeoutAsync(cts, attempt, view);
+        _initializationTimeoutTask = RunInitializationTimeoutAsync(token, attempt, view);
     }
 
+    internal int InitializationTimeoutFaultCount => _initializationTimeoutFaults;
+
+    internal bool InitializationTimeoutActive => _initializationCts is not null;
+
+    /// <summary>Runs the real timeout entry; the caller controls the delay completion.</summary>
+    internal Task BeginInitializationTimeoutForTest()
+    {
+        StartInitializationTimeout();
+        return _initializationTimeoutTask
+               ?? throw new InvalidOperationException("The initialization timeout task was not started.");
+    }
+
+    internal void StopInitializationTimeoutForTest() => StopInitializationTimeout();
+
+    internal void SetInitializationDelayForTest(Func<CancellationToken, Task>? delay) =>
+        _initializationDelayForTest = delay;
+
+    private Task DelayInitializationAsync(CancellationToken token) =>
+        _initializationDelayForTest?.Invoke(token)
+        ?? Task.Delay(_initializationTimeoutDuration, token);
+
     private async Task RunInitializationTimeoutAsync(
-        CancellationTokenSource cts, long attempt, NativeWebView? view)
+        CancellationToken token, long attempt, NativeWebView? view)
     {
         try
         {
-            await Task.Delay(_initializationTimeoutDuration, cts.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
+            try
+            {
+                await DelayInitializationAsync(token).ConfigureAwait(true);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
 
-        if (cts.Token.IsCancellationRequested || _disposed)
+            // Only the captured token is used from here on. A delay that completed just before the
+            // UI thread cancelled and disposed the source cannot throw on cts.Token, and a stale
+            // continuation cannot time out a newer attempt because Evaluate rechecks the instance.
+            await EvaluateInitializationTimeoutAsync(token, attempt, view).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            // The production timeout is fire-and-forget. Never leave a fault unobserved when the
+            // dispatcher is torn down or a platform callback throws; diagnostics keep the trail.
+            _initializationTimeoutFaults++;
+            _diagnostics?.RecordNote(
+                $"Web demo initialization timeout continuation failed: {ex.GetBaseException().Message}");
+        }
+    }
+
+    private async Task EvaluateInitializationTimeoutAsync(
+        CancellationToken token, long attempt, NativeWebView? view)
+    {
+        if (token.IsCancellationRequested || _disposed)
             return;
 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             // This one-shot is bound to the exact native instance and attempt. A stale callback
-            // cannot stop or time out a newer generation.
-            if (cts.Token.IsCancellationRequested
+            // cannot stop or time out a newer generation. Use only the captured token so a
+            // concurrently disposed CTS cannot throw ObjectDisposedException here.
+            if (token.IsCancellationRequested
                 || _disposed
                 || !ReferenceEquals(_webView, view)
                 || _navigation.Attempt != attempt)

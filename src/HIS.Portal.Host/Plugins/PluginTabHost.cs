@@ -16,6 +16,9 @@ public interface IPluginViewHost
 
     /// <summary>Removes and disposes a view that was never mounted.</summary>
     void AbandonPluginView(IHostPage page);
+
+    /// <summary>Reports a failed open to the shell without inventing a page or status.</summary>
+    void ReportPageOpenFailure(PluginTabOpenOutcome outcome) { }
 }
 
 public enum PluginTabOpenResult
@@ -288,8 +291,12 @@ public sealed class PluginTabHost
             _ = CloseAsync(adapter);
     }
 
-    private static PluginTabOpenOutcome Failed(string reasonCode, string detail) =>
-        new(PluginTabOpenResult.Failed, reasonCode, detail, null);
+    private PluginTabOpenOutcome Failed(string reasonCode, string detail)
+    {
+        var outcome = new PluginTabOpenOutcome(PluginTabOpenResult.Failed, reasonCode, detail, null);
+        _viewHost.ReportPageOpenFailure(outcome);
+        return outcome;
+    }
 }
 
 
