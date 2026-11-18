@@ -12,12 +12,15 @@
   <!--
     Avalonia 12 composite families require the resolved GlyphTypeface.FamilyName to contain the
     declared family name. "Segoe UI Variable Text/Display" are named instances of the canonical
-    "Segoe UI Variable" family, so the instance name alone is skipped by FontManager. The canonical
-    family is declared after each instance: the instance intent stays visible, and the variable
-    font is actually selected while the explicit Segoe UI / Microsoft YaHei UI fallbacks remain.
+    "Segoe UI Variable" family. The explicit variable-only keys below are used only on semantic
+    text styles that also set FontVariations; the full fallback stacks remain for ordinary text.
+    A full composite stack still resolves the 600 request to static Segoe UI Semibold on the
+    verified nightly build, so adding FontVariations alone is not sufficient.
   -->
   <FontFamily x:Key="PortalFontFamily">Segoe UI Variable Text, Segoe UI Variable, Segoe UI, Microsoft YaHei UI</FontFamily>
   <FontFamily x:Key="PortalDisplayFontFamily">Segoe UI Variable Display, Segoe UI Variable, Segoe UI, Microsoft YaHei UI</FontFamily>
+  <FontFamily x:Key="PortalDisplayVariableFontFamily">Segoe UI Variable Display</FontFamily>
+  <FontFamily x:Key="PortalTextVariableFontFamily">Segoe UI Variable Text</FontFamily>
   <FontFamily x:Key="PortalMonoFontFamily">Cascadia Mono, Consolas, monospace</FontFamily>
   <FontFamily x:Key="PortalIconFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 

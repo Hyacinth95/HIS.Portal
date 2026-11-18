@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "Avalonia": {
+        "type": "Direct",
+        "requested": "[12.2.999-cibuild0101076-alpha, )",
+        "resolved": "12.2.999-cibuild0101076-alpha",
+        "contentHash": "IlHSw9KjcG3hXj7RVCt68QvGwglupWljPXcNtks2PMyrkkkmUZtYX6u9soCXyv4dEmlqz7QhviP1sJLFU7U0ug==",
+        "dependencies": {
+          "Avalonia.BuildServices": "11.3.2",
+          "Avalonia.Remote.Protocol": "12.2.999-cibuild0101076-alpha",
+          "MicroCom.Runtime": "0.11.7"
+        }
+      },
+      "Avalonia.BuildServices": {
+        "type": "Transitive",
+        "resolved": "11.3.2",
+        "contentHash": "qHDToxto1e3hci5YqbG9n0Ty8mlp3zBUN5wT66wKqaDVzXyQ0do3EnRILd4Ke9jpvsktaPpgE0YjEk7hornryQ=="
+      },
+      "Avalonia.Remote.Protocol": {
+        "type": "Transitive",
+        "resolved": "12.2.999-cibuild0101076-alpha",
+        "contentHash": "ejBaRX5w2pHXyLANiFilqKlYkNahf3IdUyMXB+lWJsthd5jV0dTVdkd+5kL6Hjf7MfFlMzN/HJrvXPwKXLHjtQ=="
+      },
+      "MicroCom.Runtime": {
+        "type": "Transitive",
+        "resolved": "0.11.7",
+        "contentHash": "zCwrbHqXE77aR5+fMh+WVDBfnAFSqwsC69pM9iutyuuxGWXAB0KeAhhX7akWsqRcXSbgRNvRsVweXP2zVeVaEg=="
+      },
+      "his.portal.sdk": {
+        "type": "Project"
+      }
+    }
+  }
+}

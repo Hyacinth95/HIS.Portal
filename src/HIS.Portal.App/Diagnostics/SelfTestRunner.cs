@@ -1350,12 +1350,11 @@ internal sealed class SelfTestRunner
 
         var passed = plain is not null
                      && plain.FontFamily.Contains("Segoe UI Variable Text", StringComparison.Ordinal)
-                     && plain.FontFamily.Contains("Microsoft YaHei UI", StringComparison.Ordinal)
                      && plain.FontWeight == "DemiBold"
-                     && LatinUses(plain, "Segoe UI Semibold")
+                     && LatinUses(plain, "Segoe UI Variable")
                      && ChineseUsesYaHei(plain)
                      && navGroup is { FontWeight: "DemiBold" }
-                     && LatinUses(navGroup, "Segoe UI Semibold")
+                     && LatinUses(navGroup, "Segoe UI Variable")
                      && ChineseUsesYaHei(navGroup)
                      && navItem is { FontWeight: "Normal" }
                      && LatinUses(navItem, "Segoe UI Variable")
@@ -1366,7 +1365,7 @@ internal sealed class SelfTestRunner
                      && LatinUses(navButton, "Segoe UI Semibold")
                      && h1 is { FontSize: 20, LineHeight: 28, FontWeight: "DemiBold" }
                      && h1.FontFamily.Contains("Segoe UI Variable Display", StringComparison.Ordinal)
-                     && LatinUses(h1, "Segoe UI Semibold")
+                     && LatinUses(h1, "Segoe UI Variable")
                      && ChineseUsesYaHei(h1)
                      && clock is not null
                      && clock.FontFamily.Contains("Cascadia Mono SemiBold", StringComparison.Ordinal)
@@ -1656,3 +1655,5 @@ internal sealed class SelfTestRunner
 
     private sealed record CheckResult(string Name, string Status, bool Passed, string Detail);
 }
+
+

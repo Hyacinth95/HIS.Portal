@@ -35,64 +35,82 @@
   </Style>
 
   <Style Selector="TextBlock.H1">
-    <Setter Property="FontFamily" Value="{DynamicResource PortalDisplayFontFamily}" />
+    <Setter Property="FontFamily" Value="{DynamicResource PortalDisplayVariableFontFamily}" />
     <Setter Property="FontSize" Value="18" />
     <Setter Property="LineHeight" Value="24" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="LetterSpacing" Value="0.18" />
+    <Setter Property="FontVariations" Value="wght=600,opsz=18" />
   </Style>
 
   <Style Selector="TextBlock.H1Large">
-    <Setter Property="FontFamily" Value="{DynamicResource PortalDisplayFontFamily}" />
+    <Setter Property="FontFamily" Value="{DynamicResource PortalDisplayVariableFontFamily}" />
     <Setter Property="FontSize" Value="20" />
     <Setter Property="LineHeight" Value="28" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="LetterSpacing" Value="0.2" />
+    <Setter Property="FontVariations" Value="wght=600,opsz=20" />
   </Style>
 
   <Style Selector="TextBlock.H2">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalTextVariableFontFamily}" />
     <Setter Property="FontSize" Value="14" />
     <Setter Property="LineHeight" Value="20" />
     <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontVariations" Value="wght=600,opsz=14" />
   </Style>
 
   <Style Selector="TextBlock.CardTitle">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalTextVariableFontFamily}" />
     <Setter Property="FontSize" Value="14" />
     <Setter Property="LineHeight" Value="20.3" />
     <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontVariations" Value="wght=700,opsz=14" />
   </Style>
 
   <Style Selector="TextBlock.CardTitleSmall">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalTextVariableFontFamily}" />
     <Setter Property="FontSize" Value="13" />
     <Setter Property="LineHeight" Value="18.85" />
     <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontVariations" Value="wght=700,opsz=13" />
   </Style>
 
   <Style Selector="TextBlock.SectionTitle">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalTextVariableFontFamily}" />
     <Setter Property="FontSize" Value="13" />
     <Setter Property="LineHeight" Value="18.85" />
     <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontVariations" Value="wght=600,opsz=13" />
   </Style>
 
   <Style Selector="TextBlock.LabelStrong">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalTextVariableFontFamily}" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="LineHeight" Value="17.4" />
     <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontVariations" Value="wght=700,opsz=12" />
   </Style>
 
   <Style Selector="TextBlock.Body13">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalTextVariableFontFamily}" />
     <Setter Property="FontSize" Value="13" />
     <Setter Property="LineHeight" Value="18.85" />
+    <Setter Property="FontVariations" Value="wght=400,opsz=13" />
   </Style>
 
   <Style Selector="TextBlock.Body12">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalTextVariableFontFamily}" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="LineHeight" Value="17.4" />
+    <Setter Property="FontVariations" Value="wght=400,opsz=12" />
   </Style>
 
   <Style Selector="TextBlock.Small11">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalTextVariableFontFamily}" />
     <Setter Property="FontSize" Value="11" />
     <Setter Property="LineHeight" Value="15.95" />
+    <Setter Property="FontVariations" Value="wght=400,opsz=11" />
   </Style>
 
   <Style Selector="TextBlock.Caption">
@@ -258,13 +276,17 @@
   </Style>
 
   <Style Selector="Button.PrimaryButton TextBlock">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalTextVariableFontFamily}" />
     <Setter Property="Foreground" Value="White" />
     <Setter Property="LineHeight" Value="18.85" />
+    <Setter Property="FontVariations" Value="wght=400,opsz=13" />
   </Style>
 
   <Style Selector="Button.PrimaryButton AccessText">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalTextVariableFontFamily}" />
     <Setter Property="Foreground" Value="White" />
     <Setter Property="LineHeight" Value="18.85" />
+    <Setter Property="FontVariations" Value="wght=400,opsz=13" />
   </Style>
 
   <Style Selector="Button.SubButton">
@@ -379,13 +401,17 @@
 
   <!-- The shared TextBlock theme forces 13/Normal; group labels are 12/600 in the design. -->
   <Style Selector="Button.NavGroupHeader TextBlock">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalTextVariableFontFamily}" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="LineHeight" Value="17.4" />
     <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontVariations" Value="wght=600,opsz=12" />
   </Style>
 
   <Style Selector="Button.NavItem TextBlock.NavLabel">
+    <Setter Property="FontFamily" Value="{DynamicResource PortalTextVariableFontFamily}" />
     <Setter Property="LineHeight" Value="18.85" />
+    <Setter Property="FontVariations" Value="wght=400,opsz=13" />
   </Style>
 
   <Style Selector="Button.NavGroupHeader:pointerover /template/ ContentPresenter#PART_ContentPresenter">
@@ -1135,4 +1161,6 @@
   </Style>
 
 </Styles>
+
+
 
