@@ -408,6 +408,10 @@
     <Setter Property="FontVariations" Value="wght=600,opsz=12" />
   </Style>
 
+  <Style Selector="Button.NavGroupHeader TextBlock.NavLabel">
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+  </Style>
+
   <Style Selector="Button.NavItem TextBlock.NavLabel">
     <Setter Property="FontFamily" Value="{DynamicResource PortalTextVariableFontFamily}" />
     <Setter Property="LineHeight" Value="18.85" />
