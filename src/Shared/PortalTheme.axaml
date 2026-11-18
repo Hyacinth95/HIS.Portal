@@ -384,6 +384,10 @@
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 
+  <Style Selector="Button.NavGroupHeader TextBlock.NavLabel">
+    <Setter Property="Foreground" Value="{DynamicResource PortalText2Brush}" />
+  </Style>
+
   <Style Selector="Button.NavItem TextBlock.NavLabel">
     <Setter Property="LineHeight" Value="18.85" />
   </Style>
