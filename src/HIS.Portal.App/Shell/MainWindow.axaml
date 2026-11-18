@@ -73,9 +73,11 @@
         </Border>
 
         <TextBlock
+            x:Name="ShellProductTitle"
             VerticalAlignment="Center"
             FontFamily="{DynamicResource PortalTextVariableFontFamily}"
             FontSize="13"
+            LineHeight="18.85"
             FontWeight="SemiBold"
             FontVariations="wght=600,opsz=13"
             Text="AvaClient 门户" />
@@ -140,6 +142,7 @@
           VerticalAlignment="Center">
         <TextBox
             x:Name="GlobalSearchBox"
+            Classes="SearchInline"
             Padding="30,0,72,0"
             VerticalAlignment="Center"
             AutomationProperties.AutomationId="GlobalSearchBox"
@@ -186,9 +189,11 @@
 
               <Grid Height="28" Margin="4,6,6,0" Classes="NavSection">
                 <TextBlock
+                    x:Name="ShellNavProductTitle"
                     VerticalAlignment="Center"
                     FontFamily="{DynamicResource PortalTextVariableFontFamily}"
                     FontSize="12"
+                    LineHeight="17.4"
                     FontWeight="SemiBold"
                     FontVariations="wght=600,opsz=12"
                     Foreground="{DynamicResource PortalText2Brush}"
@@ -247,7 +252,7 @@
               </Button>
 
               <Grid Height="28" Margin="4,10,6,0" Classes="NavSection">
-                <TextBlock VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PortalText2Brush}" Text="收藏" />
+                <TextBlock x:Name="ShellNavFavoritesTitle" VerticalAlignment="Center" FontSize="12" LineHeight="17.4" FontWeight="SemiBold" Foreground="{DynamicResource PortalText2Brush}" Text="收藏" />
                 <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Classes="Icon10 Tertiary" Text="{DynamicResource GlyphChevronDown}" />
               </Grid>
 
@@ -277,7 +282,7 @@
               </Button>
 
               <Grid Height="28" Margin="4,10,6,0" ColumnDefinitions="Auto,*,Auto" Classes="NavSection">
-                <TextBlock VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PortalText2Brush}" Text="最近打开" />
+                <TextBlock x:Name="ShellNavRecentTitle" VerticalAlignment="Center" FontSize="12" LineHeight="17.4" FontWeight="SemiBold" Foreground="{DynamicResource PortalText2Brush}" Text="最近打开" />
                 <TextBlock
                     Grid.Column="2"
                     VerticalAlignment="Center"
@@ -690,3 +695,4 @@
 
   </Grid>
 </wnd:FluentWindow>
+

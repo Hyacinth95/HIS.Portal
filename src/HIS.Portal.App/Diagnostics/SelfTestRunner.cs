@@ -1279,6 +1279,10 @@ internal sealed class SelfTestRunner
         var homeBlocks = _window.GetVisualDescendants().OfType<TextBlock>().ToArray();
         Add("app-body-label", FirstText(homeBlocks, "今日预约"));
         Add("app-section-title", FirstText(homeBlocks, "最近接诊"));
+        Add("app-product-title", _window.FindControl<TextBlock>("ShellProductTitle"));
+        Add("app-nav-product-title", _window.FindControl<TextBlock>("ShellNavProductTitle"));
+        Add("app-nav-favorites-title", _window.FindControl<TextBlock>("ShellNavFavoritesTitle"));
+        Add("app-nav-recent-title", _window.FindControl<TextBlock>("ShellNavRecentTitle"));
 
         if (searchBox is not null)
         {
@@ -1328,6 +1332,10 @@ internal sealed class SelfTestRunner
         var textBox = Find(report, "textbox-search");
         var appBodyLabel = Find(report, "app-body-label");
         var appSectionTitle = Find(report, "app-section-title");
+        var appProductTitle = Find(report, "app-product-title");
+        var appNavProductTitle = Find(report, "app-nav-product-title");
+        var appNavFavoritesTitle = Find(report, "app-nav-favorites-title");
+        var appNavRecentTitle = Find(report, "app-nav-recent-title");
         var navItemRun = navItem?.VisibleRuns.FirstOrDefault(
             run => run.Text.Contains("工作台", StringComparison.Ordinal));
 
@@ -1394,6 +1402,11 @@ internal sealed class SelfTestRunner
                                 && run.Weight == "Normal")
                      && appBodyLabel is { FontSize: 12, LineHeight: 17.4 }
                      && appSectionTitle is { FontSize: 13, LineHeight: 18.85 }
+                     && appProductTitle is { FontSize: 13, LineHeight: 18.85 }
+                     && appNavProductTitle is { FontSize: 12, LineHeight: 17.4 }
+                     && appNavFavoritesTitle is { FontSize: 12, LineHeight: 17.4 }
+                     && appNavRecentTitle is { FontSize: 12, LineHeight: 17.4 }
+                     && textBox is { FontSize: 12, LineHeight: 17.4 }
                      && variableText600 is { ActualWeight: "Normal", Simulations: "None" }
                      && variableDisplay600 is { ActualWeight: "Normal", Simulations: "None" }
                      && cascadia600 is { ActualWeight: "Normal", Simulations: "None" }
@@ -1408,7 +1421,7 @@ internal sealed class SelfTestRunner
         Check(
             "font-wiring-shared",
             passed,
-            $"title={plain?.FontFamily}/{plain?.FontWeight}; nav={navGroup?.FontFamily}; navItemAncestor={navItem?.ButtonAncestor}; button={navButton?.FontFamily}; h1={h1?.FontFamily}/{h1?.FontSize}/{h1?.LineHeight}/{h1?.FontWeight}; clock={clock?.FontFamily} run={clockRun?.FamilyName}/{clockRun?.TypographicFamilyName}/{clockRun?.Weight}/{clockRun?.Simulations}; keycap={keycapControl?.FontFamily}/{keycapControl?.FontSize} run={keycapRun?.Weight}/{keycapRun?.Simulations}; icon={iconControl?.FontFamily}; textbox={textBox?.FontFamily} runs={textBox?.VisibleRuns.Count}; appBody={appBodyLabel?.FontSize}/{appBodyLabel?.LineHeight}; appSection={appSectionTitle?.FontSize}/{appSectionTitle?.LineHeight}; variable600={variableText600?.ActualWeight}/{variableText600?.Simulations}; cascadia600={cascadia600?.ActualWeight}/{cascadia600?.Simulations}; mono600={mono600?.GlyphFamily}/{mono600?.GlyphWeight}/{mono600?.Simulations}; embeddedHash={embeddedFontHash}; full600={fullStack600?.LatinLayoutWeight}/{fullStack600?.GlyphTypographicFamily}。");
+            $"title={plain?.FontFamily}/{plain?.FontWeight}; nav={navGroup?.FontFamily}; navItemAncestor={navItem?.ButtonAncestor}; button={navButton?.FontFamily}; h1={h1?.FontFamily}/{h1?.FontSize}/{h1?.LineHeight}/{h1?.FontWeight}; clock={clock?.FontFamily} run={clockRun?.FamilyName}/{clockRun?.TypographicFamilyName}/{clockRun?.Weight}/{clockRun?.Simulations}; keycap={keycapControl?.FontFamily}/{keycapControl?.FontSize} run={keycapRun?.Weight}/{keycapRun?.Simulations}; icon={iconControl?.FontFamily}; textbox={textBox?.FontFamily} runs={textBox?.VisibleRuns.Count}; appBody={appBodyLabel?.FontSize}/{appBodyLabel?.LineHeight}; appSection={appSectionTitle?.FontSize}/{appSectionTitle?.LineHeight}; appProduct={appProductTitle?.FontSize}/{appProductTitle?.LineHeight}; appNav={appNavProductTitle?.FontSize}/{appNavProductTitle?.LineHeight}; appFav={appNavFavoritesTitle?.FontSize}/{appNavFavoritesTitle?.LineHeight}; appRecent={appNavRecentTitle?.FontSize}/{appNavRecentTitle?.LineHeight}; search={textBox?.FontSize}/{textBox?.LineHeight}; variable600={variableText600?.ActualWeight}/{variableText600?.Simulations}; cascadia600={cascadia600?.ActualWeight}/{cascadia600?.Simulations}; mono600={mono600?.GlyphFamily}/{mono600?.GlyphWeight}/{mono600?.Simulations}; embeddedHash={embeddedFontHash}; full600={fullStack600?.LatinLayoutWeight}/{fullStack600?.GlyphTypographicFamily}。");
     }
 
     private void WriteFontProcessEvidence(string directory)
@@ -1655,5 +1668,6 @@ internal sealed class SelfTestRunner
 
     private sealed record CheckResult(string Name, string Status, bool Passed, string Detail);
 }
+
 
 
