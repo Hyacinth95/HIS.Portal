@@ -37,6 +37,13 @@ internal sealed record PortalFontControlInfo(
     [property: JsonPropertyName("fontWeight")] string FontWeight,
     [property: JsonPropertyName("fontStyle")] string FontStyle,
     [property: JsonPropertyName("lineHeight")] double? LineHeight,
+    [property: JsonPropertyName("letterSpacing")] double LetterSpacing,
+    [property: JsonPropertyName("textRenderingMode")] string TextRenderingMode,
+    [property: JsonPropertyName("textHintingMode")] string TextHintingMode,
+    [property: JsonPropertyName("baselinePixelAlignment")] string BaselinePixelAlignment,
+    [property: JsonPropertyName("layoutWidth")] double? LayoutWidth,
+    [property: JsonPropertyName("layoutHeight")] double? LayoutHeight,
+    [property: JsonPropertyName("layoutBaseline")] double? LayoutBaseline,
     [property: JsonPropertyName("buttonAncestor")] string? ButtonAncestor,
     [property: JsonPropertyName("visibleRuns")] IReadOnlyList<PortalFontRunInfo> VisibleRuns,
     [property: JsonPropertyName("standardRuns")] IReadOnlyList<PortalFontRunInfo> StandardRuns);
@@ -148,8 +155,13 @@ internal static class PortalFontProbe
             characterMatches,
             CheckFamilies(
                 "Segoe UI Variable Text",
+                "Segoe UI Variable Text Regular",
+                "Segoe UI Variable Text Semibold",
                 "Segoe UI Variable Display",
+                "Segoe UI Variable Display Regular",
+                "Segoe UI Variable Display Semibold",
                 "Segoe UI Variable",
+                "Segoe UI Semibold",
                 "Segoe UI",
                 "Microsoft YaHei UI",
                 "Cascadia Mono",
@@ -157,7 +169,13 @@ internal static class PortalFontProbe
                 "Segoe Fluent Icons"),
             ProbeFaces(
                 "Segoe UI Variable Text",
+                "Segoe UI Variable Text Regular",
+                "Segoe UI Variable Text Semibold",
                 "Segoe UI Variable Display",
+                "Segoe UI Variable Display Regular",
+                "Segoe UI Variable Display Semibold",
+                "Segoe UI Variable",
+                "Segoe UI Semibold",
                 "Segoe UI",
                 "Microsoft YaHei UI",
                 "Cascadia Mono",
@@ -330,11 +348,17 @@ internal static class PortalFontProbe
             : (double?)null;
 
         var visibleRuns = new List<PortalFontRunInfo>();
-        if (control is TextBlock { TextLayout: { } actualLayout })
+        TextLayout? actualLayout = null;
+        if (control is TextBlock { TextLayout: { } blockLayout })
+        {
+            actualLayout = blockLayout;
             visibleRuns.AddRange(ReadRuns(actualLayout));
+        }
 
         var standardRuns = ReadRuns(new TextLayout(StandardSample, typeface, size, Brushes.Black));
         var button = control.GetVisualAncestors().OfType<Button>().FirstOrDefault();
+        var letterSpacing = control is TextBlock textBlock ? textBlock.LetterSpacing : 0;
+        var (layoutWidth, layoutHeight, layoutBaseline) = LayoutMetrics(actualLayout);
 
         return new PortalFontControlInfo(
             name,
@@ -344,9 +368,49 @@ internal static class PortalFontProbe
             weight.ToString(),
             style.ToString(),
             lineHeight,
+            letterSpacing,
+            TextOptions.GetTextRenderingMode(control).ToString(),
+            TextOptions.GetTextHintingMode(control).ToString(),
+            TextOptions.GetBaselinePixelAlignment(control).ToString(),
+            layoutWidth,
+            layoutHeight,
+            layoutBaseline,
             button is null ? null : $"{button.GetType().Name}:{button.Name}:{button.Classes}",
             visibleRuns,
             standardRuns);
+    }
+
+    private static (double? Width, double? Height, double? Baseline) LayoutMetrics(TextLayout? layout)
+    {
+        if (layout is null)
+            return (null, null, null);
+
+        var baseline = layout.TextLines.Count > 0 ? layout.TextLines[0].Baseline : (double?)null;
+        return (layout.Width, layout.Height, baseline);
+    }
+
+    /// <summary>Reads a Button's real content text layout, including string content presenters.</summary>
+    internal static PortalFontControlInfo InspectButton(Button button, string name)
+    {
+        var textBlock = button.GetVisualDescendants().OfType<TextBlock>()
+            .FirstOrDefault(block => block.TextLayout is not null);
+        if (textBlock is not null)
+            return InspectControl(textBlock, name);
+
+        var presenter = button.GetVisualDescendants().OfType<TextPresenter>()
+            .FirstOrDefault(item => item.TextLayout is not null);
+        if (presenter?.TextLayout is not { } layout)
+            return InspectControl(button, name);
+
+        var info = InspectControl(button, name);
+        var (layoutWidth, layoutHeight, layoutBaseline) = LayoutMetrics(layout);
+        return info with
+        {
+            VisibleRuns = ReadRuns(layout),
+            LayoutWidth = layoutWidth,
+            LayoutHeight = layoutHeight,
+            LayoutBaseline = layoutBaseline
+        };
     }
 
     /// <summary>Reads the TextBox's actual inner TextPresenter layout after the caller has set text.</summary>
@@ -357,7 +421,15 @@ internal static class PortalFontProbe
         if (presenter?.TextLayout is not { } layout)
             return info;
 
-        return info with { VisibleRuns = ReadRuns(layout) };
+        var (layoutWidth, layoutHeight, layoutBaseline) = LayoutMetrics(layout);
+        return info with
+        {
+            VisibleRuns = ReadRuns(layout),
+            LetterSpacing = presenter.LetterSpacing,
+            LayoutWidth = layoutWidth,
+            LayoutHeight = layoutHeight,
+            LayoutBaseline = layoutBaseline
+        };
     }
 
     internal static IReadOnlyList<PortalFontRunInfo> ReadRuns(TextLayout layout)

@@ -334,7 +334,7 @@
                       CornerRadius="3">
                     <TextBlock
                         VerticalAlignment="Center"
-                        FontSize="11"
+                        Classes="Small11"
                         Foreground="{DynamicResource PortalSynBrush}"
                         Text="合成" />
                   </shared:DashedBorder>
@@ -456,7 +456,7 @@
                       CornerRadius="3">
                     <TextBlock
                         VerticalAlignment="Center"
-                        FontSize="11"
+                        Classes="Small11"
                         Foreground="{DynamicResource PortalSynBrush}"
                         Text="合成" />
                   </shared:DashedBorder>
@@ -549,7 +549,7 @@
                   </Border>
                 </Grid>
                 <TextBlock
-                    FontSize="11"
+                    Classes="Small11"
                     Foreground="{DynamicResource PortalText2Brush}"
                     Text="暂无业务插件，此处不提供安装入口"
                     TextWrapping="Wrap" />
@@ -692,7 +692,7 @@
                 </Border>
                 <TextBlock
                     Margin="2,0,8,0"
-                    FontSize="11"
+                    Classes="Small11"
                     Foreground="{DynamicResource PortalText3Brush}"
                     Text="切换" />
                 <Border Classes="Keycap">
@@ -703,7 +703,7 @@
                 </Border>
                 <TextBlock
                     Margin="2,0,0,0"
-                    FontSize="11"
+                    Classes="Small11"
                     Foreground="{DynamicResource PortalText3Brush}"
                     Text="关闭" />
               </StackPanel>
@@ -716,7 +716,7 @@
                   Orientation="Horizontal"
                   Spacing="4">
                 <TextBlock
-                    FontSize="11"
+                    Classes="Small11"
                     Foreground="{DynamicResource PortalText3Brush}"
                     Text="从左侧导航或" />
                 <Border Classes="Keycap">
@@ -726,7 +726,7 @@
                   <TextBlock Text="K" />
                 </Border>
                 <TextBlock
-                    FontSize="11"
+                    Classes="Small11"
                     Foreground="{DynamicResource PortalText3Brush}"
                     Text="打开页面" />
               </StackPanel>
@@ -754,8 +754,7 @@
                       <TextBlock
                           MaxWidth="520"
                           Margin="0,4,0,0"
-                          Classes="Secondary"
-                          FontSize="13"
+                          Classes="Secondary Body13"
                           Text="平台工作区、页面标签与运行诊断已经可用；业务功能尚待接入，目前仅以合成演示呈现其未来的信息结构。"
                           TextWrapping="Wrap" />
                       <StackPanel Margin="0,10,0,0" Orientation="Horizontal" Spacing="12">
@@ -768,7 +767,7 @@
                               CornerRadius="2" />
                           <TextBlock
                               VerticalAlignment="Center"
-                              FontSize="12"
+                              Classes="Body12"
                               Foreground="{DynamicResource PortalText2Brush}"
                               Text="实线实轨 = 真实可用" />
                         </StackPanel>
@@ -776,7 +775,7 @@
                           <shared:HatchSurface Width="9" Height="9" VerticalAlignment="Center" LineColor="#577B4B94" />
                           <TextBlock
                               VerticalAlignment="Center"
-                              FontSize="12"
+                              Classes="Body12"
                               Foreground="{DynamicResource PortalText2Brush}"
                               Text="虚线斜纹 = 待开发 · 合成演示" />
                         </StackPanel>
@@ -785,10 +784,10 @@
 
                     <StackPanel Grid.Column="1" Margin="0,2,0,0">
                       <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock FontSize="12" FontWeight="SemiBold" Text="平台就绪度" />
+                        <TextBlock Classes="LabelStrong" Text="平台就绪度" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
                           <TextBlock
-                              FontSize="12"
+                              Classes="Body12"
                               Foreground="{DynamicResource PortalText2Brush}"
                               Text="3 项可用 · 1 项待接入" />
                         </StackPanel>
@@ -798,21 +797,21 @@
                           <Border Height="8" Background="{DynamicResource PortalAccentBrush}" CornerRadius="2" />
                           <StackPanel Margin="0,6,0,0" Orientation="Horizontal" Spacing="4">
                             <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalAccentBrush}" Text="{DynamicResource GlyphCheck}" />
-                            <TextBlock FontSize="11" Text="平台工作区" />
+                            <TextBlock Classes="Small11" Text="平台工作区" />
                           </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="4,0">
                           <Border Height="8" Background="{DynamicResource PortalAccentBrush}" CornerRadius="2" />
                           <StackPanel Margin="0,6,0,0" Orientation="Horizontal" Spacing="4">
                             <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalAccentBrush}" Text="{DynamicResource GlyphCheck}" />
-                            <TextBlock FontSize="11" Text="页面标签" />
+                            <TextBlock Classes="Small11" Text="页面标签" />
                           </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="4,0">
                           <Border Height="8" Background="{DynamicResource PortalAccentBrush}" CornerRadius="2" />
                           <StackPanel Margin="0,6,0,0" Orientation="Horizontal" Spacing="4">
                             <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalAccentBrush}" Text="{DynamicResource GlyphCheck}" />
-                            <TextBlock FontSize="11" Text="运行诊断" />
+                            <TextBlock Classes="Small11" Text="运行诊断" />
                           </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="3" Margin="4,0,0,0">
@@ -826,7 +825,7 @@
                           </shared:DashedBorder>
                           <StackPanel Margin="0,6,0,0" Orientation="Horizontal" Spacing="4">
                             <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalSynBrush}" Text="{DynamicResource GlyphClock}" />
-                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="业务功能" />
+                            <TextBlock Classes="Small11" Foreground="{DynamicResource PortalSynBrush}" Text="业务功能" />
                           </StackPanel>
                         </StackPanel>
                       </Grid>
@@ -844,13 +843,12 @@
                         Grid.Column="1"
                         Margin="8,0,0,0"
                         VerticalAlignment="Center"
-                        FontSize="13"
-                        FontWeight="SemiBold"
+                        Classes="SectionTitle"
                         Text="开始使用" />
                     <TextBlock
                         Grid.Column="2"
                         VerticalAlignment="Center"
-                        FontSize="12"
+                        Classes="Body12"
                         Foreground="{DynamicResource PortalText2Brush}"
                         Text="真实入口会打开或激活页面标签" />
                   </Grid>
@@ -872,13 +870,13 @@
                               <TextBlock Classes="Icon18" Text="{DynamicResource GlyphTiles}" />
                             </Border>
                             <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
-                              <TextBlock FontSize="14" FontWeight="SemiBold" Text="平台工作区" />
+                              <TextBlock Classes="CardTitle" Text="平台工作区" />
                               <Border Classes="Tag Accent"><TextBlock Text="真实页面" /></Border>
                             </StackPanel>
                           </StackPanel>
                           <TextBlock
                               Height="36"
-                              FontSize="12"
+                              Classes="Body12"
                               Foreground="{DynamicResource PortalText2Brush}"
                               Text="了解导航、页面标签与快捷键的使用方式，是宿主的引导页面。"
                               TextWrapping="Wrap" />
@@ -891,7 +889,7 @@
                                 Content="打开工作区" />
                             <TextBlock
                                 VerticalAlignment="Center"
-                                FontSize="11"
+                                Classes="Small11"
                                 Foreground="{DynamicResource PortalText3Brush}"
                                 Text="重复打开将激活已有标签" />
                           </StackPanel>
@@ -915,13 +913,13 @@
                               <TextBlock Classes="Icon18" Text="{DynamicResource GlyphDiagnostics}" />
                             </Border>
                             <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
-                              <TextBlock FontSize="14" FontWeight="SemiBold" Text="运行诊断" />
+                              <TextBlock Classes="CardTitle" Text="运行诊断" />
                               <Border Classes="Tag Accent"><TextBlock Text="真实页面" /></Border>
                             </StackPanel>
                           </StackPanel>
                           <TextBlock
                               Height="36"
-                              FontSize="12"
+                              Classes="Body12"
                               Foreground="{DynamicResource PortalText2Brush}"
                               Text="查看实例、存储、插件状态与最近事件的本地诊断快照。"
                               TextWrapping="Wrap" />
@@ -934,7 +932,7 @@
                                 Content="打开诊断" />
                             <TextBlock
                                 VerticalAlignment="Center"
-                                FontSize="11"
+                                Classes="Small11"
                                 Foreground="{DynamicResource PortalText3Brush}"
                                 Text="重复打开将激活已有标签" />
                           </StackPanel>
@@ -953,8 +951,7 @@
                           </Border>
                           <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
                             <TextBlock
-                                FontSize="14"
-                                FontWeight="SemiBold"
+                                Classes="CardTitle"
                                 Foreground="{DynamicResource PortalText2Brush}"
                                 Text="业务插件" />
                             <Border Classes="Tag"><TextBlock Text="未开放" /></Border>
@@ -962,7 +959,7 @@
                         </StackPanel>
                         <TextBlock
                             Height="36"
-                            FontSize="12"
+                            Classes="Body12"
                             Foreground="{DynamicResource PortalText2Brush}"
                             Text="暂无业务插件。插件接入后，其页面会出现在这里与左侧导航中。"
                             TextWrapping="Wrap" />
@@ -973,7 +970,7 @@
                               Content="暂无业务插件" />
                           <TextBlock
                               VerticalAlignment="Center"
-                              FontSize="11"
+                              Classes="Small11"
                               Foreground="{DynamicResource PortalText3Brush}"
                               Text="不提供安装入口" />
                         </StackPanel>
@@ -991,13 +988,12 @@
                         Grid.Column="1"
                         Margin="8,0,0,0"
                         VerticalAlignment="Center"
-                        FontSize="13"
-                        FontWeight="SemiBold"
+                        Classes="SectionTitle"
                         Text="待开发功能预览" />
                     <TextBlock
                         Grid.Column="2"
                         VerticalAlignment="Center"
-                        FontSize="12"
+                        Classes="Body12"
                         Foreground="{DynamicResource PortalText2Brush}"
                         Text="点击仅打开合成预览弹层，不创建标签" />
                   </Grid>
@@ -1020,11 +1016,11 @@
                         <StackPanel Grid.Row="1" Margin="12,10,12,10" Spacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                           <Border Classes="IconBox Syn Small"><TextBlock Classes="Icon" Text="{DynamicResource GlyphKey}" /></Border>
-                          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="身份与权限" />
+                          <TextBlock VerticalAlignment="Center" Classes="CardTitleSmall" Text="身份与权限" />
                         </StackPanel>
                         <TextBlock
                             Height="36"
-                            FontSize="12"
+                            Classes="Body12"
                             Foreground="{DynamicResource PortalText2Brush}"
                             Text="示例身份、角色与权限来源的信息结构。"
                             TextWrapping="Wrap" />
@@ -1035,10 +1031,10 @@
                               Background="{DynamicResource PortalSynSoftBrush}"
                               BorderBrush="{DynamicResource PortalSynStrokeBrush}"
                               CornerRadius="3">
-                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
+                            <TextBlock Classes="Small11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
                           </shared:DashedBorder>
                           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
+                            <TextBlock Classes="Small11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
                             <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphChevronRight}" />
                           </StackPanel>
                         </Grid>
@@ -1062,11 +1058,11 @@
                         <StackPanel Grid.Row="1" Margin="12,10,12,10" Spacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                           <Border Classes="IconBox Syn Small"><TextBlock Classes="Icon" Text="{DynamicResource GlyphBell}" /></Border>
-                          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="通知中心" />
+                          <TextBlock VerticalAlignment="Center" Classes="CardTitleSmall" Text="通知中心" />
                         </StackPanel>
                         <TextBlock
                             Height="36"
-                            FontSize="12"
+                            Classes="Body12"
                             Foreground="{DynamicResource PortalText2Brush}"
                             Text="通道、未读数量与投递状态的示例呈现。"
                             TextWrapping="Wrap" />
@@ -1077,10 +1073,10 @@
                               Background="{DynamicResource PortalSynSoftBrush}"
                               BorderBrush="{DynamicResource PortalSynStrokeBrush}"
                               CornerRadius="3">
-                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
+                            <TextBlock Classes="Small11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
                           </shared:DashedBorder>
                           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
+                            <TextBlock Classes="Small11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
                             <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphChevronRight}" />
                           </StackPanel>
                         </Grid>
@@ -1104,11 +1100,11 @@
                         <StackPanel Grid.Row="1" Margin="12,10,12,10" Spacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                           <Border Classes="IconBox Syn Small"><TextBlock Classes="Icon" Text="{DynamicResource GlyphPuzzle}" /></Border>
-                          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="插件目录" />
+                          <TextBlock VerticalAlignment="Center" Classes="CardTitleSmall" Text="插件目录" />
                         </StackPanel>
                         <TextBlock
                             Height="36"
-                            FontSize="12"
+                            Classes="Body12"
                             Foreground="{DynamicResource PortalText2Brush}"
                             Text="示例插件卡片、演示版本与包验证状态。"
                             TextWrapping="Wrap" />
@@ -1119,10 +1115,10 @@
                               Background="{DynamicResource PortalSynSoftBrush}"
                               BorderBrush="{DynamicResource PortalSynStrokeBrush}"
                               CornerRadius="3">
-                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
+                            <TextBlock Classes="Small11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
                           </shared:DashedBorder>
                           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
+                            <TextBlock Classes="Small11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
                             <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphChevronRight}" />
                           </StackPanel>
                         </Grid>
@@ -1146,11 +1142,11 @@
                         <StackPanel Grid.Row="1" Margin="12,10,12,10" Spacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                           <Border Classes="IconBox Syn Small"><TextBlock Classes="Icon" Text="{DynamicResource GlyphStar}" /></Border>
-                          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="收藏与最近" />
+                          <TextBlock VerticalAlignment="Center" Classes="CardTitleSmall" Text="收藏与最近" />
                         </StackPanel>
                         <TextBlock
                             Height="36"
-                            FontSize="12"
+                            Classes="Body12"
                             Foreground="{DynamicResource PortalText2Brush}"
                             Text="收藏项与最近记录的示例列表。"
                             TextWrapping="Wrap" />
@@ -1161,10 +1157,10 @@
                               Background="{DynamicResource PortalSynSoftBrush}"
                               BorderBrush="{DynamicResource PortalSynStrokeBrush}"
                               CornerRadius="3">
-                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
+                            <TextBlock Classes="Small11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
                           </shared:DashedBorder>
                           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
+                            <TextBlock Classes="Small11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
                             <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphChevronRight}" />
                           </StackPanel>
                         </Grid>
@@ -1188,11 +1184,11 @@
                         <StackPanel Grid.Row="1" Margin="12,10,12,10" Spacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                           <Border Classes="IconBox Syn Small"><TextBlock Classes="Icon" Text="{DynamicResource GlyphSearch}" /></Border>
-                          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="业务搜索" />
+                          <TextBlock VerticalAlignment="Center" Classes="CardTitleSmall" Text="业务搜索" />
                         </StackPanel>
                         <TextBlock
                             Height="36"
-                            FontSize="12"
+                            Classes="Body12"
                             Foreground="{DynamicResource PortalText2Brush}"
                             Text="未来业务检索的关键词与结果结构。"
                             TextWrapping="Wrap" />
@@ -1203,10 +1199,10 @@
                               Background="{DynamicResource PortalSynSoftBrush}"
                               BorderBrush="{DynamicResource PortalSynStrokeBrush}"
                               CornerRadius="3">
-                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
+                            <TextBlock Classes="Small11" Foreground="{DynamicResource PortalSynBrush}" Text="待开发 · 合成演示" />
                           </shared:DashedBorder>
                           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                            <TextBlock FontSize="11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
+                            <TextBlock Classes="Small11" Foreground="{DynamicResource PortalText2Brush}" Text="预览" />
                             <TextBlock Classes="Icon10" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphChevronRight}" />
                           </StackPanel>
                         </Grid>
@@ -1467,7 +1463,7 @@
                   x:Name="SearchCountText"
                   Grid.Column="2"
                   VerticalAlignment="Center"
-                  FontSize="11"
+                  Classes="Small11"
                   Foreground="{DynamicResource PortalText3Brush}"
                   Text="0 项" />
             </Grid>
@@ -1568,7 +1564,7 @@
               <StackPanel Grid.Column="1" Margin="10,0,8,0">
                 <TextBlock
                     x:Name="DemoEyebrow"
-                    FontSize="11"
+                    Classes="Small11"
                     Foreground="{DynamicResource PortalSynBrush}" />
                 <TextBlock
                     x:Name="DemoTitle"
@@ -1608,7 +1604,7 @@
                 <TextBlock FontSize="12" FontWeight="SemiBold" Text="示例条目" />
                 <TextBlock
                     VerticalAlignment="Center"
-                    FontSize="11"
+                    Classes="Small11"
                     Foreground="{DynamicResource PortalText3Brush}"
                     Text="只读" />
               </StackPanel>
@@ -1737,7 +1733,7 @@
                 TextWrapping="Wrap" />
             <TextBlock
                 x:Name="CloseDialogHint"
-                FontSize="11"
+                Classes="Small11"
                 Foreground="{DynamicResource PortalText3Brush}"
                 Text="选择“取消”将保留当前标签、草稿和页面状态。"
                 TextWrapping="Wrap" />
@@ -1786,3 +1782,8 @@
 
   </Grid>
 </wnd:FluentWindow>
+
+
+
+
+

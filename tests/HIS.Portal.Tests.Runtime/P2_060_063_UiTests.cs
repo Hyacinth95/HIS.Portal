@@ -1,7 +1,10 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using HIS.Portal.Host.Navigation;
 using HIS.Portal.Host.Routing;
@@ -271,9 +274,11 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         await _fixture.ResetAsync();
         await Task.Delay(300);
 
+        var abMode = Environment.GetEnvironmentVariable("HIS_PORTAL_FONT_AB")?.Trim().ToLowerInvariant() ?? "default";
         var report = await Ui.RunOnUiAsync(async () =>
         {
             var window = Ui.Window;
+            ApplyTextAb(window, abMode);
             var titleBar = window.FindControl<Control>("TitleBarRoot");
             var navHost = window.FindControl<Control>("NavHost");
             var emptyState = window.FindControl<Control>("EmptyState");
@@ -298,6 +303,16 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
             Add("nav-group", FirstText(navBlocks, "页面导航"));
             Add("nav-item", FirstText(navBlocks, "平台工作区"));
             Add("welcome-h1", welcomeBlocks?.FirstOrDefault(block => block.Classes.Contains("H1Large")));
+            Add("readiness-title", FirstText(welcomeBlocks, "平台就绪度"));
+            Add("real-card-title", welcomeBlocks?.FirstOrDefault(block => block.Classes.Contains("CardTitle")));
+            Add("synthetic-card-title", welcomeBlocks?.FirstOrDefault(block => block.Classes.Contains("CardTitleSmall")));
+            Add("section-title", FirstText(welcomeBlocks, "开始使用"));
+            Add("card-body", welcomeBlocks?.FirstOrDefault(block => (block.Text ?? string.Empty).StartsWith("了解导航", StringComparison.Ordinal)));
+            Add("small-caption", FirstText(welcomeBlocks, "重复打开将激活已有标签"));
+            var primaryButton = window.FindControl<Button>("WelcomeWorkspaceButton")
+                ?? window.GetVisualDescendants().OfType<Button>()
+                    .FirstOrDefault(button => button.Classes.Contains("PrimaryButton")
+                                              && button.IsEffectivelyVisible);
             Add("clock-mono", window.FindControl<TextBlock>("HeaderClockText"));
             Add("date-caption", window.FindControl<TextBlock>("HeaderDateText"));
             Add("keycap-ctrl", keycap);
@@ -326,6 +341,15 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
             }
 
             var probe = PortalFontProbe.Inspect(window, controls.ToArray());
+            if (primaryButton is not null)
+            {
+                probe = probe with
+                {
+                    Controls = probe.Controls
+                        .Append(PortalFontProbe.InspectButton(primaryButton, "primary-button-text"))
+                        .ToList()
+                };
+            }
             if (searchBox is not null)
                 searchBox.Text = string.Empty;
             Ui.Window.CloseSearchForSelfTest();
@@ -336,7 +360,11 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         await File.WriteAllTextAsync(
             Path.Combine(lab.EvidenceDirectory, "font-host.json"),
             JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
-        Assert.NotNull(await Ui.CaptureAsync("font-host-after"));
+        var screenshot = await Ui.CaptureAsync("font-host-after");
+        Assert.NotNull(screenshot);
+        await WriteFontProcessEvidence(lab.EvidenceDirectory, Ui.Window, abMode, screenshot);
+        if (int.TryParse(Environment.GetEnvironmentVariable("HIS_PORTAL_FONT_HOLD_MS"), out var holdMs) && holdMs > 0)
+            await Task.Delay(holdMs);
 
         var plain = report.Controls.Single(control => control.Name == "title-product");
         Assert.Contains("Segoe UI Variable Text", plain.FontFamily, StringComparison.Ordinal);
@@ -374,11 +402,59 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         Assert.Equal(20, h1.FontSize);
         Assert.Equal("DemiBold", h1.FontWeight);
         Assert.Equal(28, h1.LineHeight);
+        Assert.Equal(0.2, h1.LetterSpacing);
+        Assert.Equal("Unspecified", h1.TextRenderingMode);
+        Assert.True(h1.LayoutWidth > 0);
+        Assert.True(h1.LayoutHeight > 0);
         Assert.Contains(
             h1.StandardRuns,
             run => run.Text.Contains('A', StringComparison.Ordinal)
                    && run.FamilyName.Contains("Segoe UI Semibold", StringComparison.Ordinal));
         AssertChineseUsesYaHei(h1, "welcome-h1");
+
+        var primary = report.Controls.Single(control => control.Name == "primary-button-text");
+        Assert.Equal(13, primary.FontSize);
+        Assert.Equal("Normal", primary.FontWeight);
+        Assert.True(primary.LayoutHeight > 0);
+        Assert.Contains(
+            primary.VisibleRuns,
+            run => run.Text.Any(character => character is >= '\u4E00' and <= '\u9FFF')
+                   && run.Weight == "Normal");
+
+        var cardTitle = report.Controls.Single(control => control.Name == "real-card-title");
+        Assert.Equal(14, cardTitle.FontSize);
+        Assert.Equal("Bold", cardTitle.FontWeight);
+        Assert.Equal(20.3, cardTitle.LineHeight);
+        Assert.Contains(
+            cardTitle.VisibleRuns,
+            run => run.Text.Any(character => character is >= '\u4E00' and <= '\u9FFF')
+                   && run.Weight == "Bold");
+
+        var syntheticTitle = report.Controls.Single(control => control.Name == "synthetic-card-title");
+        Assert.Equal(13, syntheticTitle.FontSize);
+        Assert.Equal("Bold", syntheticTitle.FontWeight);
+        Assert.Equal(18.85, syntheticTitle.LineHeight);
+
+        var readiness = report.Controls.Single(control => control.Name == "readiness-title");
+        Assert.Equal(12, readiness.FontSize);
+        Assert.Equal("Bold", readiness.FontWeight);
+        Assert.Equal(17.4, readiness.LineHeight);
+
+        var sectionTitle = report.Controls.Single(control => control.Name == "section-title");
+        Assert.Equal(13, sectionTitle.FontSize);
+        Assert.Equal("DemiBold", sectionTitle.FontWeight);
+        Assert.Equal(18.85, sectionTitle.LineHeight);
+
+        var cardBody = report.Controls.Single(control => control.Name == "card-body");
+        Assert.Equal(12, cardBody.FontSize);
+        Assert.Equal(17.4, cardBody.LineHeight);
+        Assert.True(cardBody.LayoutHeight > 0);
+
+        var smallCaption = report.Controls.Single(control => control.Name == "small-caption");
+        Assert.Equal(11, smallCaption.FontSize);
+        Assert.Equal(15.95, smallCaption.LineHeight);
+
+        Assert.Equal(17.4, report.Controls.Single(control => control.Name == "nav-group").LineHeight);
 
         var clock = report.Controls.Single(control => control.Name == "clock-mono");
         Assert.Contains("Cascadia Mono SemiBold", clock.FontFamily, StringComparison.Ordinal);
@@ -402,6 +478,7 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
 
         var icon = report.Controls.Single(control => control.Name == "icon-search");
         Assert.Contains("Segoe Fluent Icons", icon.FontFamily, StringComparison.Ordinal);
+        Assert.Equal("Unspecified", icon.TextRenderingMode);
         Assert.Contains(
             icon.VisibleRuns,
             run => run.FamilyName.Contains("Segoe Fluent Icons", StringComparison.Ordinal));
@@ -475,6 +552,92 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         Assert.Equal("DemiBold", fullStack600.LatinLayoutWeight);
         Assert.Equal("Segoe UI", fullStack600.GlyphTypographicFamily);
         Assert.Equal("None", fullStack600.LatinLayoutSimulations);
+
+        foreach (var family in new[]
+                 {
+                     "Segoe UI Variable Text", "Segoe UI Variable Text Regular",
+                     "Segoe UI Variable Text Semibold", "Segoe UI Variable Display",
+                     "Segoe UI Variable Display Regular", "Segoe UI Variable Display Semibold"
+                 })
+        {
+            var face = report.FaceProbes.Single(
+                item => item.RequestedFamily == family && item.RequestedWeight == "DemiBold");
+            Assert.Equal("Normal", face.ActualWeight);
+            Assert.Equal("None", face.Simulations);
+            Assert.Equal("Normal", face.LayoutWeight);
+        }
+        Assert.Equal("DemiBold", report.FaceProbes.Single(
+            item => item.RequestedFamily == "Segoe UI Semibold" && item.RequestedWeight == "DemiBold").ActualWeight);
+    }
+
+    private static void ApplyTextAb(Window window, string mode)
+    {
+        if (mode == "default")
+            return;
+
+        foreach (var control in window.GetVisualDescendants().OfType<Control>())
+        {
+            switch (mode)
+            {
+                case "antialias":
+                    TextOptions.SetTextRenderingMode(control, TextRenderingMode.Antialias);
+                    break;
+                case "antialias-none":
+                    TextOptions.SetTextRenderingMode(control, TextRenderingMode.Antialias);
+                    TextOptions.SetTextHintingMode(control, TextHintingMode.None);
+                    break;
+                case "antialias-light":
+                    TextOptions.SetTextRenderingMode(control, TextRenderingMode.Antialias);
+                    TextOptions.SetTextHintingMode(control, TextHintingMode.Light);
+                    break;
+                case "subpixel-aligned":
+                    TextOptions.SetTextRenderingMode(control, TextRenderingMode.SubpixelAntialias);
+                    TextOptions.SetBaselinePixelAlignment(control, BaselinePixelAlignment.Aligned);
+                    break;
+            }
+        }
+    }
+
+    private static async Task WriteFontProcessEvidence(
+        string directory,
+        Window window,
+        string abMode,
+        string screenshotPath)
+    {
+        var process = Process.GetCurrentProcess();
+        var hostAssembly = typeof(HIS.Portal.Host.Shell.HostShellWindow).Assembly;
+        var handle = window.TryGetPlatformHandle()?.Handle.ToInt64() ?? 0;
+        var screen = window.Screens.ScreenFromWindow(window);
+        static string Hash(string path)
+        {
+            using var stream = File.OpenRead(path);
+            return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        }
+
+        var evidence = new
+        {
+            commit = Environment.GetEnvironmentVariable("HIS_PORTAL_GIT_COMMIT") ?? "unknown",
+            pid = process.Id,
+            processPath = Environment.ProcessPath,
+            hostAssemblyPath = hostAssembly.Location,
+            hostAssemblySha256 = Hash(hostAssembly.Location),
+            windowHandle = handle,
+            clientWidth = window.ClientSize.Width,
+            clientHeight = window.ClientSize.Height,
+            renderScaling = window.RenderScaling,
+            screenScaling = screen?.Scaling,
+            abMode,
+            textRenderingMode = TextOptions.GetTextRenderingMode(window).ToString(),
+            textHintingMode = TextOptions.GetTextHintingMode(window).ToString(),
+            baselinePixelAlignment = TextOptions.GetBaselinePixelAlignment(window).ToString(),
+            screenshotPath,
+            screenshotSha256 = Hash(screenshotPath),
+            os = Environment.OSVersion.VersionString,
+            capturedAtUtc = DateTimeOffset.UtcNow
+        };
+        await File.WriteAllTextAsync(
+            Path.Combine(directory, "font-host-process.json"),
+            JsonSerializer.Serialize(evidence, new JsonSerializerOptions { WriteIndented = true }));
     }
 
     private static void AssertChineseUsesYaHei(PortalFontControlInfo control, string label)

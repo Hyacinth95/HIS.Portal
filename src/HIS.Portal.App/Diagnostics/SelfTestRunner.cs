@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Avalonia;
@@ -8,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using HIS.Portal.Contracts;
@@ -1291,6 +1293,9 @@ internal sealed class SelfTestRunner
         File.WriteAllText(
             Path.Combine(directory, "font-app.json"),
             JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
+        WriteFontProcessEvidence(directory);
+        if (int.TryParse(Environment.GetEnvironmentVariable("HIS_PORTAL_FONT_HOLD_MS"), out var holdMs) && holdMs > 0)
+            await Task.Delay(holdMs);
 
         static PortalFontControlInfo? Find(PortalFontProbeReport report, string name) =>
             report.Controls.FirstOrDefault(control => control.Name == name);
@@ -1398,6 +1403,41 @@ internal sealed class SelfTestRunner
             "font-wiring-shared",
             passed,
             $"title={plain?.FontFamily}/{plain?.FontWeight}; nav={navGroup?.FontFamily}; navItemAncestor={navItem?.ButtonAncestor}; button={navButton?.FontFamily}; h1={h1?.FontFamily}/{h1?.FontSize}/{h1?.LineHeight}/{h1?.FontWeight}; clock={clock?.FontFamily} run={clockRun?.FamilyName}/{clockRun?.TypographicFamilyName}/{clockRun?.Weight}/{clockRun?.Simulations}; keycap={keycapControl?.FontFamily}/{keycapControl?.FontSize} run={keycapRun?.Weight}/{keycapRun?.Simulations}; icon={iconControl?.FontFamily}; textbox={textBox?.FontFamily} runs={textBox?.VisibleRuns.Count}; variable600={variableText600?.ActualWeight}/{variableText600?.Simulations}; cascadia600={cascadia600?.ActualWeight}/{cascadia600?.Simulations}; mono600={mono600?.GlyphFamily}/{mono600?.GlyphWeight}/{mono600?.Simulations}; embeddedHash={embeddedFontHash}; full600={fullStack600?.LatinLayoutWeight}/{fullStack600?.GlyphTypographicFamily}。");
+    }
+
+    private void WriteFontProcessEvidence(string directory)
+    {
+        var process = Process.GetCurrentProcess();
+        var appAssembly = typeof(SelfTestRunner).Assembly;
+        var handle = _window.TryGetPlatformHandle()?.Handle.ToInt64() ?? 0;
+        var screen = _window.Screens.ScreenFromWindow(_window);
+        static string Hash(string path)
+        {
+            using var stream = File.OpenRead(path);
+            return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        }
+
+        var evidence = new
+        {
+            commit = Environment.GetEnvironmentVariable("HIS_PORTAL_GIT_COMMIT") ?? "unknown",
+            pid = process.Id,
+            processPath = Environment.ProcessPath,
+            appAssemblyPath = appAssembly.Location,
+            appAssemblySha256 = Hash(appAssembly.Location),
+            windowHandle = handle,
+            clientWidth = _window.ClientSize.Width,
+            clientHeight = _window.ClientSize.Height,
+            renderScaling = _window.RenderScaling,
+            screenScaling = screen?.Scaling,
+            textRenderingMode = TextOptions.GetTextRenderingMode(_window).ToString(),
+            textHintingMode = TextOptions.GetTextHintingMode(_window).ToString(),
+            baselinePixelAlignment = TextOptions.GetBaselinePixelAlignment(_window).ToString(),
+            os = Environment.OSVersion.VersionString,
+            capturedAtUtc = DateTimeOffset.UtcNow
+        };
+        File.WriteAllText(
+            Path.Combine(directory, "font-app-process.json"),
+            JsonSerializer.Serialize(evidence, new JsonSerializerOptions { WriteIndented = true }));
     }
 
     private static bool IsInsideWindow(Control control, Window window)
