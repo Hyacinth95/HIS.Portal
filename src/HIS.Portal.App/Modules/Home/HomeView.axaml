@@ -18,7 +18,7 @@
               Grid.Column="1"
               Margin="10,0,0,0"
               VerticalAlignment="Center"
-              FontSize="12"
+              Classes="Body12"
               Foreground="{DynamicResource PortalText2Brush}"
               Text="{Binding TodayText}" />
           <shared:DashedBorder
@@ -63,12 +63,12 @@
                   Text="{Binding NextWaitingInitial}" />
             </Border>
             <StackPanel Grid.Column="2" Margin="12,0,16,0" Spacing="2">
-              <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource PortalAccentBrush}" Text="下一位待接诊" />
+              <TextBlock Classes="Small11" FontWeight="SemiBold" Foreground="{DynamicResource PortalAccentBrush}" Text="下一位待接诊" />
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock FontSize="17" LineHeight="24" FontWeight="SemiBold" Text="{Binding NextWaitingPatientName}" />
                 <TextBlock
                     VerticalAlignment="Center"
-                    FontSize="12"
+                    Classes="Body12"
                     Foreground="{DynamicResource PortalText2Brush}"
                     Text="{Binding NextWaitingGenderAge}" />
                 <TextBlock
@@ -82,12 +82,12 @@
                 </Border>
               </StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="2">
-                <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="{Binding NextWaitingDepartment}" />
-                <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="· 预约 " />
+                <TextBlock Classes="Body12" Foreground="{DynamicResource PortalText2Brush}" Text="{Binding NextWaitingDepartment}" />
+                <TextBlock Classes="Body12" Foreground="{DynamicResource PortalText2Brush}" Text="· 预约 " />
                 <TextBlock Classes="Mono" FontSize="12" Text="{Binding NextWaitingTime}" />
-                <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text=" · 主诉：" />
+                <TextBlock Classes="Body12" Foreground="{DynamicResource PortalText2Brush}" Text=" · 主诉：" />
                 <TextBlock
-                    FontSize="12"
+                    Classes="Body12"
                     Foreground="{DynamicResource PortalText2Brush}"
                     Text="{Binding NextWaitingComplaint}"
                     TextTrimming="CharacterEllipsis" />
@@ -122,7 +122,7 @@
             <Grid ColumnDefinitions="*,*,*,*,*">
               <StackPanel Grid.Column="0">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="今日预约" />
+                  <TextBlock Classes="Body12" Foreground="{DynamicResource PortalText2Brush}" Text="今日预约" />
                   <shared:DashedBorder
                       Padding="5,0"
                       Height="18"
@@ -139,7 +139,7 @@
               </StackPanel>
 
               <StackPanel Grid.Column="1">
-                <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="待接诊" />
+                <TextBlock Classes="Body12" Foreground="{DynamicResource PortalText2Brush}" Text="待接诊" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <TextBlock Classes="Mono" FontSize="24" LineHeight="32" Text="{Binding WaitingVisits}" />
                   <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource PortalText3Brush}" Text="由本地记录实时计算" />
@@ -147,7 +147,7 @@
               </StackPanel>
 
               <StackPanel Grid.Column="2">
-                <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="已完成" />
+                <TextBlock Classes="Body12" Foreground="{DynamicResource PortalText2Brush}" Text="已完成" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <TextBlock Classes="Mono" FontSize="24" LineHeight="32" Text="{Binding CompletedVisits}" />
                   <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource PortalText3Brush}" Text="{Binding CompletedRateText}" />
@@ -155,7 +155,7 @@
               </StackPanel>
 
               <StackPanel Grid.Column="3">
-                <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="加急 / 优先" />
+                <TextBlock Classes="Body12" Foreground="{DynamicResource PortalText2Brush}" Text="加急 / 优先" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <TextBlock Classes="Mono" FontSize="24" LineHeight="32" Text="{Binding UrgentOrPriorityVisits}" />
                   <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource PortalText3Brush}" Text="{Binding UrgentPriorityText}" />
@@ -164,7 +164,7 @@
 
               <StackPanel Grid.Column="4">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="WebView 任务" />
+                  <TextBlock Classes="Body12" Foreground="{DynamicResource PortalText2Brush}" Text="WebView 任务" />
                   <shared:DashedBorder
                       Padding="5,0"
                       Height="18"
@@ -220,7 +220,7 @@
             <StackPanel>
               <Grid Margin="0,0,4,0" ColumnDefinitions="Auto,*,Auto">
                 <Border Classes="Rail" Height="12" />
-                <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="最近接诊" />
+                <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Classes="SectionTitle" Text="最近接诊" />
                 <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="前 4 条记录 · 点击打开详情" />
               </Grid>
               <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding RecentVisits}">
@@ -252,7 +252,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="4" VerticalAlignment="Center" Orientation="Horizontal" Spacing="5" IsVisible="{Binding IsWaiting}">
                           <Ellipse Width="7" Height="7" VerticalAlignment="Center" Fill="Transparent" Stroke="{DynamicResource PortalText3Brush}" StrokeThickness="1.5" />
-                          <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="待接诊" />
+                          <TextBlock Classes="Body12" Foreground="{DynamicResource PortalText2Brush}" Text="待接诊" />
                         </StackPanel>
                         <TextBlock Grid.Column="5" Margin="8,0,0,0" VerticalAlignment="Center" Classes="Icon10 Tertiary" Text="{DynamicResource GlyphChevronRight}" />
                       </Grid>
@@ -267,11 +267,11 @@
             <StackPanel>
               <Grid Margin="0,0,4,0" ColumnDefinitions="Auto,*,Auto">
                 <Border Classes="Rail" Height="12" />
-                <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="待处理患者" />
+                <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Classes="SectionTitle" Text="待处理患者" />
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
-                  <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text="共 " />
+                  <TextBlock Classes="Body12" Foreground="{DynamicResource PortalText2Brush}" Text="共 " />
                   <TextBlock Classes="Mono" FontSize="12" Text="{Binding WaitingVisits}" />
-                  <TextBlock FontSize="12" Foreground="{DynamicResource PortalText2Brush}" Text=" 位待接诊" />
+                  <TextBlock Classes="Body12" Foreground="{DynamicResource PortalText2Brush}" Text=" 位待接诊" />
                 </StackPanel>
               </Grid>
               <ItemsControl x:Name="WaitingQueueList" Margin="0,4,0,0" ItemsSource="{Binding WaitingQueue}">
@@ -312,7 +312,7 @@
 
         <StackPanel Margin="0,12,0,0" Orientation="Horizontal" Spacing="8">
           <Border Width="3" Height="12" VerticalAlignment="Center" Background="{DynamicResource PortalAccentBrush}" CornerRadius="2" />
-          <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="常用入口" />
+          <TextBlock VerticalAlignment="Center" Classes="SectionTitle" Text="常用入口" />
         </StackPanel>
         <Grid Margin="0,6,0,0" ColumnDefinitions="*,*,*">
           <Button
@@ -378,8 +378,11 @@
         <TextBlock Classes="Icon12" Foreground="{DynamicResource PortalText2Brush}" Text="{DynamicResource GlyphInfo}" />
         <TextBlock
             VerticalAlignment="Center"
+            Classes="Body13"
             Text="演示说明：单窗口运行 · 同一就诊号只打开一个标签 · 切换标签保留草稿。此处仅为说明，不是操作入口。" />
       </StackPanel>
     </Border>
   </Grid>
 </UserControl>
+
+

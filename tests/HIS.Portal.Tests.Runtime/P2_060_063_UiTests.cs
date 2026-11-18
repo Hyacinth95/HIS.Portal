@@ -303,6 +303,7 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
             Add("nav-group", FirstText(navBlocks, "页面导航"));
             Add("nav-item", FirstText(navBlocks, "平台工作区"));
             Add("welcome-h1", welcomeBlocks?.FirstOrDefault(block => block.Classes.Contains("H1Large")));
+            Add("welcome-body", welcomeBlocks?.FirstOrDefault(block => (block.Text ?? string.Empty).StartsWith("平台工作区、页面标签", StringComparison.Ordinal)));
             Add("readiness-title", FirstText(welcomeBlocks, "平台就绪度"));
             Add("real-card-title", welcomeBlocks?.FirstOrDefault(block => block.Classes.Contains("CardTitle")));
             Add("synthetic-card-title", welcomeBlocks?.FirstOrDefault(block => block.Classes.Contains("CardTitleSmall")));
@@ -318,7 +319,9 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
             Add("keycap-ctrl", keycap);
             Add("icon-search", icon);
             Add("button-text", FirstText(quickEntry?.GetVisualDescendants().OfType<TextBlock>(), "快捷入口"));
-            Add("button-semibold", FirstText(titleBlocks, "示例用户"));
+            Add("quick-entry-text", FirstText(titleBlocks, "快捷入口"));
+            Add("notification-text", FirstText(titleBlocks, "通知"));
+            Add("identity-button-text", FirstText(titleBlocks, "示例用户"));
 
             // The search TextBox lives in the real flyout: open it, type mixed text, let the
             // inner TextPresenter lay out, then probe its actual GlyphRuns before closing it.
@@ -415,6 +418,7 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         var primary = report.Controls.Single(control => control.Name == "primary-button-text");
         Assert.Equal(13, primary.FontSize);
         Assert.Equal("Normal", primary.FontWeight);
+        Assert.Equal(18.85, primary.LineHeight);
         Assert.True(primary.LayoutHeight > 0);
         Assert.Contains(
             primary.VisibleRuns,
@@ -444,6 +448,13 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         Assert.Equal(13, sectionTitle.FontSize);
         Assert.Equal("DemiBold", sectionTitle.FontWeight);
         Assert.Equal(18.85, sectionTitle.LineHeight);
+
+        var welcomeBody = report.Controls.Single(control => control.Name == "welcome-body");
+        Assert.Equal(13, welcomeBody.FontSize);
+        Assert.Equal(18.85, welcomeBody.LineHeight);
+        Assert.NotNull(h1.Left);
+        Assert.NotNull(welcomeBody.Left);
+        Assert.InRange(Math.Abs(h1.Left.Value - welcomeBody.Left.Value), 0, 1.0);
 
         var cardBody = report.Controls.Single(control => control.Name == "card-body");
         Assert.Equal(12, cardBody.FontSize);
@@ -483,19 +494,32 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
             icon.VisibleRuns,
             run => run.FamilyName.Contains("Segoe Fluent Icons", StringComparison.Ordinal));
 
-        var button = report.Controls.Single(control => control.Name == "button-text");
-        Assert.Contains("Microsoft YaHei UI", button.FontFamily, StringComparison.Ordinal);
-        AssertChineseUsesYaHei(button, "button-text");
+        Assert.Equal(18.85, plain.LineHeight);
 
-        var buttonSemiBold = report.Controls.Single(control => control.Name == "button-semibold");
-        Assert.NotNull(buttonSemiBold.ButtonAncestor);
-        Assert.Contains("Button", buttonSemiBold.ButtonAncestor, StringComparison.Ordinal);
-        var semiBoldRun = buttonSemiBold.VisibleRuns.First(run => run.Text.Contains("示例", StringComparison.Ordinal));
-        Assert.Equal("Microsoft YaHei UI", semiBoldRun.FamilyName);
-        Assert.Equal("Bold", semiBoldRun.Weight);
-        Assert.Equal("None", semiBoldRun.Simulations);
+        foreach (var (name, expectedSize, expectedLineHeight, expectedWeight) in new[]
+                 {
+                     ("quick-entry-text", 12d, 17.4d, "Normal"),
+                     ("notification-text", 12d, 17.4d, "Normal"),
+                     ("identity-button-text", 12d, 17.4d, "Normal")
+                 })
+        {
+            var item = report.Controls.Single(control => control.Name == name);
+            Assert.Equal(expectedSize, item.FontSize);
+            Assert.Equal(expectedLineHeight, item.LineHeight);
+            Assert.Equal(expectedWeight, item.FontWeight);
+            AssertChineseUsesYaHei(item, name);
+            Assert.Contains(
+                item.VisibleRuns,
+                run => run.Text.Any(character => character is >= '\u4E00' and <= '\u9FFF')
+                       && run.Weight == "Normal"
+                       && run.FamilyName.Contains("YaHei", StringComparison.Ordinal));
+        }
+
+        Assert.NotNull(report.Controls.Single(control => control.Name == "identity-button-text").ButtonAncestor);
 
         var textBox = report.Controls.Single(control => control.Name == "textbox-search");
+        Assert.Equal(12, textBox.FontSize);
+        Assert.Equal(17.4, textBox.LineHeight);
         Assert.NotEmpty(textBox.VisibleRuns);
         Assert.Contains(
             textBox.VisibleRuns,

@@ -262,6 +262,11 @@
     <Setter Property="LineHeight" Value="18.85" />
   </Style>
 
+  <Style Selector="Button.PrimaryButton AccessText">
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="LineHeight" Value="18.85" />
+  </Style>
+
   <Style Selector="Button.SubButton">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
@@ -637,7 +642,8 @@
   <Style Selector="TextBox.SearchInline">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="LineHeight" Value="17.4" />
     <Setter Property="Padding" Value="0" />
   </Style>
 

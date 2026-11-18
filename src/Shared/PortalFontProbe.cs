@@ -44,6 +44,8 @@ internal sealed record PortalFontControlInfo(
     [property: JsonPropertyName("layoutWidth")] double? LayoutWidth,
     [property: JsonPropertyName("layoutHeight")] double? LayoutHeight,
     [property: JsonPropertyName("layoutBaseline")] double? LayoutBaseline,
+    [property: JsonPropertyName("left")] double? Left,
+    [property: JsonPropertyName("top")] double? Top,
     [property: JsonPropertyName("buttonAncestor")] string? ButtonAncestor,
     [property: JsonPropertyName("visibleRuns")] IReadOnlyList<PortalFontRunInfo> VisibleRuns,
     [property: JsonPropertyName("standardRuns")] IReadOnlyList<PortalFontRunInfo> StandardRuns);
@@ -128,7 +130,11 @@ internal static class PortalFontProbe
         var topLevel = TopLevel.GetTopLevel(window);
         var results = new List<PortalFontControlInfo>(controls.Length);
         foreach (var (name, control) in controls)
-            results.Add(control is TextBox textBox ? InspectTextBox(textBox, name) : InspectControl(control, name));
+        {
+            var info = control is TextBox textBox ? InspectTextBox(textBox, name) : InspectControl(control, name);
+            var origin = control.TranslatePoint(new Point(0, 0), window);
+            results.Add(info with { Left = origin?.X, Top = origin?.Y });
+        }
 
         var characterMatches = new List<PortalFontCharacterMatch>();
         if (controls.Length > 0)
@@ -343,9 +349,12 @@ internal static class PortalFontProbe
         var stretch = TextElement.GetFontStretch(control);
         var typeface = new Typeface(family, style, weight, stretch);
 
-        var lineHeight = control is TextBlock { LineHeight: var height } && !double.IsNaN(height)
-            ? height
-            : (double?)null;
+        var lineHeight = control switch
+        {
+            TextBlock { LineHeight: var textHeight } when !double.IsNaN(textHeight) => textHeight,
+            TextBox { LineHeight: var boxHeight } when !double.IsNaN(boxHeight) => boxHeight,
+            _ => (double?)null
+        };
 
         var visibleRuns = new List<PortalFontRunInfo>();
         TextLayout? actualLayout = null;
@@ -375,6 +384,8 @@ internal static class PortalFontProbe
             layoutWidth,
             layoutHeight,
             layoutBaseline,
+            null,
+            null,
             button is null ? null : $"{button.GetType().Name}:{button.Name}:{button.Classes}",
             visibleRuns,
             standardRuns);
