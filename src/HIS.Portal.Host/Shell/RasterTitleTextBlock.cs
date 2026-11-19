@@ -8,6 +8,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Platform;
 using Avalonia.Threading;
@@ -149,13 +151,17 @@ internal sealed class RasterTitleTextBlock : TextBlock
         if (!RasterTitleRuntime.Enabled) return new(false, "runtime-off");
         var top = TopLevel.GetTopLevel(this);
         if (top is null) return new(false, "no-toplevel");
-        if (Math.Abs(top.RenderScaling - 1.0) > 0.001) return new(false, "render-scaling");
+        var effectiveScale = RasterTitleRuntime.TestScalingOverride ?? top.RenderScaling;
+        if (Math.Abs(effectiveScale - 1.0) > 0.001) return new(false, "render-scaling");
         if (Text is not ("平台工作区" or "运行诊断")) return new(false, "text-scope");
         if (Math.Abs(FontSize - 14.0) > 0.001) return new(false, "font-size");
         if (FontWeight != FontWeight.Bold) return new(false, "font-weight");
         if (FontStyle != FontStyle.Normal) return new(false, "font-style");
         if (FontStretch != FontStretch.Normal) return new(false, "font-stretch");
         if (Math.Abs(LineHeight - 20.3) > 0.001) return new(false, "line-height");
+        var supportedWidth = Text == "平台工作区" ? 70.0 : 56.0;
+        if (Math.Abs(Bounds.Width - supportedWidth) > 0.01 || Math.Abs(Bounds.Height - 21.0) > 0.01)
+            return new(false, "bounds");
         if (Opacity < 0.999 || !IsVisible) return new(false, "control-opacity-or-visibility");
         if (Focusable) return new(false, "interactive");
         var family = FontFamily?.ToString() ?? "";
@@ -167,32 +173,52 @@ internal sealed class RasterTitleTextBlock : TextBlock
             || fg.Opacity < 0.999)
             return new(false, "foreground");
 
-        // Proven background chain: no non-white background before the first
-        // opaque white surface; no opacity/effect/transform/visibility override.
+        // Full ancestor chain: before the first opaque white drawing surface,
+        // every Panel/Grid/Border/Control background must be opaque white; no
+        // non-white/complex/unknown layer may sit between title and that surface.
+        // Above the white surface ordinary backgrounds are covered, but every
+        // ancestor still participates in opacity/mask/effect/transform/visibility.
         var whiteFound = false;
         Control? v = this;
         while (v is not null)
         {
+            if (!v.IsVisible) return new(false, "ancestor-visibility");
             if (v.Opacity < 0.999) return new(false, "ancestor-opacity");
+            if (v.OpacityMask is not null) return new(false, "ancestor-opacity-mask");
             if (v.Effect is not null) return new(false, "ancestor-effect");
             if (!IsIdentityTransform(v.RenderTransform)) return new(false, "ancestor-transform");
-            if (v is Border border && border.Background is not null)
+            if (!IsKnownAncestor(v)) return new(false, "unknown-ancestor");
+            var background = BackgroundOf(v);
+            if (!whiteFound && background is not null)
             {
-                if (border.Background is not SolidColorBrush bg
+                if (background is not SolidColorBrush bg
                     || bg.Color.A != 255
                     || bg.Opacity < 0.999
                     || bg.Color != Colors.White)
                     return new(false, "ancestor-background");
                 whiteFound = true;
-                break;
             }
             v = v.Parent as Control;
         }
         if (!whiteFound) return new(false, "no-white-background");
         if (TextLayout is null) return new(false, "no-layout");
+        if (Math.Abs(TextLayout.Height - 20.3) > 0.01 || Math.Abs(TextLayout.Width - supportedWidth) > 0.01)
+            return new(false, "layout-bounds");
         if (!HasSupportedGlyphFace(TextLayout)) return new(false, "glyph-face");
         return new(true, "eligible");
     }
+
+    private static IBrush? BackgroundOf(Control control) => control switch
+    {
+        Border border => border.Background,
+        Panel panel => panel.Background,
+        TemplatedControl templated => templated.Background,
+        _ => null,
+    };
+
+    private static bool IsKnownAncestor(Control control) =>
+        control is Border or Panel or ContentPresenter or ContentControl or UserControl
+            or TemplatedControl or ScrollViewer or Window or TextBlock or RasterTitleTextBlock;
 
     private static bool IsIdentityTransform(ITransform? transform)
     {
@@ -298,7 +324,7 @@ internal sealed class RasterTitleTextBlock : TextBlock
         Add("fontFeatures", FontFeatures?.ToString());
         Add("foreground", (Foreground as SolidColorBrush)?.Color.ToString());
         Add("bounds", Bounds.Width.ToString("R", CultureInfo.InvariantCulture) + "x" + Bounds.Height.ToString("R", CultureInfo.InvariantCulture));
-        Add("scale", (TopLevel.GetTopLevel(this)?.RenderScaling ?? 0).ToString("R", CultureInfo.InvariantCulture));
+        Add("scale", (RasterTitleRuntime.TestScalingOverride ?? TopLevel.GetTopLevel(this)?.RenderScaling ?? 0).ToString("R", CultureInfo.InvariantCulture));
         Add("background", eligibility.Reason);
         Add("layout", RuntimeHelpers.GetHashCode(layout).ToString(CultureInfo.InvariantCulture));
         return sb.ToString();
@@ -412,6 +438,21 @@ internal sealed class RasterTitleTextBlock : TextBlock
         return result;
     }
 
+    private object[] Ancestry()
+    {
+        var rows = new List<object>();
+        Control? v = this;
+        while (v is not null)
+        {
+            var bg = BackgroundOf(v);
+            rows.Add(new { type = v.GetType().Name, background = bg?.ToString(), opacity = v.Opacity,
+                opacityMask = v.OpacityMask?.ToString(), effect = v.Effect?.GetType().Name,
+                transform = v.RenderTransform is null ? null : v.RenderTransform.Value.ToString(), visible = v.IsVisible });
+            v = v.Parent as Control;
+        }
+        return rows.ToArray();
+    }
+
     private void Record(string action, string detail)
     {
         if (ResourceLog.Count >= 64) ResourceLog.RemoveAt(0);
@@ -466,6 +507,7 @@ internal sealed class RasterTitleTextBlock : TextBlock
             lines,
             runs,
             eligibility = LastEligibility,
+            ancestry = Ancestry(),
             cacheBuilds = CacheBuilds,
             cacheCreated = CacheCreated,
             cacheDisposed = CacheDisposed,
@@ -492,6 +534,14 @@ internal static class RasterTitleRuntime
     public static bool Enabled { get; private set; } = InitialEnabled;
     public static event Action? Changed;
     public static string? DiagnosticsDirectory { get; set; }
+    private static double? _testScalingOverride;
+    public static double? TestScalingOverride => _testScalingOverride;
+    public static void SetTestScalingOverride(double? value)
+    {
+        if (_testScalingOverride == value) return;
+        _testScalingOverride = value;
+        Changed?.Invoke();
+    }
 
     public static void SetEnabled(bool enabled)
     {
@@ -520,6 +570,11 @@ internal static class RasterTitleRuntime
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 }
+
+
+
+
+
 
 
 

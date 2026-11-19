@@ -19,6 +19,7 @@ internal static class RasterTitlePreviewRuntime
     private static readonly Dictionary<Border, IBrush?> OriginalBackgrounds = new();
     private static readonly Dictionary<RasterTitleTextBlock, Border> BackgroundTargets = new();
     private static readonly List<(RasterTitleTextBlock Control, Panel Parent, int Index)> Detached = new();
+    private static readonly Dictionary<RasterTitleTextBlock, (double Width, double Height)> _bounds = new();
     private static Window? _window;
     private static DispatcherTimer? _timer;
     private static int _step;
@@ -64,30 +65,83 @@ internal static class RasterTitlePreviewRuntime
                 RasterTitleRuntime.SetEnabled(true);
                 break;
             case 2:
-                _stage = "background-gray";
-                SetBackground(false);
+                _stage = "panel-gray";
+                SetPanelBackground(new SolidColorBrush(Color.Parse("#E6ECEA")));
                 break;
             case 3:
-                _stage = "background-white";
-                SetBackground(true);
+                _stage = "panel-gradient";
+                SetPanelBackground(new LinearGradientBrush
+                {
+                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                    EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                    GradientStops = new GradientStops
+                    {
+                        new GradientStop(Color.Parse("#E6ECEA"), 0),
+                        new GradientStop(Colors.White, 1),
+                    },
+                });
                 break;
             case 4:
+                _stage = "panel-clear";
+                SetPanelBackground(null);
+                break;
+            case 5:
+                _stage = "ancestor-opacity";
+                SetAboveWhite(c => c.Opacity = 0.5);
+                break;
+            case 6:
+                _stage = "opacity-clear";
+                SetAboveWhite(c => c.Opacity = 1.0);
+                break;
+            case 7:
+                _stage = "ancestor-effect";
+                SetAboveWhite(c => c.Effect = new BlurEffect { Radius = 4 });
+                break;
+            case 8:
+                _stage = "effect-clear";
+                SetAboveWhite(c => c.Effect = null);
+                break;
+            case 9:
+                _stage = "ancestor-transform";
+                SetAboveWhite(c => c.RenderTransform = new ScaleTransform(1.1, 1.1));
+                break;
+            case 10:
+                _stage = "transform-clear";
+                SetAboveWhite(c => c.RenderTransform = null);
+                break;
+            case 11:
+                _stage = "bounds-oversize";
+                SetBoundsOversize(true);
+                break;
+            case 12:
+                _stage = "bounds-restore";
+                SetBoundsOversize(false);
+                break;
+            case 13:
+                _stage = "scaling-2x-test";
+                RasterTitleRuntime.SetTestScalingOverride(2.0);
+                break;
+            case 14:
+                _stage = "scaling-restore";
+                RasterTitleRuntime.SetTestScalingOverride(null);
+                break;
+            case 15:
                 _stage = "detached";
                 DetachTitles();
                 break;
-            case 5:
+            case 16:
                 _stage = "reattached";
                 ReattachTitles();
                 break;
-            case 6:
+            case 17:
                 _stage = "disabled";
                 RasterTitleRuntime.SetEnabled(false);
                 break;
-            case 7:
+            case 18:
                 _stage = "re-enabled";
                 RasterTitleRuntime.SetEnabled(true);
                 break;
-            case 8:
+            case 19:
                 _stage = "final-disabled";
                 RasterTitleRuntime.SetEnabled(false);
                 Probe(_stage);
@@ -99,23 +153,44 @@ internal static class RasterTitlePreviewRuntime
         DispatcherTimer.RunOnce(() => Probe(_stage), TimeSpan.FromMilliseconds(450));
     }
 
-    private static void SetBackground(bool white)
+    private static void SetPanelBackground(IBrush? brush)
     {
         foreach (var control in Controls)
         {
-            if (!BackgroundTargets.TryGetValue(control, out var border))
-            {
-                border = FindWhiteAncestor(control);
-                if (border is null) continue;
-                BackgroundTargets[control] = border;
-                if (!OriginalBackgrounds.ContainsKey(border)) OriginalBackgrounds[border] = border.Background;
-            }
-            border.Background = white
-                ? OriginalBackgrounds[border] ?? Brushes.White
-                : new SolidColorBrush(Color.Parse("#E6ECEA"));
+            if (control.Parent is not Panel panel) continue;
+            panel.Background = brush;
         }
     }
 
+    private static void SetAboveWhite(Action<Control> change)
+    {
+        var seen = new HashSet<Control>();
+        foreach (var control in Controls)
+        {
+            var white = FindWhiteAncestor(control);
+            var above = white?.Parent as Control;
+            if (above is not null && seen.Add(above)) change(above);
+        }
+    }
+
+    private static void SetBoundsOversize(bool oversize)
+    {
+        foreach (var control in Controls)
+        {
+            if (oversize)
+            {
+                if (!_bounds.ContainsKey(control)) _bounds[control] = (control.Width, control.Height);
+                control.Width = 84;
+                control.Height = 24;
+            }
+            else if (_bounds.TryGetValue(control, out var size))
+            {
+                control.Width = size.Width;
+                control.Height = size.Height;
+                _bounds.Remove(control);
+            }
+        }
+    }
     private static Border? FindWhiteAncestor(RasterTitleTextBlock control)
     {
         Control? v = control.Parent as Control;
@@ -208,6 +283,9 @@ internal static class RasterTitlePreviewRuntime
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 }
+
+
+
 
 
 
