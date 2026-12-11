@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:fui="using:AvaloniaFluentUI.Controls"
     xmlns:nav="using:HIS.Portal.Host.Navigation"
+    xmlns:shell="using:HIS.Portal.Host.Shell"
     xmlns:primitives="using:Avalonia.Controls.Primitives"
     xmlns:shared="using:HIS.Portal.Shared"
     xmlns:wnd="using:AvaloniaFluentUI.Windowing"
@@ -895,7 +896,7 @@
                               <TextBlock Classes="Icon18" Text="{DynamicResource GlyphTiles}" />
                             </Border>
                             <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
-                              <TextBlock Classes="CardTitle" Text="平台工作区" />
+                              <shell:RasterTitleTextBlock Classes="CardTitle" Text="平台工作区" />
                               <Border Classes="Tag Accent"><TextBlock Text="真实页面" /></Border>
                             </StackPanel>
                           </StackPanel>
@@ -938,7 +939,7 @@
                               <TextBlock Classes="Icon18" Text="{DynamicResource GlyphDiagnostics}" />
                             </Border>
                             <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
-                              <TextBlock Classes="CardTitle" Text="运行诊断" />
+                              <shell:RasterTitleTextBlock Classes="CardTitle" Text="运行诊断" />
                               <Border Classes="Tag Accent"><TextBlock Text="真实页面" /></Border>
                             </StackPanel>
                           </StackPanel>

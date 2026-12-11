@@ -28,6 +28,11 @@ public sealed class App : Application
         {
             var window = Bootstrap.CreateShellWindow();
             desktop.MainWindow = window;
+            if (string.Equals(Environment.GetEnvironmentVariable("HIS_PORTAL_RASTER_TITLE_CYCLE"), "1", StringComparison.Ordinal)
+                || string.Equals(Environment.GetEnvironmentVariable("HIS_PORTAL_RASTER_PROBE"), "1", StringComparison.Ordinal))
+            {
+                Shell.RasterTitlePreviewRuntime.Attach(window, Bootstrap.Options.DiagnosticsDirectory);
+            }
             desktop.ShutdownMode = Bootstrap.Options.IsSelfTest
                 ? ShutdownMode.OnExplicitShutdown
                 : ShutdownMode.OnMainWindowClose;
