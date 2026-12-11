@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Headless;
 using HIS.Portal.Host;
 using HIS.Portal.Host.Bootstrap;
 using HIS.Portal.Host.Diagnostics;
@@ -14,10 +15,15 @@ using HIS.Portal.State;
 namespace HIS.Portal.Tests.Runtime;
 
 /// <summary>
-/// A real Windows/Avalonia shell with one S4 composition: the exclusive store authority lease, the
-/// neutral test policy, the real session manager, route gate, lease service, instance registry and
-/// commit boundary. The plugin instance is loaded by this same runtime and promoted to Ready from the
+/// A real Avalonia shell with one S4 composition: the exclusive store authority lease, the neutral
+/// test policy, the real session manager, route gate, lease service, instance registry and commit
+/// boundary. The plugin instance is loaded by this same runtime and promoted to Ready from the
 /// authoritative snapshot.
+///
+/// Round34 Unit C constraint: no desktop/HWND window may be created, so the shell runs on the
+/// supported Avalonia headless windowing platform with headless drawing disabled and the real Skia
+/// renderer registered. That is the documented off-screen equivalent of <c>UsePlatformDetect()</c>:
+/// real App, real window, real dispatcher and the real Skia text pipeline, without a native window.
 /// </summary>
 public sealed class S4UiSession : IAsyncDisposable
 {
@@ -111,7 +117,8 @@ public sealed class S4UiSession : IAsyncDisposable
                 App.Bootstrap = bootstrapper;
                 App.InstanceGuard = null;
                 AppBuilder.Configure<App>()
-                    .UsePlatformDetect()
+                    .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+                    .UseSkia()
                     .LogToTrace()
                     .StartWithClassicDesktopLifetime([]);
             }

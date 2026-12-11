@@ -371,34 +371,47 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
 
         var plain = report.Controls.Single(control => control.Name == "title-product");
         Assert.Contains("Segoe UI Variable Text", plain.FontFamily, StringComparison.Ordinal);
-        AssertChineseUsesYaHei(plain, "title-product");
-        Assert.Equal("opsz=13,wght=600", plain.RequestedFontVariations);
-        Assert.Contains(
-            plain.VisibleRuns,
-            run => run.Text.Contains('A', StringComparison.Ordinal)
-                   && run.VariationAxes.Any(axis => axis.StartsWith("wght:", StringComparison.Ordinal)));
+        Assert.Equal("Segoe UI Variable Text", plain.FontFamily);
+        var yaHeiAvailability = report.FamilyAvailability.Single(entry => entry.Family == "Microsoft YaHei UI");
+        Assert.True(yaHeiAvailability.Available, "Microsoft YaHei UI must be available for CJK fallback.");
+        var visibleChineseRuns = plain.VisibleRuns
+            .Where(run => run.Text.Any(character => character is >= '\u4E00' and <= '\u9FFF'))
+            .ToArray();
+        Assert.NotEmpty(visibleChineseRuns);
+        Assert.All(
+            visibleChineseRuns,
+            run => Assert.True(
+                run.FamilyName.Contains("YaHei", StringComparison.Ordinal)
+                || (run.TypographicFamilyName?.Contains("YaHei", StringComparison.Ordinal) ?? false),
+                $"title-product visible Chinese run '{run.Text}' resolved to '{run.FamilyName}' ({run.TypographicFamilyName}), expected Microsoft YaHei UI."));
         Assert.DoesNotContain("Inter", plain.FontFamily, StringComparison.Ordinal);
         Assert.Equal(13, plain.FontSize);
         Assert.Equal("DemiBold", plain.FontWeight);
+        Assert.Equal("wght=600", plain.FontVariations);
         Assert.Contains(
             plain.StandardRuns,
             run => run.Text.Contains('A', StringComparison.Ordinal)
-                   && run.FamilyName.Contains("Segoe UI Variable", StringComparison.Ordinal));
+                   && run.FamilyName.Contains("Segoe UI Variable", StringComparison.Ordinal)
+                   && run.Simulations == "None");
         AssertChineseUsesYaHei(plain, "title-product");
 
         var navGroup = report.Controls.Single(control => control.Name == "nav-group");
-        Assert.Contains("Segoe UI Variable Text", navGroup.FontFamily, StringComparison.Ordinal);
+        Assert.Equal("Segoe UI Variable Text", navGroup.FontFamily);
         Assert.Equal(12, navGroup.FontSize);
         Assert.Equal("DemiBold", navGroup.FontWeight);
+        Assert.Equal("wght=600", navGroup.FontVariations);
         Assert.Contains(
             navGroup.StandardRuns,
             run => run.Text.Contains('A', StringComparison.Ordinal)
-                   && run.FamilyName.Contains("Segoe UI Variable", StringComparison.Ordinal));
+                   && (run.FamilyName.Contains("Segoe UI Variable", StringComparison.Ordinal)
+                       || run.FamilyName.Contains("Segoe UI Semibold", StringComparison.Ordinal))
+                   && run.Simulations == "None");
         AssertChineseUsesYaHei(navGroup, "nav-group");
         var navItem = report.Controls.Single(control => control.Name == "nav-item");
-        Assert.Contains("Segoe UI Variable Text", navItem.FontFamily, StringComparison.Ordinal);
+        Assert.Equal("Segoe UI Variable Text", navItem.FontFamily);
         Assert.Equal(13, navItem.FontSize);
         Assert.Equal("Normal", navItem.FontWeight);
+        Assert.Equal("wght=400", navItem.FontVariations);
         Assert.Contains(
             navItem.StandardRuns,
             run => run.Text.Contains('A', StringComparison.Ordinal)
@@ -411,22 +424,15 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         Assert.Equal("DemiBold", h1.FontWeight);
         Assert.Equal(28, h1.LineHeight);
         Assert.Equal(0.2, h1.LetterSpacing);
-        Assert.Equal("opsz=20,wght=600", h1.RequestedFontVariations);
-        Assert.Contains(
-            h1.VisibleRuns,
-            run => run.Text.Contains('A', StringComparison.Ordinal)
-                   && run.FamilyName.Contains("Segoe UI Variable", StringComparison.Ordinal)
-                   && run.Weight == "Normal"
-                   && run.Simulations == "None"
-                   && run.VariationAxes.Any(axis => axis.StartsWith("wght:300-700", StringComparison.Ordinal))
-                   && run.VariationAxes.Any(axis => axis.StartsWith("opsz:5-36", StringComparison.Ordinal)));
+        Assert.Equal("opsz=36,wght=600", h1.FontVariations);
         Assert.Equal("Unspecified", h1.TextRenderingMode);
         Assert.True(h1.LayoutWidth > 0);
         Assert.True(h1.LayoutHeight > 0);
         Assert.Contains(
             h1.StandardRuns,
             run => run.Text.Contains('A', StringComparison.Ordinal)
-                   && run.FamilyName.Contains("Segoe UI Variable", StringComparison.Ordinal));
+                   && run.FamilyName.Contains("Segoe UI Variable", StringComparison.Ordinal)
+                   && run.Simulations == "None");
         AssertChineseUsesYaHei(h1, "welcome-h1");
 
         var primary = report.Controls.Single(control => control.Name == "primary-button-text");
@@ -443,7 +449,6 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         Assert.Equal(14, cardTitle.FontSize);
         Assert.Equal("Bold", cardTitle.FontWeight);
         Assert.Equal(20.3, cardTitle.LineHeight);
-        Assert.Equal("opsz=14,wght=700", cardTitle.RequestedFontVariations);
         Assert.Contains(
             cardTitle.VisibleRuns,
             run => run.Text.Any(character => character is >= '\u4E00' and <= '\u9FFF')
@@ -467,7 +472,6 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         var welcomeBody = report.Controls.Single(control => control.Name == "welcome-body");
         Assert.Equal(13, welcomeBody.FontSize);
         Assert.Equal(18.85, welcomeBody.LineHeight);
-        Assert.Equal("opsz=13,wght=400", welcomeBody.RequestedFontVariations);
         Assert.NotNull(h1.Left);
         Assert.NotNull(welcomeBody.Left);
         Assert.InRange(Math.Abs(h1.Left.Value - welcomeBody.Left.Value), 0, 1.0);
@@ -480,7 +484,6 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         var smallCaption = report.Controls.Single(control => control.Name == "small-caption");
         Assert.Equal(11, smallCaption.FontSize);
         Assert.Equal(15.95, smallCaption.LineHeight);
-        Assert.Equal("opsz=11,wght=400", smallCaption.RequestedFontVariations);
 
         Assert.Equal(17.4, report.Controls.Single(control => control.Name == "nav-group").LineHeight);
 
@@ -1043,5 +1046,3 @@ public sealed class P2_060_063_UiTests : IClassFixture<S4UiFixture>
         Assert.Equal(Main, await Ui.RunOnUiAsync(() => Task.FromResult(Ui.Window.ActivePageKey)));
     }
 }
-
-

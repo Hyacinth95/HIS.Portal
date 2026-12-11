@@ -1,0 +1,112 @@
+<Project>
+
+  <!--
+    Round34 Unit C — single, explicit Avalonia 12.2.999 ("50b", commit
+    69304528a260e676b38e2178a7d54ec48d0c0) framework closure.
+
+    Why explicit <Reference> items instead of PackageReferences: the frozen framework is a local
+    build that carries the Round23 variable-design cache patch and the Round32 default-clone fix
+    (Avalonia.Base/GlyphTypeface + Avalonia.Skia/SkiaTypeface). A NuGet package reference would
+    silently replace those assemblies with the unpatched upstream copies of the same version.
+
+    Every path is rooted at $(FrameworkRoot) (see Directory.Build.props); no historical
+    round28/round33 HintPath is baked into the source tree. The companions that the local 50b
+    build did not emit (platform/interop/protocol assemblies, no font code) are taken from the
+    same-commit upstream build 12.2.999-cibuild0101076-alpha; provenance is recorded in
+    ../inputs/FRAMEWORK-50B-COMPOSITION.json and in the build/loaded manifests.
+
+    Import with:
+      <Import Project="..\..\eng\Framework50b.props" />        (src/<Project> or tests/<Project>)
+      <Import Project="..\..\..\..\eng\Framework50b.props" />  (third_party/AvaloniaFluentUI/src/<Project>)
+  -->
+
+  <ItemGroup>
+    <Reference Include="Avalonia">
+      <HintPath>$(FrameworkRoot)\Avalonia.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Base">
+      <HintPath>$(FrameworkRoot)\Avalonia.Base.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Controls">
+      <HintPath>$(FrameworkRoot)\Avalonia.Controls.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Markup">
+      <HintPath>$(FrameworkRoot)\Avalonia.Markup.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Markup.Xaml">
+      <HintPath>$(FrameworkRoot)\Avalonia.Markup.Xaml.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Skia">
+      <HintPath>$(FrameworkRoot)\Avalonia.Skia.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.HarfBuzz">
+      <HintPath>$(FrameworkRoot)\Avalonia.HarfBuzz.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Themes.Fluent">
+      <HintPath>$(FrameworkRoot)\Avalonia.Themes.Fluent.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Dialogs">
+      <HintPath>$(FrameworkRoot)\Avalonia.Dialogs.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Controls.ColorPicker">
+      <HintPath>$(FrameworkRoot)\Avalonia.Controls.ColorPicker.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Win32">
+      <HintPath>$(FrameworkRoot)\Avalonia.Win32.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Win32.Automation">
+      <HintPath>$(FrameworkRoot)\Avalonia.Win32.Automation.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Desktop">
+      <HintPath>$(FrameworkRoot)\Avalonia.Desktop.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Headless">
+      <HintPath>$(FrameworkRoot)\Avalonia.Headless.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Remote.Protocol">
+      <HintPath>$(FrameworkRoot)\Avalonia.Remote.Protocol.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.MicroCom">
+      <HintPath>$(FrameworkRoot)\Avalonia.MicroCom.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.OpenGL">
+      <HintPath>$(FrameworkRoot)\Avalonia.OpenGL.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Vulkan">
+      <HintPath>$(FrameworkRoot)\Avalonia.Vulkan.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Avalonia.Metal">
+      <HintPath>$(FrameworkRoot)\Avalonia.Metal.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- Fail fast with a diagnosable message instead of a cryptic missing-assembly error. -->
+  <Target Name="Round34VerifyFramework50b" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(FrameworkRoot)\Avalonia.Controls.dll')"
+           Text="FrameworkRoot '$(FrameworkRoot)' does not contain the Avalonia 12.2.999 (50b) closure. Pass -p:FrameworkRoot=&lt;dir&gt; pointing at the frozen framework." />
+    <Error Condition="!Exists('$(FrameworkRoot)\Avalonia.Desktop.dll')"
+           Text="FrameworkRoot '$(FrameworkRoot)' misses Avalonia.Desktop.dll (12.2.999 50b commit)." />
+    <Error Condition="!Exists('$(FrameworkRoot)\Avalonia.Remote.Protocol.dll')"
+           Text="FrameworkRoot '$(FrameworkRoot)' misses Avalonia.Remote.Protocol.dll (12.2.999 50b commit)." />
+  </Target>
+
+</Project>

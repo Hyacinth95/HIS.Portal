@@ -1,5 +1,7 @@
 # Avalonia Variable Font isolated preview
 
+> Historical preview record. On 2026-12-11 its history and independent App layout fixes were integrated into the main line. The final R35 font/framework implementation supersedes the nightly dependency setup below. Use `docs/verification/MAIN-INTEGRATION-20261211.md` and `scripts/build-main.ps1` for the current build; this document's old executable paths and "do not merge" instruction describe the original preview only.
+
 This worktree is a **non-production, reversible candidate**. The main repository remains at
 `1f379b6e754b2bb47c600fb1ad3ff6e4430383dd`; do not merge this branch into `master`.
 

@@ -18,15 +18,15 @@
 
 ## 字体使用
 
-本节记录 `master` 当前稳定实现的维护约定，不表示已通过原设计的字体观感验收。独立预览分支及仓外字体实验需按各自基线验证，不能直接套用本节的兼容结论。
+用户于 2026-12-11 确认字体验收和风格主题样式通过；主线采用 R35 的字体与框架实现。该产品验收决定不等同于所有平台和原生句柄测试均已执行。历史预览分支的旧字体兼容结论不能覆盖以下当前实现。
 
 Host 与 App 统一使用 `src/Shared/PortalResources.axaml` 的字体资源和 `src/Shared/PortalTheme.axaml` 的文字样式。新增页面优先复用现有资源与样式类，不在页面中另建字体栈，也不以全局加粗或放大字号代替字体修复。
 
 | 用途 | 资源 / 样式 | 使用约定 |
 | --- | --- | --- |
-| 正文、普通控件 | `PortalFontFamily` | Segoe UI Variable Text → Segoe UI Variable → Segoe UI → Microsoft YaHei UI；正文默认 13、Normal。 |
+| 正文、普通控件 | `PortalFontFamily` | 单一 Segoe UI Variable Text 别名；正文默认 13、Normal，中文字形经框架回退解析。 |
 | 展示标题 | `PortalDisplayFontFamily`；`H1`、`H1Large` | Display 字体栈；`H1` 为 18/24/600，欢迎页 `H1Large` 为 20/28/600。 |
-| 普通等宽文字、快捷键 | `PortalMonoFontFamily`；`Mono`、`Keycap` | Cascadia Mono → Consolas → monospace；普通字重 400，Keycap 为 11/16，不使用加粗时钟字体。 |
+| 普通等宽文字、快捷键 | `PortalMonoFontFamily`；`Mono`、`Keycap` | 单一 Cascadia Mono 别名；普通字重 400，Keycap 为 11/16，不使用加粗时钟字体。 |
 | 强调等宽文字、时钟 | `PortalMonoStrongFontFamily`；`MonoStrong` | 使用随应用嵌入的官方 Cascadia Mono SemiBold 静态字面；时钟为 12、600，无模拟加粗。 |
 | 字体图标 | `PortalIconFontFamily`；`Icon`、`Icon12` 等 | Segoe Fluent Icons → Segoe MDL2 Assets；保持图标专用字体，不能由正文样式覆盖。 |
 
@@ -36,8 +36,8 @@ Host 与 App 统一使用 `src/Shared/PortalResources.axaml` 的字体资源和 
 
 - 普通 `TextBlock` 必须保留共享基础样式中的 `FontFamily="{DynamicResource PortalFontFamily}"`。第三方 Fluent `TextBlock` ControlTheme 显式设置了 `DefaultFontFamily`，仅设置 Window 字体不足以统一文字；不要通过修改第三方主题修复此问题。
 - 保留 `H1` / `H1Large`、`Mono` / `MonoStrong`、`Keycap` 和 `Icon` 的专用字体覆盖。Button、TextBox 及其模板内文字也应使用对应门户字体。
-- UI / Display 栈中命名实例后的 canonical `Segoe UI Variable` 是 Avalonia 12 字体匹配兼容项，不能因看似重复而删除。本机 Normal Latin 实际使用 Segoe UI Variable；600 请求可回退到 Segoe UI 家族的真实 DemiBold 字面。`Segoe UI Semibold` 是实际字面名称，不是设计 CSS 另列的字体族。
-- 中文显式回退到 Microsoft YaHei UI。声明的字体栈不等于最终中文字形来源；不要仅凭截图认定宋体回退。
+- UI / Display 使用单一 Text / Display 别名及固定的 patched 50b 框架，不恢复旧 composite 栈或静态 Semibold 回退。共享样式保留 R35 的字体轴设置；读取实际 GlyphTypeface 验证，不能把属性值当作 native 轴读回。
+- 中文通过框架字体回退解析到 Microsoft YaHei UI。声明字符串不等于最终中文字形来源；不要仅凭截图认定宋体回退。
 - 不使用 Fira Code 等设计栈之外的本机字体作为替代，也不让新增字体功能依赖开发者机器预先安装字体。
 - WebView 内部 HTML / CSS 使用独立字体链路；修改 Avalonia 样式不会同步修改 WebView，需分别核对。
 

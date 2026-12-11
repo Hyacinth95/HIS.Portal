@@ -32,20 +32,24 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+
+  <Import Project="..\..\..\..\eng\Framework50b.props" />
+
   <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.2" ExcludeAssets="compile;runtime" PrivateAssets="all" />
     <AvaloniaResource Include="Assets\**\*.*" />
   </ItemGroup>
 
+
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.2.999-cibuild0101076-alpha" />
-    <PackageReference Include="Avalonia.Controls.ColorPicker" Version="12.2.999-cibuild0101076-alpha" />
-    <PackageReference Include="Avalonia.Skia" Version="12.2.999-cibuild0101076-alpha" />
-    <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.2.999-cibuild0068044-alpha" />
     <PackageReference Include="MicroCom.Runtime" Version="0.11.7" />
+    <!-- Round35 joint integration: single DataGridRoot, source rebuild against the 50b closure. -->
+    <Reference Include="Avalonia.Controls.DataGrid">
+      <HintPath>$(DataGridRoot)\Avalonia.Controls.DataGrid.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <PackageReference Include="Avalonia.Remote.Protocol" Version="12.1.2" ExcludeAssets="compile;runtime" PrivateAssets="all" />
+    <PackageReference Include="SkiaSharp" Version="4.155.2" />
   </ItemGroup>
 
 </Project>
-
-
-
-

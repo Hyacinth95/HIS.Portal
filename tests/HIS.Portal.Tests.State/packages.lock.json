@@ -108,6 +108,7 @@
           "HIS.Portal.SDK.Packaging": "[0.1.0-s0, )"
         }
       }
-    }
+    },
+    "net10.0/win-x64": {}
   }
 }

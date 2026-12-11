@@ -19,9 +19,13 @@
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
 
+
+  <Import Project="..\..\..\eng\Framework50b.props" />
+
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.2.999-cibuild0101076-alpha" />
+    <PackageReference Include="Avalonia" Version="12.1.2" ExcludeAssets="compile;runtime" PrivateAssets="all" />
   </ItemGroup>
+
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\HIS.Portal.SDK\HIS.Portal.SDK.csproj" />
@@ -29,11 +33,10 @@
     <ProjectReference Include="Private\Neutral.Private.Helper.V1.csproj" />
   </ItemGroup>
 
+
   <ItemGroup>
     <!-- The private dependency is its own project; its sources must not be compiled into the fixture. -->
     <Compile Remove="Private/**/*.cs" />
   </ItemGroup>
 
 </Project>
-
-

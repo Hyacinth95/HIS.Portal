@@ -37,6 +37,10 @@ generator package.
 
 ## Updating
 
+## Main-line integration update (2026-12-11)
+
+The accepted R35 integration additionally changes the project to consume the fixed patched Avalonia closure and compatible DataGrid through `eng/Framework50b.props`. `FluentControlStyles/Controls.axaml` retains the R35 compatibility change for the 50b resource set. The original copy notes above describe the 2026-11-09 import; the current project is not identical to that initial build configuration. The sibling upstream checkout is still not modified by portal builds.
+
 The copy is intentionally a snapshot. To refresh it, re-copy only `src/AvaloniaFluentUI/**`
 (without `bin`, `obj`, `.git`) from the reviewed upstream commit, replace `LICENSE`, `VERSION`
 and `SourceLink.props`, and re-apply only the project-file changes above. Do not build the

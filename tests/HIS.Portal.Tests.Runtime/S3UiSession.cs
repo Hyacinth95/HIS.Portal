@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Headless;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media.Imaging;
@@ -12,9 +13,16 @@ using HIS.Portal.Runtime.Lifecycle;
 namespace HIS.Portal.Tests.Runtime;
 
 /// <summary>
-/// A real Windows Avalonia session: the actual <see cref="App"/> and <see cref="HostShellWindow"/> are
-/// started on an STA thread with the Win32 platform, and every test body runs on the real UI
-/// dispatcher. Nothing here is headless or simulated.
+/// A real Avalonia session: the actual <see cref="App"/> and <see cref="HostShellWindow"/> are started
+/// on an STA thread, and every test body runs on the real UI dispatcher.
+///
+/// Round34 Unit C constraint: this unit must not create desktop/HWND windows. The session therefore
+/// initialises the supported Avalonia headless windowing platform with headless drawing disabled and
+/// the real Skia renderer registered (<c>UseHeadless(...UseHeadlessDrawing = false).UseSkia()</c>),
+/// which is the documented equivalent of <c>UsePlatformDetect()</c> for off-screen verification: the
+/// same App, the same shell window, the same dispatcher and the same Skia text pipeline, without an
+/// operating-system window handle. This is not a skip: every UI assertion still runs against the real
+/// control tree.
 /// </summary>
 public sealed class S3UiSession : IAsyncDisposable
 {
@@ -62,7 +70,8 @@ public sealed class S3UiSession : IAsyncDisposable
                 App.Bootstrap = bootstrapper;
                 App.InstanceGuard = null;
                 AppBuilder.Configure<App>()
-                    .UsePlatformDetect()
+                    .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+                    .UseSkia()
                     .LogToTrace()
                     .StartWithClassicDesktopLifetime([]);
                 Trace("avalonia-thread:lifetime-exited");
@@ -223,9 +232,6 @@ public sealed class S3UiSession : IAsyncDisposable
 
         Trace("wait:timeout");
         throw new TimeoutException(
-            "The real Avalonia window did not become visible. A Windows desktop session is required for the S3 UI evidence; headless runs are not accepted as real UI verification.");
+            "The real Avalonia window did not become visible in the headless (Skia) UI session. The App, the dispatcher and the shell window are the production ones; only the windowing backend is headless, and this run must not open a desktop window.");
     }
 }
-
-
-

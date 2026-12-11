@@ -1,13 +1,18 @@
 <Project>
-
-  <!--
-    All generated build output for HIS.Portal and its vendored Fluent UI project stays inside
-    this directory. The upstream Avalonia-Fluent-UI checkout is never an output target.
-  -->
   <PropertyGroup>
-    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+    <ArtifactsPath Condition="'$(ArtifactsPath)' == ''">$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
     <UseArtifactsOutput>true</UseArtifactsOutput>
     <NuGetAudit>false</NuGetAudit>
+    <!-- The accepted R35 framework and DataGrid travel with the repository. -->
+    <FrameworkRoot Condition="'$(FrameworkRoot)' == ''">$(MSBuildThisFileDirectory)third_party\Avalonia50b\lib</FrameworkRoot>
+    <DataGridRoot Condition="'$(DataGridRoot)' == ''">$(MSBuildThisFileDirectory)third_party\AvaloniaDataGrid50b\lib</DataGridRoot>
+    <FrameworkRoot>$([System.IO.Path]::TrimEndingDirectorySeparator($([System.IO.Path]::GetFullPath('$(FrameworkRoot)'))))</FrameworkRoot>
+    <DataGridRoot>$([System.IO.Path]::TrimEndingDirectorySeparator($([System.IO.Path]::GetFullPath('$(DataGridRoot)'))))</DataGridRoot>
   </PropertyGroup>
-
+  <!-- An explicitly empty global ArtifactsPath cannot be replaced; avoid the SDK /** glob. -->
+  <PropertyGroup Condition="'$(ArtifactsPath)' == ''">
+    <UseArtifactsOutput>false</UseArtifactsOutput>
+    <BaseOutputPath>bin\</BaseOutputPath>
+    <BaseIntermediateOutputPath>obj\</BaseIntermediateOutputPath>
+  </PropertyGroup>
 </Project>

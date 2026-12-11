@@ -4,13 +4,13 @@
     "net10.0": {
       "Avalonia": {
         "type": "Direct",
-        "requested": "[12.2.999-cibuild0101076-alpha, )",
-        "resolved": "12.2.999-cibuild0101076-alpha",
-        "contentHash": "IlHSw9KjcG3hXj7RVCt68QvGwglupWljPXcNtks2PMyrkkkmUZtYX6u9soCXyv4dEmlqz7QhviP1sJLFU7U0ug==",
+        "requested": "[12.1.2, )",
+        "resolved": "12.1.2",
+        "contentHash": "GHSe4qxjbqqxB570xuB4KtoD+Qhk3uKXJUXbelGYhGz/ti8xEoL7e5DGun8hcsXHondszPPBEdcC68szw7vUKg==",
         "dependencies": {
           "Avalonia.BuildServices": "11.3.2",
-          "Avalonia.Remote.Protocol": "12.2.999-cibuild0101076-alpha",
-          "MicroCom.Runtime": "0.11.7"
+          "Avalonia.Remote.Protocol": "12.1.2",
+          "MicroCom.Runtime": "0.11.6"
         }
       },
       "Avalonia.BuildServices": {
@@ -20,17 +20,18 @@
       },
       "Avalonia.Remote.Protocol": {
         "type": "Transitive",
-        "resolved": "12.2.999-cibuild0101076-alpha",
-        "contentHash": "ejBaRX5w2pHXyLANiFilqKlYkNahf3IdUyMXB+lWJsthd5jV0dTVdkd+5kL6Hjf7MfFlMzN/HJrvXPwKXLHjtQ=="
+        "resolved": "12.1.2",
+        "contentHash": "DdLTe9xKXxxfRcXmUw1trXZpBpz1YiZYWXx0DfMVPFAnkCszKsHLi67kaZfGJqtfQq2EySKd2qgRYX2QYkSxcg=="
       },
       "MicroCom.Runtime": {
         "type": "Transitive",
-        "resolved": "0.11.7",
-        "contentHash": "zCwrbHqXE77aR5+fMh+WVDBfnAFSqwsC69pM9iutyuuxGWXAB0KeAhhX7akWsqRcXSbgRNvRsVweXP2zVeVaEg=="
+        "resolved": "0.11.6",
+        "contentHash": "NdNWGDiZ6eS/Mf/9+QHR91cj1K7Hy+PX9yrHI/zM7xFYuj9IWT2uxtB6sCHjrnxAeLV9fut1R6zHDUGKX6f9lQ=="
       },
       "his.portal.sdk": {
         "type": "Project"
       }
-    }
+    },
+    "net10.0/win-x64": {}
   }
 }

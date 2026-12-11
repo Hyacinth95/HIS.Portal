@@ -1,0 +1,1290 @@
+{
+  "description": "R35 import input hashes; final integrated files may retain independent preview changes or portable build-path adaptations. The final build provenance identifies the actual Git source tree.",
+  "upstreamMaster": "eab026fa430148a66f195d71f46ca8f297eae45e",
+  "variablePreview": "fcc10f4b69bfa2c7a1b03d653a819bd72294a9b9",
+  "rasterPreview": "92e79f4fba106ba98c98396a7b017839086300b9",
+  "r35ReviewArchiveSHA256": "BC7D2904C41D78DA2CA7DD7164D121C1ED0741E8483355E3E97D3E73FEAB0155",
+  "visualAcceptance": "Explicit user acceptance on 2026-12-11",
+  "inputs": [
+    {
+      "path": "Directory.Build.props",
+      "sha256": "AF86F9E0BCC5FF61914265D142049214F4A90412B00BF1038C0B19A3A8618240",
+      "bytes": 4783
+    },
+    {
+      "path": "eng/Framework50b.props",
+      "sha256": "8E920626C50C5965DE0CE0CAF44B1D8DFD8DBFAFA817E96D6AF24C8616E5C7A7",
+      "bytes": 5058
+    },
+    {
+      "path": "NuGet.config",
+      "sha256": "7249790B7838A3059F7D26C8F494BD1C0AD211EF9F05ABC7F1F9D3C2FA5210F5",
+      "bytes": 964
+    },
+    {
+      "path": "src/HIS.Portal.App/App.axaml",
+      "sha256": "DEBFDA8F75EFC2BBB552F92BF06875185D4B930EB2C24EE589E5032122165D5E",
+      "bytes": 3871
+    },
+    {
+      "path": "src/HIS.Portal.App/App.axaml.cs",
+      "sha256": "4185AA4A270E5786592EF7A2623F2FED92B097B4B87C1B2812367ABD1F111088",
+      "bytes": 2089
+    },
+    {
+      "path": "src/HIS.Portal.App/app.manifest",
+      "sha256": "55D9CB6C3A54B7DC3BF399DD32B55FDB259E9791B6ACA63C967517495954A080",
+      "bytes": 809
+    },
+    {
+      "path": "src/HIS.Portal.App/Contracts/IModuleFactory.cs",
+      "sha256": "4EF14B646D52AE5E9DC4AC140AB8770545ACC90F48870E3FA98F9375FB82504E",
+      "bytes": 385
+    },
+    {
+      "path": "src/HIS.Portal.App/Contracts/IPageModule.cs",
+      "sha256": "482F0CC77B42F8A65FA0EBD22CF52D0B6E13AC8632A969DF76C32B42BCC8F48F",
+      "bytes": 362
+    },
+    {
+      "path": "src/HIS.Portal.App/Contracts/IVisitRepository.cs",
+      "sha256": "F1873632443AF6B181C9F1F0C47B4C2C843B39CE2EF48A41B23100CFD462AA79",
+      "bytes": 752
+    },
+    {
+      "path": "src/HIS.Portal.App/Diagnostics/SelfTestRunner.cs",
+      "sha256": "AEBB8C4DC3D795C42BC9C3690577873101B6406D18CC3C3F80E7D85B03861407",
+      "bytes": 96930
+    },
+    {
+      "path": "src/HIS.Portal.App/HIS.Portal.App.csproj",
+      "sha256": "498F8CDFDA9C5512782FAA7D38BFA873785BCC2F5C81938FA0FFE5285491198F",
+      "bytes": 3471
+    },
+    {
+      "path": "src/HIS.Portal.App/Infrastructure/Demo/DemoVisitRepository.cs",
+      "sha256": "AADDE4369B46D223EC877F944996A50799F4F825DD752931A8B4FAD1EFE7505D",
+      "bytes": 7621
+    },
+    {
+      "path": "src/HIS.Portal.App/Infrastructure/Platform/NativeWindowProbe.cs",
+      "sha256": "A008463C8287542D0A1E128CE95B365AF73545CD1D8CA9C8B0945EB4AED9405B",
+      "bytes": 2395
+    },
+    {
+      "path": "src/HIS.Portal.App/Infrastructure/Platform/WebViewProfile.cs",
+      "sha256": "1D880472A2341BDAF4DE631366A95C618AE817E8E558CC2800086477C10AAF38",
+      "bytes": 1222
+    },
+    {
+      "path": "src/HIS.Portal.App/Modules/Home/HomeView.axaml",
+      "sha256": "2C3690CCE34F7E00AFE49684F3815582E286C05E81D87C20712F474C9EC14175",
+      "bytes": 22685
+    },
+    {
+      "path": "src/HIS.Portal.App/Modules/Home/HomeViewModel.cs",
+      "sha256": "EFA81661980FD063BA656BEC6CAF1B5CB6B0C88341BD61DEA34D646EE8084499",
+      "bytes": 3999
+    },
+    {
+      "path": "src/HIS.Portal.App/Modules/Outpatient/VisitDetailView.axaml.cs",
+      "sha256": "7E8C0294BE73B6E11BEDC5F3D3DEA2EAA543079E2340A0B7FFD9E10B85F1665A",
+      "bytes": 7647
+    },
+    {
+      "path": "src/HIS.Portal.App/Modules/Outpatient/VisitListView.axaml",
+      "sha256": "18BB3E631E0697CC28A9227C61842D07CFEF4505695EE6F115E0F9C2F6D605BA",
+      "bytes": 16816
+    },
+    {
+      "path": "src/HIS.Portal.App/Modules/Outpatient/VisitListView.axaml.cs",
+      "sha256": "21B5FC2C60EF7636070A88D5A2A4A644FBE6A342B2C3FD4121B35A633A6A31D3",
+      "bytes": 11130
+    },
+    {
+      "path": "src/HIS.Portal.App/Modules/WebDemo/WebDemoViewModel.cs",
+      "sha256": "B3F3D63F3CDE26612157893D75A570610987B5314FBEE516994321E041D5A124",
+      "bytes": 4530
+    },
+    {
+      "path": "src/HIS.Portal.App/Properties/AssemblyInfo.cs",
+      "sha256": "907FABCDA442C3B29A2CA372AB53EC46255829427069E48D2752CF96C9C8022C",
+      "bytes": 91
+    },
+    {
+      "path": "src/HIS.Portal.App/Shell/MainWindow.axaml",
+      "sha256": "BA504298DB436514D9CE99975F8185455B3B00F22C787F5AF77704D5377736B6",
+      "bytes": 32009
+    },
+    {
+      "path": "src/HIS.Portal.App/Shell/MainWindowViewModel.cs",
+      "sha256": "FC86A2D4CCB1D143E2D912ADDBBC87B29C8A9E3C6B78C0EC956B645D4B9FF623",
+      "bytes": 8789
+    },
+    {
+      "path": "src/HIS.Portal.Host/App.axaml",
+      "sha256": "FEE7D4A3AF8777EE1BF08B3807C0A1BD17D3B15BC3378B620383807C770A95EA",
+      "bytes": 4741
+    },
+    {
+      "path": "src/HIS.Portal.Host/App.axaml.cs",
+      "sha256": "698B16B0D4418D00F384EA5B9E0101A0FE0A2AF38D9ADA6AD2ABB97551219C31",
+      "bytes": 4754
+    },
+    {
+      "path": "src/HIS.Portal.Host/app.manifest",
+      "sha256": "E01CF8E47EFB7E678AF2A2ADE18EB247E6ED19ADC7F5F929313CF9EE396153BE",
+      "bytes": 515
+    },
+    {
+      "path": "src/HIS.Portal.Host/Bootstrap/HostBootstrapper.cs",
+      "sha256": "7AE689A63439760C22D409A3C43A9F0C19505F10751B8599C82AD5B1058CCC3E",
+      "bytes": 4576
+    },
+    {
+      "path": "src/HIS.Portal.Host/Bootstrap/HostOptions.cs",
+      "sha256": "B8495CF44288D8B55AC179F489765648828E72FA794CFFCA7FD62A0378E59D63",
+      "bytes": 15287
+    },
+    {
+      "path": "src/HIS.Portal.Host/DesktopCompat.cs",
+      "sha256": "6BA432274B9559C42DE870924007988B53696484F282F2F333E25A96769B16C1",
+      "bytes": 205
+    },
+    {
+      "path": "src/HIS.Portal.Host/Diagnostics/PortalFontProbeBridge.cs",
+      "sha256": "361930FBB63059A555BD67E006610DB9F0AE70775D423D78DAD51AA686E7A400",
+      "bytes": 1306
+    },
+    {
+      "path": "src/HIS.Portal.Host/Directory.Build.targets",
+      "sha256": "0F27E18252C237B8107E1F7EB05186AB7030E96D07F5111E3799E0D06E6B408C",
+      "bytes": 1494
+    },
+    {
+      "path": "src/HIS.Portal.Host/HIS.Portal.Host.csproj",
+      "sha256": "00EF436B66F6B519E98CF937D5303B0EAA1EE227F759AD16A7B2E0B720870AB8",
+      "bytes": 4353
+    },
+    {
+      "path": "src/HIS.Portal.Host/Infrastructure/KeyboardInput.cs",
+      "sha256": "D308DF3F66FEE31EDD6BBDBC3EE5C8C5B78561A7A1A0F4BB39309050EE36D9C6",
+      "bytes": 3410
+    },
+    {
+      "path": "src/HIS.Portal.Host/Infrastructure/NativeWindow.cs",
+      "sha256": "B61B764DF7E20106C4E38DC226802FF4732655E23DA0598427A6B3C6F2EFCBAB",
+      "bytes": 1753
+    },
+    {
+      "path": "src/HIS.Portal.Host/Infrastructure/PathSafety.cs",
+      "sha256": "A8915625E91F7E59547382CE91C04DA3328B31F0C6AAB8E958404C9C61FD56BA",
+      "bytes": 4184
+    },
+    {
+      "path": "src/HIS.Portal.Host/Infrastructure/SingleInstanceGuard.cs",
+      "sha256": "D0C495559B51D73035AB18CF225217FFA97B9FC0819AA6844E049AC602E1C527",
+      "bytes": 7630
+    },
+    {
+      "path": "src/HIS.Portal.Host/Navigation/DiagnosticsView.axaml",
+      "sha256": "D347173B2A9D229F88C4BA5D2CF87200F87D6560696EF5522807553D17840FB7",
+      "bytes": 19494
+    },
+    {
+      "path": "src/HIS.Portal.Host/Navigation/HostExitCoordinator.cs",
+      "sha256": "715CDC482FDF0A18BC1D74A71BA88DD2DED1D8ABA515951D6B3F80A055B94E9C",
+      "bytes": 5784
+    },
+    {
+      "path": "src/HIS.Portal.Host/Navigation/HostPage.cs",
+      "sha256": "7DDC8A8999445DC8FEBD26FFF89FC18CD4793B325683C10AD63870105CF79FD8",
+      "bytes": 1923
+    },
+    {
+      "path": "src/HIS.Portal.Host/Navigation/HostPageHost.cs",
+      "sha256": "12E0CF197A72184BC2E00DDA58FA0CE4EB9DE35231028BDFCD305CA068D87863",
+      "bytes": 2107
+    },
+    {
+      "path": "src/HIS.Portal.Host/Navigation/HostTabManager.cs",
+      "sha256": "F87CC24A3A3D3E2642AAB69B630445912BCCC1F061CB76321F89C6F418884BF9",
+      "bytes": 30714
+    },
+    {
+      "path": "src/HIS.Portal.Host/Navigation/IHostPage.cs",
+      "sha256": "6A4EC55F1DEBBF03A5DDDB4671CE5F9E3228218CFE567C2BB6D1A067792731FF",
+      "bytes": 2037
+    },
+    {
+      "path": "src/HIS.Portal.Host/Navigation/PlatformPages.cs",
+      "sha256": "05C02B8F7EBCF5432B2C2778760F325D483B8BA4A9D0D015BC951372B0794389",
+      "bytes": 1014
+    },
+    {
+      "path": "src/HIS.Portal.Host/Navigation/WorkspaceView.axaml",
+      "sha256": "C8ACC83349078A44F2852BC9841E7B8FB63DB8947AD674FF843B42DA59CB99F3",
+      "bytes": 16164
+    },
+    {
+      "path": "src/HIS.Portal.Host/Navigation/WorkspaceView.axaml.cs",
+      "sha256": "D9F90E7202F04D696D141EE4FC0456FFC54758EB4D57B4E0DAD70F5634EF75B0",
+      "bytes": 666
+    },
+    {
+      "path": "src/HIS.Portal.Host/Plugins/PluginHostPageAdapter.cs",
+      "sha256": "6ADF0C14CF1AB06A14A0FF5BFD8DF0E22E33C5980A9DC9812FC55316A071F25D",
+      "bytes": 12549
+    },
+    {
+      "path": "src/HIS.Portal.Host/Program.cs",
+      "sha256": "E853088F904AD493E9F9FD766E65FAD01D5A4BC3F9C748A22789D32904D85BA8",
+      "bytes": 6032
+    },
+    {
+      "path": "src/HIS.Portal.Host/Properties/AssemblyInfo.cs",
+      "sha256": "774ABA09267C5776493BC033B78D563BE33FB14E5CF2A32172CF289A3D03D64E",
+      "bytes": 96
+    },
+    {
+      "path": "src/HIS.Portal.Host/Routing/HostNavigationService.cs",
+      "sha256": "92DC071F8FE4841F6F1E52328F2B78091DFA2FA9EB765735522736F38F97A283",
+      "bytes": 21321
+    },
+    {
+      "path": "src/HIS.Portal.Host/Security/HostSecurityComposition.cs",
+      "sha256": "975AA9FB853C5F8FBB9D43658ECC014F3403ED4C37C803B7FBE0BE91A98FB346",
+      "bytes": 9493
+    },
+    {
+      "path": "src/HIS.Portal.Host/SelfTest/HostS5ScenarioRunner.cs",
+      "sha256": "EF1E8A4849D5733CE8C91EBB3B707F74D016FC87C8B048D151AAC82F6875A5C7",
+      "bytes": 15207
+    },
+    {
+      "path": "src/HIS.Portal.Host/Sessions/HostSessionSwitchService.cs",
+      "sha256": "C18FE1D2DFC013BDA2C013DC76931B70946ACA0B0DF77C97C028B20B37C3419B",
+      "bytes": 4341
+    },
+    {
+      "path": "src/HIS.Portal.Host/Shell/DemoShellPreview.cs",
+      "sha256": "9273844624CCE9A0F685C2610A4FEC9F55395D9E1CD4386348A29A7171856C30",
+      "bytes": 9310
+    },
+    {
+      "path": "src/HIS.Portal.Host/Shell/HostPageGlyphConverter.cs",
+      "sha256": "87874C56C9146B5306D7F76852518BBE8EE3C0C541CDD9474D98E73E639A45E2",
+      "bytes": 1063
+    },
+    {
+      "path": "src/HIS.Portal.Host/Shell/HostShellViewModel.cs",
+      "sha256": "71C1107CE0B0BC84E95116A23A79FDBC0561BC12AB7A535B8E2655A9E5082036",
+      "bytes": 3440
+    },
+    {
+      "path": "src/HIS.Portal.Host/Shell/HostShellWindow.axaml",
+      "sha256": "6F61809C6E1EFD38EB5AF56EBD9D9E1C476AFB36BE1EBEB0BCBF66510F80A7FD",
+      "bytes": 84016
+    },
+    {
+      "path": "src/HIS.Portal.Host/Shell/PortalShellStyles.axaml",
+      "sha256": "E8D2B6C68DA63832F1560423AD596CAD4F7709F2BC87AAB68F6766A1E2C10CAA",
+      "bytes": 16686
+    },
+    {
+      "path": "src/HIS.Portal.Host/Shell/ShellSearchIndex.cs",
+      "sha256": "C6388B95981C6A154CC7BBCB1712CAC8083BF39FE70B0A63DFBB357B93F2D830",
+      "bytes": 2797
+    },
+    {
+      "path": "src/HIS.Portal.Host/Updates/HostS5Composition.cs",
+      "sha256": "C4A987304C7AD6D2F41A0C161B758F1838C9243710C7E76160A19F36811E9714",
+      "bytes": 15835
+    },
+    {
+      "path": "src/HIS.Portal.Host/Updates/HostUpdateHost.cs",
+      "sha256": "2C91BB0B263672FA2E484DFC7A1A43D977CD8DAFB0411BDF1EA7B335E2C2F4D9",
+      "bytes": 42619
+    },
+    {
+      "path": "src/HIS.Portal.Host/Updates/S5FinalAdmissionWiring.cs",
+      "sha256": "08D3FEE90D12C818BD260F7BF76D216141DF23D722EA02ECE4B8B7A4D1BF0EC9",
+      "bytes": 3589
+    },
+    {
+      "path": "src/HIS.Portal.Packaging/Contracts/PackageContracts.cs",
+      "sha256": "F69A3668136D3456B7B2415704280F52B2981A971367E4E9AC5163676A014984",
+      "bytes": 11259
+    },
+    {
+      "path": "src/HIS.Portal.Packaging/Contracts/PackagePolicy.cs",
+      "sha256": "1D7CEA2F4343CD7284FC1EFBBFB3E5803B12197FC9BB9C891F0896821E261EDA",
+      "bytes": 4140
+    },
+    {
+      "path": "src/HIS.Portal.Packaging/Extraction/PackageArchiveInspector.cs",
+      "sha256": "A5F950B0C726F49DD1598CF9A963B29E186B9BF9306625397CE5ED345A80D05F",
+      "bytes": 8541
+    },
+    {
+      "path": "src/HIS.Portal.Packaging/Extraction/PackageImporter.cs",
+      "sha256": "230468F9E5C31615850B0F738412DB90DA1C19650F729379D990E4DD5148E2B5",
+      "bytes": 10869
+    },
+    {
+      "path": "src/HIS.Portal.Packaging/Extraction/SafePackageExtractor.cs",
+      "sha256": "1DCB59F082E7B2E19A0E04292F193E5BA9273560BEDDFE2D524181E4D8E580D5",
+      "bytes": 12116
+    },
+    {
+      "path": "src/HIS.Portal.Packaging/Extraction/SecurePath.cs",
+      "sha256": "816DB9E55356F582FA56DE7FBE7ADBFDDD3F7F87EE4ED34736F872045B3CBB4F",
+      "bytes": 12979
+    },
+    {
+      "path": "src/HIS.Portal.Packaging/Extraction/StagingInventory.cs",
+      "sha256": "C980F5EF5FD75E9862E9AB33AE685C9858FFD92B0AED12714C9103C66B8B7F72",
+      "bytes": 8157
+    },
+    {
+      "path": "src/HIS.Portal.Packaging/PackageVerifier.cs",
+      "sha256": "DF0134A082BD3714A3351E83A58EB59968C873205A9BDAC78F912BEDA8384391",
+      "bytes": 33111
+    },
+    {
+      "path": "src/HIS.Portal.Packaging/Properties/AssemblyInfo.cs",
+      "sha256": "B16F172F8F197243298AEED6D84742E96CBD9ADB211F83A2EC55C2B2BB5A28F4",
+      "bytes": 101
+    },
+    {
+      "path": "src/HIS.Portal.Packaging/Trust/DetachedCms.cs",
+      "sha256": "704D570A6C26691254D1B04EEB917A14C1F576D1B079315A617F71D8DFA38B81",
+      "bytes": 5667
+    },
+    {
+      "path": "src/HIS.Portal.Packaging/Trust/TimeProviders.cs",
+      "sha256": "F304D392DBFF2F596796E1C4268300133FA97E451AAE484C192DD0B533A0834A",
+      "bytes": 1493
+    },
+    {
+      "path": "src/HIS.Portal.Packaging/Trust/TrustDocuments.cs",
+      "sha256": "D4D986B4073395AB825D8E99AAB863A366BDE1E4DBE8999C740B3D8615DC7822",
+      "bytes": 18790
+    },
+    {
+      "path": "src/HIS.Portal.Packaging/Trust/TrustMaterial.cs",
+      "sha256": "DA7B197FB044E8AD28969B56AD3DF18A21F445850C8A570ADB75D5235AF38262",
+      "bytes": 12523
+    },
+    {
+      "path": "src/HIS.Portal.Packaging/Verification/NuGetSignatureReader.cs",
+      "sha256": "872F9F4227B24028F2C5AE79133F063E2E261592847D3EBAB8122404EBC3E724",
+      "bytes": 10529
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Diagnostics/PluginRuntimeDiagnostics.cs",
+      "sha256": "C43CECC239BE39B6DAC08E55F19C268FDDBCAFEE03C95E1DCDAB248CD9FC2CB1",
+      "bytes": 10841
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Leases/PluginLeaseService.cs",
+      "sha256": "EBFF3ECCDAFA7EEEE1CB28462469C780CCC9C9BC35A4E2AD3E10BC741BE775CB",
+      "bytes": 33103
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Leases/PluginStopCoordinator.cs",
+      "sha256": "9877280FA4DAE641B9BB6C89C0C5EE912956160E070D5515BF5B087D6D290FC6",
+      "bytes": 8201
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Lifecycle/PluginRuntime.cs",
+      "sha256": "84DF28190AB9B3C1F48416FC75A505F229BA9BC514F82E1D614BAAFF125957B2",
+      "bytes": 107305
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Lifecycle/PluginRuntimeOptions.cs",
+      "sha256": "9C80F21BD535B33A93BDD1BAF8506BBFF30DCC6AD1107AD1AB35044E39224BB0",
+      "bytes": 1752
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Loading/LoadedPlugin.cs",
+      "sha256": "263E0794D908F49FE05FE032EC0478D029322D00EE1335856FB85A4E3439E36A",
+      "bytes": 1632
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Loading/PluginLoadContext.cs",
+      "sha256": "3B8E9F9DC69F66A2B49ECDFA5B5FA07A37F236E3562EE127A228DB8179CCCDF5",
+      "bytes": 7030
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Loading/PluginLoader.cs",
+      "sha256": "A0FC18B61090A55F6D13F358383B9936F1C4B81175D82FE7D642805392103F10",
+      "bytes": 7949
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Loading/PluginSharedAssemblies.cs",
+      "sha256": "3A8092456A1698D50E310913B826E86ABF56F90A6D583DA82727C2528CD75461",
+      "bytes": 713
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Loading/PluginTrialHost.cs",
+      "sha256": "647BD7AC60F0C880F31FDBFB708F063A881B742C6EF9198ACCF1DCA2C1F2B9FA",
+      "bytes": 11629
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Loading/TrialPluginLoader.cs",
+      "sha256": "89C27A3C3FA055F0BEF859543FCF6B52186E68A0EAE186E539BB9D486860282F",
+      "bytes": 7571
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Routing/AuthorityStateReader.cs",
+      "sha256": "66F57AA5FA9843C4C7B83AC45C006E1878CCC6A929FEDF14668447BD5232BF08",
+      "bytes": 11990
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Routing/NavigationPorts.cs",
+      "sha256": "E2E6DBE41DF70847C017934C22DC1261568D65CD7D153F01A379D39411875947",
+      "bytes": 2428
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Routing/PluginInstanceRegistry.cs",
+      "sha256": "F820F0914123FC68E68F7F1B0DDEA78F44A7A2470EB085159796523EBCB4880A",
+      "bytes": 18521
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Routing/RouteCommitBoundary.cs",
+      "sha256": "E852217477DAF14C7E6B37811C842A1566CDAAF7456E6D581B5CBC8AB1F526F6",
+      "bytes": 16234
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Routing/RouteGate.cs",
+      "sha256": "5B1AE7B0F2C91BEA14B6241A5FC871D43D9CF15DB6427F63AF2036C957C450FF",
+      "bytes": 11427
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Routing/S5PublicationWitness.cs",
+      "sha256": "2A50D91B8A38C34CFD10AE98E8795ECADA6A209EFEFDF8D424CF9F1F66A1CE98",
+      "bytes": 1011
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/RuntimeLayer.cs",
+      "sha256": "B7E3460B3BC5F166BE818C69C797CE352ED35B0A64DE666C7A6A4BCC339849AC",
+      "bytes": 316
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Security/ApprovalService.cs",
+      "sha256": "361672912BDDA9431C22D9A057C52CFBC84937FFAC4FC98652311FE31FE863E1",
+      "bytes": 11478
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Security/AuditSink.cs",
+      "sha256": "C36662E5147247404747CDD3B23920A97D1FAABED817D0DD50B4E6164380EF85",
+      "bytes": 12886
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Security/CapabilityProxy.cs",
+      "sha256": "9DDF8F06804C9885BAE764101A36769C8970EA24ACDC9381CC78457BA99A33AC",
+      "bytes": 9421
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Security/PluginSecurityService.cs",
+      "sha256": "6287E858F4E41B82B55E6A00823625771236208D961CC4330610F223EA89365F",
+      "bytes": 23750
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Security/S4ReasonCodes.cs",
+      "sha256": "EB542510706539063A253EE8E2729537A1CF22BEB7E84F10762FFF7C8FF23E72",
+      "bytes": 4027
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Security/SitePolicy.cs",
+      "sha256": "E8271531435FFFFF9751A08477335A800F966CEECBA4BCC57B055AD80323D647",
+      "bytes": 15819
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Sessions/RuntimeSession.cs",
+      "sha256": "C71E960CC17ABD7F01F6A9A6A479606260957036D2F870E113F44B0B6DD36403",
+      "bytes": 8178
+    },
+    {
+      "path": "src/HIS.Portal.Runtime/Sessions/RuntimeSessionManager.cs",
+      "sha256": "1123EC3F892822DACAFEA6BC1149D644827A18C858CF0698624190FE4C219D6F",
+      "bytes": 16737
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Capabilities/CapabilityName.cs",
+      "sha256": "9A050FF6FEEB4775D0435D9554A606697A9556DEC6832310E9072B0D0DBB0854",
+      "bytes": 751
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Capabilities/SecurityContracts.cs",
+      "sha256": "6FB1BDE055E30C082B6ADA493A372029DCE2A8094C9B7628CC083AC2A871EBB6",
+      "bytes": 2561
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Errors/PluginError.cs",
+      "sha256": "5EBBF8A0C37DF72379C62DF41A049AC4C76BE4816812875A00E0054D39721CC3",
+      "bytes": 1167
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Manifest/ManifestJson.cs",
+      "sha256": "E6F34B274DAE2A999448397CDBBF9C55FB8A0BB7C8B7979E7888466CC4F13595",
+      "bytes": 16018
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Manifest/ManifestSyntax.cs",
+      "sha256": "B46B7D6B0E1825F4E41BA5F1E20DC4073E54263FFA43E16C29092E467CAE9B9E",
+      "bytes": 10569
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Manifest/ManifestValidationResult.cs",
+      "sha256": "21B1FC4608A130D492996185A744856A201E521FCFF5732CF1638A341A40EDD9",
+      "bytes": 1736
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Manifest/ManifestValidator.cs",
+      "sha256": "A3DC7345FD1F11A04408F56B215F43BE782521D86FFCD67FA36779D71A567223",
+      "bytes": 16462
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Manifest/PluginManifest.cs",
+      "sha256": "B92C237E36C452E5DFB27504DE1D90EEB5D5C7F389F2CAA061091D5881203943",
+      "bytes": 2783
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Manifest/PortalVersion.cs",
+      "sha256": "79F8BF2D2C0DDAF434125D1993C2360BE609EEECC004179B5F2CE785F4775E36",
+      "bytes": 4906
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Plugins/IPluginPage.cs",
+      "sha256": "2F5A254FA3408D3F90E44581BEE14570D9936A956C32002D685D982B654ACCDF",
+      "bytes": 1455
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Plugins/PageEditState.cs",
+      "sha256": "8DA2970320EAD06440D69BDDDC2A7AADC2683EEF441ADDFA669BBCC57AA674FA",
+      "bytes": 324
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Plugins/PluginContracts.cs",
+      "sha256": "43605B5A0B39A683210A29CDEC1B8A3B5B0943FABA3C536F9719703E2C694E4B",
+      "bytes": 3638
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Routing/Identifiers.cs",
+      "sha256": "98E188054EBB52AE782554661C55717089CA6EC62A710CC9BC72F9D6288CDD38",
+      "bytes": 1046
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Routing/NavigationContracts.cs",
+      "sha256": "2F3367148DD2A189EA9A256B05EE31F7F475694E9945610D8C3049EF3A57B500",
+      "bytes": 1463
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Routing/PageKey.cs",
+      "sha256": "37D2CA8ABE3FD061E77E8FC150E85E8CEA18A61E180D8C02557C1315788AA792",
+      "bytes": 2691
+    },
+    {
+      "path": "src/HIS.Portal.SDK/Sessions/SessionContracts.cs",
+      "sha256": "45E258803113958D53805091999BF62EFCE275DD076B9E9C2278555B5ED6E947",
+      "bytes": 1345
+    },
+    {
+      "path": "src/HIS.Portal.SDK.Packaging/Loading/LoadMaterial.cs",
+      "sha256": "BB84D22FA40FC681EDE3E73FCC9762E1FCD5BDD5E177964F9E9AB472E9058DF5",
+      "bytes": 10587
+    },
+    {
+      "path": "src/HIS.Portal.SDK.Packaging/PackageIdentity.cs",
+      "sha256": "55623354CF339DFEF7736A3BDAE33DA44F9CA3F91C29DD4196C70828D97BA8FF",
+      "bytes": 600
+    },
+    {
+      "path": "src/HIS.Portal.SDK.Packaging/Updates/UpdatePorts.cs",
+      "sha256": "C45B1E01CA71D8D7667621D4BAFFA865B49646AD99514578A027E9E72EA65028",
+      "bytes": 16404
+    },
+    {
+      "path": "src/HIS.Portal.State/CanonicalJson.cs",
+      "sha256": "87374DC1A23921FFAC703EA108E9AE6B78FDBC3D44C405C76BF077BF4F1F02A6",
+      "bytes": 26189
+    },
+    {
+      "path": "src/HIS.Portal.State/Concurrency.cs",
+      "sha256": "130221B184E1EE49360452BEBB6558B930DB9EA1353BBDFDB0A54FEA233E41EF",
+      "bytes": 2923
+    },
+    {
+      "path": "src/HIS.Portal.State/DurableFile.cs",
+      "sha256": "CE85659A1FF40CFA98DFD82B3F212B504D448BFF4230AC362324716583DEDEFA",
+      "bytes": 2879
+    },
+    {
+      "path": "src/HIS.Portal.State/JournalLog.cs",
+      "sha256": "994E576E993DC0A9BBD1BC125C4809E288D08AB52CDEC34DA4C463718CE0D2B3",
+      "bytes": 6561
+    },
+    {
+      "path": "src/HIS.Portal.State/RecoveryEngine.cs",
+      "sha256": "CB2AB0D9EAE6263B18F228A93DF714D20FE23CDF65C17894B251C51799645B88",
+      "bytes": 15551
+    },
+    {
+      "path": "src/HIS.Portal.State/StateErrors.cs",
+      "sha256": "B0927C78CED298B24CEB051DA4CB611E4A9D071B64B8342CA6824C1085C2943D",
+      "bytes": 6774
+    },
+    {
+      "path": "src/HIS.Portal.State/StateLayer.cs",
+      "sha256": "3F343925BDC621C2AF8EE3D7ABE836D901CF91E9D20CD58DEB28657B951285DB",
+      "bytes": 383
+    },
+    {
+      "path": "src/HIS.Portal.State/StateModels.cs",
+      "sha256": "0172D1E2A98E15B564273A78EA8E0A559E80A1C532C79DDD06401460A31B4B29",
+      "bytes": 8972
+    },
+    {
+      "path": "src/HIS.Portal.State/StatePathSecurity.cs",
+      "sha256": "F0B70A199CA27958AC3DBA04DEEA5529CD7FE606AE2C87039BC3D3D7EBEA2779",
+      "bytes": 5529
+    },
+    {
+      "path": "src/HIS.Portal.State/StateSnapshotValidator.cs",
+      "sha256": "398DE5B99BAC8F8AC3DF3DF913FF650ABE042D4A024595001A3B5C957D09BF47",
+      "bytes": 7145
+    },
+    {
+      "path": "src/HIS.Portal.State/StateStore.cs",
+      "sha256": "B46CE8261A4631AAFC6C4CCA6ECBE583E2215D238CAC5188AE913FD0ADF30006",
+      "bytes": 35210
+    },
+    {
+      "path": "src/HIS.Portal.State/StateStoreLayout.cs",
+      "sha256": "3456690CB21EF1ACAACCEE043C2BFFB606A26BD49F3501C11AABC3B908081DFD",
+      "bytes": 13182
+    },
+    {
+      "path": "src/HIS.Portal.State/StateStoreOptions.cs",
+      "sha256": "83B7E6536FAE13D4BEC1D1E3485B6D36E6917A052C2A49E278077641B45CF14D",
+      "bytes": 2365
+    },
+    {
+      "path": "src/HIS.Portal.State/StoreCoordination.cs",
+      "sha256": "53D7290BF3E2491860992425AC89F4C9B8889F6AEDF4AC270C7376502AD0C363",
+      "bytes": 4652
+    },
+    {
+      "path": "src/HIS.Portal.State/StoreDocuments.cs",
+      "sha256": "509372B3E8664E13721F90D4AB49022DF877B14ABE3BDF06BE05032F5472C054",
+      "bytes": 6624
+    },
+    {
+      "path": "src/HIS.Portal.State/StoreReader.cs",
+      "sha256": "7C4BDFB6B7B62EDE2BA207036FEB15F4BCAE667C70D1ADBF72DDD62F092151D3",
+      "bytes": 5078
+    },
+    {
+      "path": "src/HIS.Portal.UI.Avalonia/HIS.Portal.UI.Avalonia.csproj",
+      "sha256": "AD3509CED6CC636369120DE665AB8DE5EFB4F6EF1119270DD08F67EBAACF8B7F",
+      "bytes": 998
+    },
+    {
+      "path": "src/HIS.Portal.UI.Avalonia/IAvaloniaPluginPageFactory.cs",
+      "sha256": "9336333DBB7EEF7035A05A70253B45F534B4DF56DBC6477B31AC181FEAC1566D",
+      "bytes": 1393
+    },
+    {
+      "path": "src/HIS.Portal.Updater/Loading/CommittedPackageMaterialProvider.cs",
+      "sha256": "514E42316D8C759D745D5FC4A5FFC268212132E4FA12699C6E14A7D907C83677",
+      "bytes": 30511
+    },
+    {
+      "path": "src/HIS.Portal.Updater/Properties/AssemblyInfo.cs",
+      "sha256": "21A1042CC96A5A4BAA8C84AE927461F2B6AC746EC9A052EF29312D1473E3F20B",
+      "bytes": 99
+    },
+    {
+      "path": "src/HIS.Portal.Updater/UpdaterLayer.cs",
+      "sha256": "0F28CD72F1FFDC5C8CDE71D3EA1995DD69ECF8222E8AC28F2CDB950F649948A8",
+      "bytes": 316
+    },
+    {
+      "path": "src/HIS.Portal.Updater/Updates/DependencyRevalidator.cs",
+      "sha256": "D69F26A7E6E544BFD40D227AC7DA8D4B818F04BED69B37EEB7C25BB28CD70740",
+      "bytes": 11338
+    },
+    {
+      "path": "src/HIS.Portal.Updater/Updates/PluginUpdater.cs",
+      "sha256": "269A83C2727A59C5D29C9C7E410B354FA2C80C65569F8175742256A607461B32",
+      "bytes": 99896
+    },
+    {
+      "path": "src/HIS.Portal.Updater/Updates/RecoveryRunner.cs",
+      "sha256": "F2BCCF81D0B01752F37DD6337EBA2C9EA005B3A4067FE8C037C4C60759665E4F",
+      "bytes": 14796
+    },
+    {
+      "path": "src/HIS.Portal.Updater/Updates/UpdateFileStore.cs",
+      "sha256": "2EA2F244A46431073218A35E5D477ABA704D7BD63ADC4551FA779417FCCB6A2B",
+      "bytes": 20718
+    },
+    {
+      "path": "src/Shared/DashedBorder.cs",
+      "sha256": "19BC4E28734C816A779A0EDA9921FBE8599949F17A2AB1211D3996AEB0D29ACB",
+      "bytes": 4282
+    },
+    {
+      "path": "src/Shared/HatchSurface.cs",
+      "sha256": "D45D1A20226291477B34866ED98273ABB9A5DCB75BE19CC6BCDD9E49A8D7EA20",
+      "bytes": 2455
+    },
+    {
+      "path": "src/Shared/PortalFontProbe.cs",
+      "sha256": "44F77A1C96159A9D13B51F3FBDB1DEC3AF451EFB3C03F5D6865E0D3038F13E84",
+      "bytes": 23159
+    },
+    {
+      "path": "src/Shared/PortalResources.axaml",
+      "sha256": "4A5E6B0070AFBA4D717496865A3211509C69E4D2792EB1F6951F08399D24C22A",
+      "bytes": 9390
+    },
+    {
+      "path": "src/Shared/PortalTheme.axaml",
+      "sha256": "19E1E639B49668FB87015E98204D9540E9BBB1C84D42C633A2CBD91CEB370B81",
+      "bytes": 48358
+    },
+    {
+      "path": "tests/acceptance/hold-store-lock.ps1",
+      "sha256": "999BC4DF461E9A5EC6A29E778CE95C6E8DFE90DE4634AA3763A18D8035B8628D",
+      "bytes": 724
+    },
+    {
+      "path": "tests/acceptance/run-s5-e2e.ps1",
+      "sha256": "A885EB49499ED27F20FFD3AE9AE9E07194024530BA5ED04B0A630BEAE4358A31",
+      "bytes": 19771
+    },
+    {
+      "path": "tests/acceptance/run-s5-regression.ps1",
+      "sha256": "A6776A92452B0EE1D3FF49231931AE33AF633F4F28D304A44706D56A39A50CDE",
+      "bytes": 4290
+    },
+    {
+      "path": "tests/fixtures/HIS.Portal.Fixtures.Neutral.V1/FixtureEnvironment.cs",
+      "sha256": "4786A38ED7EDE834F61CE33827D5E832381EDD54A904BB4289A4C75BBF4D9A6E",
+      "bytes": 4040
+    },
+    {
+      "path": "tests/fixtures/HIS.Portal.Fixtures.Neutral.V1/HIS.Portal.Fixtures.Neutral.V1.csproj",
+      "sha256": "6684ABC2519B614CE78A0584DC3849A8D13CC0C1628869730462F5DE3A290AF9",
+      "bytes": 1673
+    },
+    {
+      "path": "tests/fixtures/HIS.Portal.Fixtures.Neutral.V1/NeutralPlugin.cs",
+      "sha256": "F46A7B1117B6A05D71554E1B8688264A8BCEC0BBF4B89AB3CA4D5F2D8F41E9E8",
+      "bytes": 15410
+    },
+    {
+      "path": "tests/fixtures/HIS.Portal.Fixtures.Neutral.V1/Private/PrivateGreeting.cs",
+      "sha256": "D60001A05BFFCC327D3074C57C3C5CDD4116D3CB89E7A0C32D5E0BB3A1C56E3B",
+      "bytes": 541
+    },
+    {
+      "path": "tests/fixtures/HIS.Portal.Fixtures.Neutral.V2/FixtureEnvironment.cs",
+      "sha256": "D7BCE6EC1534AC043D6B0B57704AE9B530AEF4AE77427D5469EEF403E44ABDD9",
+      "bytes": 4041
+    },
+    {
+      "path": "tests/fixtures/HIS.Portal.Fixtures.Neutral.V2/HIS.Portal.Fixtures.Neutral.V2.csproj",
+      "sha256": "78713F02FF00CD21D084C9EAD1AE33D96D9DD291A44BAA5332F2E96FB9D1BA50",
+      "bytes": 1675
+    },
+    {
+      "path": "tests/fixtures/HIS.Portal.Fixtures.Neutral.V2/NeutralPlugin.cs",
+      "sha256": "4BCD01F2D94702C54E5C0A2A78AE2D53712785FC7BB39E5AD3A1BDFCEE423AA5",
+      "bytes": 15474
+    },
+    {
+      "path": "tests/fixtures/HIS.Portal.Fixtures.Neutral.V2/Private/PrivateGreeting.cs",
+      "sha256": "39640C32BD1C32EDC61D41D0E08B59BC772DD75EBD8C4537709E403595C0A1D7",
+      "bytes": 543
+    },
+    {
+      "path": "tests/HIS.Portal.TestDriver/Program.cs",
+      "sha256": "7DF3A71662C6704E07DB5C99F7C67C3E243FE4950A35B8E7B8FAE0FF247C6CF7",
+      "bytes": 19289
+    },
+    {
+      "path": "tests/HIS.Portal.Tests/GlobalUsings.cs",
+      "sha256": "50436EB3A60162E0CFAD749EDDFB06F8908F821A90CA44532DF946A53E071359",
+      "bytes": 20
+    },
+    {
+      "path": "tests/HIS.Portal.Tests/HIS.Portal.Tests.csproj",
+      "sha256": "102BAB8309263A70E62F8ED42DF03197191EDE70EBB0686555CBF573480A1B2E",
+      "bytes": 1314
+    },
+    {
+      "path": "tests/HIS.Portal.Tests/TabManagerTests.cs",
+      "sha256": "97488B874FFBD2854CAD068A364A34A4627A39ABF9AF15C82EAD418BBF192EC2",
+      "bytes": 7163
+    },
+    {
+      "path": "tests/HIS.Portal.Tests/VisitDomainTests.cs",
+      "sha256": "386A55933AB0A31D62675543F3045A55F12D341F5335CFAD84A944942F524E19",
+      "bytes": 7082
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Packaging/AvaloniaPageFactoryTests.cs",
+      "sha256": "8E141AB8902332B0EEB64E5504386D0D8BC5AA69EA87B3B1E17899453F092BC1",
+      "bytes": 3395
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Packaging/GlobalUsings.cs",
+      "sha256": "50436EB3A60162E0CFAD749EDDFB06F8908F821A90CA44532DF946A53E071359",
+      "bytes": 20
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Packaging/HIS.Portal.Tests.Packaging.csproj",
+      "sha256": "79365AD80CEF09DBA0AF5AE0EFEB9D76E33C96A4B2290C8AFA8F9FF9AD9AB765",
+      "bytes": 2185
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Packaging/ManifestValidatorTests.cs",
+      "sha256": "7420C08E108A22A21BB4D80CF5FEAB08AC28FED0673B11B950BB2F6C6214C24C",
+      "bytes": 11405
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Packaging/PackageImporterTests.cs",
+      "sha256": "760BB16FC409BDD20182DA43A4BDA138C304F27149942C021EF4734CF17B261B",
+      "bytes": 7555
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Packaging/PackageVectorTests.cs",
+      "sha256": "78A0B1AA18CB6ABD25662BC5D105FE0FAB587C7E8BC7B7EA71479110E876DC6E",
+      "bytes": 5955
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Packaging/run-s1-verification.ps1",
+      "sha256": "78A4C64445260390C06A2365DCD77C068FBD3DCFED9D5E0D2DC40335A86671B3",
+      "bytes": 11719
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Packaging/S1R1RedTests.cs",
+      "sha256": "9E9907526F5BE8568C072BAF6EF30FF34E2416CD8F453A4211AAC260FD7F6B5F",
+      "bytes": 6137
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Packaging/S1R1SecurityTests.cs",
+      "sha256": "5DF4001781B1F9E0CA9FAFD3ED24572D914D007825C4EC4F07662990A9BB17A6",
+      "bytes": 26700
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Packaging/SafeExtractionTests.cs",
+      "sha256": "8AA2567FE31B245B5C7A7DAE3DED426F4C24172A700DAB41B843ADF9D0D317CD",
+      "bytes": 11403
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Packaging/SdkContractTests.cs",
+      "sha256": "4E2D2228C31BFF126695857C60C90E4A0FDBDB6330FFBAA7B90319B5AE320C5D",
+      "bytes": 5574
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Packaging/TestLab.cs",
+      "sha256": "09DADA7775BAAE575713591BCDFF12EF04C6E4B8EA0FEB0386AA09DCAB718445",
+      "bytes": 6138
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Packaging/TrustPolicyTests.cs",
+      "sha256": "77DE63FEAB089B60A7C9EF0273545C6DE957A10B3A6AB9B8DB0031058150C97C",
+      "bytes": 13500
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Packaging/xunit.runner.json",
+      "sha256": "503BD8A8218C2DEE7CF9EAF56CC856883B7EB213F19D6D0B94D0F26DEC5AA705",
+      "bytes": 116
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/AssemblyInfo.cs",
+      "sha256": "623F44558C0E5C3A43373C899C7CE1AE2E3F30FCB4C779C03CB7735CB587648F",
+      "bytes": 275
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/HIS.Portal.Tests.Runtime.csproj",
+      "sha256": "552CD95EFD40017373B2383781047E9AD31AB8D89F76CCD139AD16FE12ABF52A",
+      "bytes": 2683
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/NeutralFixtureBuilder.cs",
+      "sha256": "13130F6A89E1B0DA0508412054E4028C528552F05638ADEFED4579E1D4BA8470",
+      "bytes": 7432
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/P2_050_RuntimeLoadTests.cs",
+      "sha256": "6021A6ABCCCCE55D5BE89F363D0B008D68B544782610507D3922C893D7226BB2",
+      "bytes": 32775
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/P2_053_UnloadDiagnosticsTests.cs",
+      "sha256": "F860958E9756BB1B8C6399F66033FBE46C25090BA67DA8477F7B604EEC7BBCA9",
+      "bytes": 6494
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/P2_060_063_UiTests.cs",
+      "sha256": "60A0FFF6921B75954EF1B2D10019E25177CD349E08656393828D07D2C8E68962",
+      "bytes": 53059
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/P2_060_SessionTests.cs",
+      "sha256": "DD35563273A9D6C54C04B2AB7437EC8552FA29FFF6863A1D3540DAB6C95B5081",
+      "bytes": 15358
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/P2_061_SecurityTests.cs",
+      "sha256": "EBFB4982A2F589781A46CB4631F498244273DF57964DDC4424B185FBBBA03C51",
+      "bytes": 24424
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/P2_062_LeaseTests.cs",
+      "sha256": "6199A1B70C0AABFAD9F9FF81ABB9AF6D4978E4F4DF9E934D58282CB7013640BC",
+      "bytes": 13179
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/P2_063_RouteGateTests.cs",
+      "sha256": "872FC6DD6BD9C9CAAF3117AF5FB81B285267BB009F7967B8984546E0AF1EECC3",
+      "bytes": 15857
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/P2_070_072_UpdateTests.cs",
+      "sha256": "6558B60B9DF65245C5FD66FCBDED25BAEC52FACBA60182330D784758D94026AE",
+      "bytes": 49187
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/Round33PlatformDetectCompat.cs",
+      "sha256": "83A8E5FDC3629200C35D862FD889B5B4788ED60485137118F1E144172CFF0D9C",
+      "bytes": 203
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/run-s3-verification.ps1",
+      "sha256": "7917C52A4FEFADE5E0E42EDC44203CB38052201D13813941115A23818E22189B",
+      "bytes": 13511
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S3Lab.cs",
+      "sha256": "9790B0BD723D8ED96258FE6870A17AEB4FDA85FF6FFE645729B9CDBA6A2DF026",
+      "bytes": 22928
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S3R1RegressionTests.cs",
+      "sha256": "3A12A41279301AFE642636D93565A64F8241205419E52BCCCDE71BB5609651F6",
+      "bytes": 16774
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S3R2RegressionTests.cs",
+      "sha256": "990B39A697A15CB5E5C71261F22C692062696AAAA69BCDF087300C3109F0655E",
+      "bytes": 26098
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S3R3RegressionTests.cs",
+      "sha256": "2B4AE46FB05495A8824AB91FC1F58A7D1FEF0263F7494B3D6F8DD957E2F1F768",
+      "bytes": 9011
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S3R4RegressionTests.cs",
+      "sha256": "B7569BD84402307AD2A7C3D1E02E9A3B4AEB81428B2B7F13A917CABFD9782396",
+      "bytes": 3703
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S3UiSession.cs",
+      "sha256": "BB45B4D8B8CABBA73AB00AE816DFBBCF18851057A88D601769AD626996B44562",
+      "bytes": 9311
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S4_R2_ClosureTests.cs",
+      "sha256": "D13F26B9F93B1996E8768313CA294E88BB87D292D3ED0FA5B69EFB2623D21953",
+      "bytes": 17013
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S4_R3_ClosureTests.cs",
+      "sha256": "641B7C87B48780E031E9ED182E89B565F55F01CEE9190C1594833EA4F63A29FA",
+      "bytes": 7877
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S4Fakes.cs",
+      "sha256": "CB378233B3F3B54D65DDA9F76ACB423E13226CF27C6885DF4061BDBD1AD0D551",
+      "bytes": 2502
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S4Harness.cs",
+      "sha256": "1E7B24CCF338DE2667C628C594D769381AD8D7A4A988CEAE1C09BDB712BA6562",
+      "bytes": 8998
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S4UiSession.cs",
+      "sha256": "836AFC319489DA092D044F0931AFDC008D56597EEB7A2D52A4A12DD75E3D94A0",
+      "bytes": 9443
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S5_E2E_FixtureExportTests.cs",
+      "sha256": "E823C12D99C6BBD49EB1BAE9242FE4C7B233446D11986E35E9EFEEE915ACF596",
+      "bytes": 979
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S5_R3_HostIntegrationTests.cs",
+      "sha256": "12B183ACF6E973BDAF9EB8643DC518A6337E2EE47E73AC507B89F0639AF0917C",
+      "bytes": 62991
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S5FakeHost.cs",
+      "sha256": "A50A5F2093C0264C8BE3CFFDED168855F0E06C071BFB599B8BF2B88781E6812D",
+      "bytes": 9939
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/S5TestSupport.cs",
+      "sha256": "6C735E0F33EAD0168ACE67567CC805A30E593E894D397A7131EB4F0EB7593434",
+      "bytes": 3784
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Runtime/xunit.runner.json",
+      "sha256": "EA32C4FCBAB36588D2498800AC1D6D95FA035391F1D144D722B9DB5A45BB9F61",
+      "bytes": 138
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.State/GlobalUsings.cs",
+      "sha256": "50436EB3A60162E0CFAD749EDDFB06F8908F821A90CA44532DF946A53E071359",
+      "bytes": 20
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.State/JunctionTestHelper.cs",
+      "sha256": "4170461C7EA2C22BB8D1C11180FDA380EC0C165865B1E951E13B74E228202231",
+      "bytes": 4376
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.State/P2_040_StateLayoutAndCanonicalJsonTests.cs",
+      "sha256": "F03C0BF5ED440F54832891594DAFE5776E89548D0330BA63315CA60D14CED264",
+      "bytes": 13503
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.State/P2_041_CommitProtocolAndCasTests.cs",
+      "sha256": "D2B5C9F2E9FEEACF4EBB8B3F1AAA6A61A76C84FB413D941BB806AEB2F8001D77",
+      "bytes": 19972
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.State/P2_042_ConcurrencyAndRevisionTests.cs",
+      "sha256": "3803FBE1D26F55ADE7C2175B5FCBBB3567B92EE0FCF90827CC8A917EA7F5002D",
+      "bytes": 10266
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.State/P2_043_RecoveryMatrixTests.cs",
+      "sha256": "11CB2CB011BBD3DF69A01DDB16696CB3B07B3309E2BE05AC245E2392632A7CDD",
+      "bytes": 26456
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.State/P2_044_CrashHarnessTests.cs",
+      "sha256": "8EB2453067C47AFBE93EE3765A98609B219DA0D90C2569448F23EA46D5F02E18",
+      "bytes": 11973
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.State/P2_R1_08_PathSecurityTests.cs",
+      "sha256": "B552C3160AC3D9048A63FFF4CDE5BBD6170E1FBA36547AA99130CCA4CCBE1666",
+      "bytes": 7159
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.State/P2_R1_DefaultTestEntryTests.cs",
+      "sha256": "881B04D5144A2904348428B1ADADD64B8C843D93E5B8AED0E425F7B08FC528A3",
+      "bytes": 1453
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.State/run-s2-tests.ps1",
+      "sha256": "091417B1A7C3C404927B4CE36028899979FECAF1A245652A90B3D412EC61B35E",
+      "bytes": 6572
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.State/S4_R2_CoordinationTests.cs",
+      "sha256": "D3C0D21FC633E76B988692F6DB5464A3DC95596EA78C5265ABDD8EA714AB3AD1",
+      "bytes": 3114
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.State/TestInfrastructure.cs",
+      "sha256": "EE9D68F9F66FE82BF244B22A9B93D0422597A73D60A83B3EAF760570039C5FE9",
+      "bytes": 16418
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.State/xunit.runner.json",
+      "sha256": "503BD8A8218C2DEE7CF9EAF56CC856883B7EB213F19D6D0B94D0F26DEC5AA705",
+      "bytes": 116
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Unit/DemoShellPreviewTests.cs",
+      "sha256": "574AE474FB50BF913C3ABA7EBCA67895903C33544F854353E15769C663D3621C",
+      "bytes": 4224
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Unit/GlobalUsings.cs",
+      "sha256": "50436EB3A60162E0CFAD749EDDFB06F8908F821A90CA44532DF946A53E071359",
+      "bytes": 20
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Unit/HostExitCoordinatorTests.cs",
+      "sha256": "F8EF5A3A449245CFD11E00D5D0D43ADC24C36DF12292A235305E1837285E244A",
+      "bytes": 13029
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Unit/HostOptionsTests.cs",
+      "sha256": "99583989A56A2442C53C9D8A8AB8E23EFAFC907A18E308D17C2FEFD215467ACC",
+      "bytes": 5449
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Unit/HostShellViewModelTests.cs",
+      "sha256": "7C439D5C4295DBE63E314FFD534AB72863CCB609659DF597C8AB768D73F852B3",
+      "bytes": 2781
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Unit/HostTabManagerTests.cs",
+      "sha256": "DA363EA5D3ED269CEE9240930BD5D823642C3727B98F1D83CCE0CB612F13F529",
+      "bytes": 13006
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Unit/PageKeyTests.cs",
+      "sha256": "5866FA16AEEEF787D48E8B23898323C1E2524CE1B4173F24E9A2F7BE1510BB5A",
+      "bytes": 2297
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Unit/SingleInstanceGuardTests.cs",
+      "sha256": "D8E0B3F696C92C18929B7C76A9D87231BA44CF088254DCC182205B1F6C332E29",
+      "bytes": 4221
+    },
+    {
+      "path": "tests/HIS.Portal.Tests.Unit/xunit.runner.json",
+      "sha256": "503BD8A8218C2DEE7CF9EAF56CC856883B7EB213F19D6D0B94D0F26DEC5AA705",
+      "bytes": 116
+    },
+    {
+      "path": "third_party/AvaloniaFluentUI/PROVENANCE.md",
+      "sha256": "590F0061CEE609677C42A6D5C27F68289C91973D30353B077BB2B959A41F3FDE",
+      "bytes": 2111
+    },
+    {
+      "path": "third_party/AvaloniaFluentUI/src/AvaloniaFluentUI/AvaloniaFluentUI.csproj",
+      "sha256": "0A682EEC5C59A226845899CFD3EAAFB5927E873BDC3461F4C940951473505AF4",
+      "bytes": 2671
+    },
+    {
+      "path": "third_party/AvaloniaFluentUI/src/AvaloniaFluentUI/FluentControls/Interop/WinRT/WinRT.Generated.cs",
+      "sha256": "FC821FDF24D65F8E4BFD07426E96CB40052A7C6B91C7FF62D99CE681057F9A9D",
+      "bytes": 94836
+    },
+    {
+      "path": "third_party/AvaloniaFluentUI/src/AvaloniaFluentUI/FluentControlStyles/Controls.axaml",
+      "sha256": "667E922701368115E1800F80BDAA7C883778BB003F243670E752F44690851B6D",
+      "bytes": 19200
+    },
+    {
+      "path": "third_party/fonts/CascadiaCode/SOURCE.md",
+      "sha256": "B562A04A2BAA346389601AF6C7F0E09CC5B113BB64BB262C8336C6C6BBEC1D19",
+      "bytes": 1901
+    },
+    {
+      "path": "tools/gates/run-gates.ps1",
+      "sha256": "A46E5D2BB588289467FC3BB1C0567705371559A6F49742B1C93659454F423B77",
+      "bytes": 2157
+    },
+    {
+      "path": "tools/gates/test-build-enforcement.ps1",
+      "sha256": "0361CA1859C5E30EC6F6E14D8FE31CADE07DEEA0FF3986D3642BBFDB1AE3E773",
+      "bytes": 3373
+    },
+    {
+      "path": "tools/gates/test-g1-assets.ps1",
+      "sha256": "8297D30D32B519993E3FD370E413C7E1238F3AD72D7BB8ED717159468C695838",
+      "bytes": 6771
+    },
+    {
+      "path": "tools/gates/test-gates-negative.ps1",
+      "sha256": "8B946E2D0360CD4D6DEC66194CF031ED0B3DD23CBE5568A8336CE9933DAC1F6A",
+      "bytes": 6223
+    },
+    {
+      "path": "tools/gates/test-metadata-gates.ps1",
+      "sha256": "9BA5E666CC12F03E3E45A75C43B724E8763E4DED3A62317786471BB99F38DAFC",
+      "bytes": 4167
+    },
+    {
+      "path": "tools/gates/verify-host-publish.ps1",
+      "sha256": "5BC918A7A241428A3EACFF4CF3070F0661ED5B60309DABBDFE4290356E41101B",
+      "bytes": 1549
+    },
+    {
+      "path": "tools/gates/verify-host.ps1",
+      "sha256": "6DF222E1754B9E8F43783584ED70CACC88CA5BB80974DE87703BF93BCF9C513D",
+      "bytes": 1872
+    },
+    {
+      "path": "tools/gates/verify-instance-isolation.ps1",
+      "sha256": "F224B3A9D3DCB60D754B2383E7F24A96317D8A6B007EA0A796374E8F10DF935F",
+      "bytes": 6011
+    },
+    {
+      "path": "tools/HIS.Portal.Gates/DesignTaskGraphGate.cs",
+      "sha256": "EB18F18249860B50F19DC1A21440F03E6F79F8388BA5C593378DCBB77AA2F336",
+      "bytes": 8270
+    },
+    {
+      "path": "tools/HIS.Portal.Gates/GateModels.cs",
+      "sha256": "9F3ECBDA2204E931FCFBE88104E33109D71319A7E3065C35902479689554F4A6",
+      "bytes": 2224
+    },
+    {
+      "path": "tools/HIS.Portal.Gates/MetadataGate.cs",
+      "sha256": "B3008EF173CD7BE9C8E1876A0A3E159459736A7E626E5FC3D84291356FF0E055",
+      "bytes": 8347
+    },
+    {
+      "path": "tools/HIS.Portal.Gates/Program.cs",
+      "sha256": "8BB1D3FEE9DAFD3985922EDEC2DEF7CEB96F9658412BBF9250DC72F463346317",
+      "bytes": 5545
+    },
+    {
+      "path": "tools/HIS.Portal.Gates/ProjectDependencyGate.cs",
+      "sha256": "7E92E0D1CCF8D0950BE18CDB47295C45E1456EFCD26DD17BF42ECB74CBA60586",
+      "bytes": 18983
+    },
+    {
+      "path": "tools/HIS.Portal.Gates/PublishGate.cs",
+      "sha256": "4DE28F0A40C96FD0A334C1056DB2F36734C535828ABC11642258D05F4FB1CD39",
+      "bytes": 3462
+    },
+    {
+      "path": "tools/HIS.Portal.Gates/SourceStringGate.cs",
+      "sha256": "6B5CE98BFF2D2B0CB98506B23C41FD4B1AFD8FF7AA84801364007C7911723D21",
+      "bytes": 5847
+    },
+    {
+      "path": "tools/HIS.Portal.PackageTool/PackageFactory.cs",
+      "sha256": "EBA5505701873642ACF42F8A967FC06FB103D68C7A62DD5029E41B40887903C3",
+      "bytes": 20476
+    },
+    {
+      "path": "tools/HIS.Portal.PackageTool/Program.cs",
+      "sha256": "3F20CC48AA3ABE58FF3D5C227699EA7471A8BCF3939854BB8FE960B636D2557C",
+      "bytes": 17398
+    },
+    {
+      "path": "tools/HIS.Portal.PackageTool/TestPki.cs",
+      "sha256": "269034BEB75C7832CCCA0AFEAFB1FA2B9480C9B56697F598518B5F78D9296D12",
+      "bytes": 19296
+    },
+    {
+      "path": "tools/HIS.Portal.PackageTool/TrustJson.cs",
+      "sha256": "29ED5DEE1DFAC9057918725BBEB16FE532007E649B3B885D89A00F3D1A949001",
+      "bytes": 2774
+    },
+    {
+      "path": "tools/HIS.Portal.PackageTool/VectorSuite.cs",
+      "sha256": "74BCD8FB777C8FCF44F0D46646A92BB3EBD8A272E8F43DA395A2DB167CA6F40E",
+      "bytes": 41567
+    }
+  ]
+}

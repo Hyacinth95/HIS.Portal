@@ -27,8 +27,7 @@ internal sealed record PortalFontRunInfo(
     [property: JsonPropertyName("style")] string Style,
     [property: JsonPropertyName("emSize")] double EmSize,
     [property: JsonPropertyName("simulations")] string Simulations,
-    [property: JsonPropertyName("simulatedBold")] bool SimulatedBold,
-    [property: JsonPropertyName("variationAxes")] IReadOnlyList<string> VariationAxes);
+    [property: JsonPropertyName("simulatedBold")] bool SimulatedBold);
 
 internal sealed record PortalFontControlInfo(
     [property: JsonPropertyName("name")] string Name,
@@ -48,10 +47,9 @@ internal sealed record PortalFontControlInfo(
     [property: JsonPropertyName("left")] double? Left,
     [property: JsonPropertyName("top")] double? Top,
     [property: JsonPropertyName("buttonAncestor")] string? ButtonAncestor,
+    [property: JsonPropertyName("fontVariations")] string? FontVariations,
     [property: JsonPropertyName("visibleRuns")] IReadOnlyList<PortalFontRunInfo> VisibleRuns,
-    [property: JsonPropertyName("standardRuns")] IReadOnlyList<PortalFontRunInfo> StandardRuns,
-    [property: JsonPropertyName("requestedFontVariations")] string? RequestedFontVariations,
-    [property: JsonPropertyName("normalizedVariationReadback")] string NormalizedVariationReadback);
+    [property: JsonPropertyName("standardRuns")] IReadOnlyList<PortalFontRunInfo> StandardRuns);
 
 internal sealed record PortalFontCharacterMatch(
     [property: JsonPropertyName("text")] string Text,
@@ -390,10 +388,9 @@ internal static class PortalFontProbe
             null,
             null,
             button is null ? null : $"{button.GetType().Name}:{button.Name}:{button.Classes}",
+            TextElement.GetFontVariations(control)?.ToString(),
             visibleRuns,
-            standardRuns,
-            ReadRequestedVariations(control),
-            "normalized positions are not exposed by the public Avalonia 12.2 API; axes/range are recorded");
+            standardRuns);
     }
 
     private static (double? Width, double? Height, double? Baseline) LayoutMetrics(TextLayout? layout)
@@ -448,31 +445,6 @@ internal static class PortalFontProbe
         };
     }
 
-    private static IReadOnlyList<string> ReadVariationAxes(GlyphTypeface glyph)
-    {
-        var property = glyph.GetType().GetProperty("VariationAxes");
-        if (property?.GetValue(glyph) is not System.Collections.IEnumerable axes)
-            return Array.Empty<string>();
-        var result = new List<string>();
-        foreach (var axis in axes)
-        {
-            if (axis is null) continue;
-            var type = axis.GetType();
-            var tag = type.GetProperty("Tag")?.GetValue(axis)?.ToString();
-            var min = type.GetProperty("MinimumValue")?.GetValue(axis);
-            var max = type.GetProperty("MaximumValue")?.GetValue(axis);
-            var def = type.GetProperty("DefaultValue")?.GetValue(axis);
-            result.Add($"{tag}:{min}-{max} default={def}");
-        }
-        return result;
-    }
-
-    private static string? ReadRequestedVariations(Control control)
-    {
-        var property = control.GetType().GetProperty("FontVariations");
-        return property?.GetValue(control)?.ToString();
-    }
-
     internal static IReadOnlyList<PortalFontRunInfo> ReadRuns(TextLayout layout)
     {
         var runs = new List<PortalFontRunInfo>();
@@ -493,8 +465,7 @@ internal static class PortalFontProbe
                     glyph.Style.ToString(),
                     glyphRun.FontRenderingEmSize,
                     glyph.FontSimulations.ToString(),
-                    (glyph.FontSimulations & FontSimulations.Bold) != 0,
-                    ReadVariationAxes(glyph)));
+                    (glyph.FontSimulations & FontSimulations.Bold) != 0));
             }
         }
 
@@ -523,5 +494,3 @@ internal static class PortalFontProbe
             : null;
     }
 }
-
-

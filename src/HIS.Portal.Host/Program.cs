@@ -129,7 +129,7 @@ internal static class Program
 
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
-            .UsePlatformDetect()
+            .UsePlatformDetectCompat()
             .LogToTrace();
 
     private static void TryWriteJson(HostDiagnostics diagnostics, string path)

@@ -57,6 +57,7 @@
         <MergeResourceInclude Source="/FluentControlStyles/TransitioningContentControl.axaml"/>
         <MergeResourceInclude Source="/FluentControlStyles/ColorPicker/ColorPickerStyles.axaml"/>
         <MergeResourceInclude Source="/FluentControlStyles/DataGrid/DataGrid.axaml"/>
+
         <MergeResourceInclude Source="/FluentControlStyles/RefreshControl.axaml"/>
         <MergeResourceInclude Source="/FluentControlStyles/PathIcon.axaml"/>
         <MergeResourceInclude Source="/FluentControlStyles/HyperlinkButton.axaml"/>

@@ -24,13 +24,31 @@
     <Description>HIS.Portal empty plugin host (S0; no plugin loading)</Description>
   </PropertyGroup>
 
+
+  <Import Project="..\..\eng\Framework50b.props" />
+
   <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.2" ExcludeAssets="compile;runtime" PrivateAssets="all" />
     <InternalsVisibleTo Include="HIS.Portal.Tests.Runtime" />
   </ItemGroup>
 
+
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.2.999-cibuild0101076-alpha" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.2.999-cibuild0101076-alpha" />
+  </ItemGroup>
+
+
+  <ItemGroup>
+    <!-- Round35 joint integration: single DataGridRoot, source rebuild against the 50b closure. -->
+    <Reference Include="Avalonia.Controls.DataGrid">
+      <HintPath>$(DataGridRoot)\Avalonia.Controls.DataGrid.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <PackageReference Include="Avalonia.Remote.Protocol" Version="12.1.2" ExcludeAssets="compile;runtime" PrivateAssets="all" />
+    <PackageReference Include="MicroCom.Runtime" Version="0.11.7" />
+    <PackageReference Include="SkiaSharp" Version="4.155.2" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="4.155.2" />
+    <PackageReference Include="HarfBuzzSharp" Version="8.3.1.3" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Win32" Version="8.3.1.3" />
   </ItemGroup>
 
   <ItemGroup>
@@ -43,6 +61,7 @@
     <Compile Include="..\Shared\DashedBorder.cs" Link="Shared\DashedBorder.cs" />
     <Compile Include="..\Shared\PortalFontProbe.cs" Link="Shared\PortalFontProbe.cs" />
   </ItemGroup>
+
 
   <ItemGroup>
     <ProjectReference Include="..\HIS.Portal.SDK\HIS.Portal.SDK.csproj" />
@@ -64,5 +83,3 @@
   </ItemGroup>
 
 </Project>
-
-

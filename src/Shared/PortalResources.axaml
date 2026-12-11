@@ -10,18 +10,16 @@
   -->
 
   <!--
-    Avalonia 12 composite families require the resolved GlyphTypeface.FamilyName to contain the
-    declared family name. "Segoe UI Variable Text/Display" are named instances of the canonical
-    "Segoe UI Variable" family. The explicit variable-only keys below are used only on semantic
-    text styles that also set FontVariations; the full fallback stacks remain for ordinary text.
-    A full composite stack still resolves the 600 request to static Segoe UI Semibold on the
-    verified nightly build, so adding FontVariations alone is not sufficient.
+    R35 uses the single Text/Display aliases with the patched 50b font resolver. CJK is resolved
+    by the framework fallback path. Do not restore the old composite stacks: they can select
+    a static face instead of the accepted variable font. Compatibility keys below retain the
+    independently implemented App title/layout fixes from the earlier preview branch.
   -->
-  <FontFamily x:Key="PortalFontFamily">Segoe UI Variable Text, Segoe UI Variable, Segoe UI, Microsoft YaHei UI</FontFamily>
-  <FontFamily x:Key="PortalDisplayFontFamily">Segoe UI Variable Display, Segoe UI Variable, Segoe UI, Microsoft YaHei UI</FontFamily>
-  <FontFamily x:Key="PortalDisplayVariableFontFamily">Segoe UI Variable Display</FontFamily>
+  <FontFamily x:Key="PortalFontFamily">Segoe UI Variable Text</FontFamily>
+  <FontFamily x:Key="PortalDisplayFontFamily">Segoe UI Variable Display</FontFamily>
   <FontFamily x:Key="PortalTextVariableFontFamily">Segoe UI Variable Text</FontFamily>
-  <FontFamily x:Key="PortalMonoFontFamily">Cascadia Mono, Consolas, monospace</FontFamily>
+  <FontFamily x:Key="PortalDisplayVariableFontFamily">Segoe UI Variable Display</FontFamily>
+  <FontFamily x:Key="PortalMonoFontFamily">Cascadia Mono</FontFamily>
   <FontFamily x:Key="PortalIconFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
   <Color x:Key="PortalBaseColor">#EDF1F0</Color>
@@ -167,4 +165,3 @@
   <x:String x:Key="GlyphMaximize">&#xE922;</x:String>
 
 </ResourceDictionary>
-

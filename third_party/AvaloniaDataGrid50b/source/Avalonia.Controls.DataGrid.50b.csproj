@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Unit B local compatibility build of Avalonia.Controls.DataGrid.
+
+    Upstream source: https://github.com/AvaloniaUI/Avalonia.Controls.DataGrid
+    Exact commit:    1e12211eb0c52a09e314ca57a344147c37d0a26c  ("Version 12.1.2")
+    The upstream project file is not used verbatim: it targets net10.0+net8.0 and takes
+    Avalonia from NuGet 12.1.0.  This build targets the exact 50b framework assemblies
+    (12.2.999.0) supplied through the configurable FrameworkRoot property, so the resulting
+    assembly is compiled against the same Avalonia.Base/Controls closure the real Host loads.
+    The Avalonia 12.1.2 PackageReference remains build-only (XAML compiler/Build.Tasks).
+
+    Resource parity note: the published Avalonia.Controls.DataGrid 12.1.2 nupkg embeds only
+    the 329-byte !AvaloniaResources/XamlInfo blob and no Themes/*.xaml resource entries, so
+    this build intentionally matches that layout. DataGrid control themes in this portal come
+    from the vendored AvaloniaFluentUI style files (unchanged, fingerprinted by the test).
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>Avalonia.Controls.DataGrid</AssemblyName>
+    <RootNamespace>Avalonia.Controls</RootNamespace>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultAvaloniaItems>false</EnableDefaultAvaloniaItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <IsPackable>false</IsPackable>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>$(FrameworkRoot)\avalonia.snk</AssemblyOriginatorKeyFile>
+    <Version>12.1.2</Version>
+    <AssemblyVersion>12.1.2.0</AssemblyVersion>
+    <FileVersion>12.1.2.0</FileVersion>
+    <InformationalVersion>12.1.2+1e12211eb0c52a09e314ca57a344147c37d0a26c</InformationalVersion>
+    <NoWarn>$(NoWarn);CS1591;CS0618;CS8632;CS8618;CS8600;CS8601;CS8602;CS8603;CS8604;CS8625;CS8765;CS8767</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.2" ExcludeAssets="compile;runtime" PrivateAssets="all" />
+    <AvaloniaXaml Include="Themes\**\*.xaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Avalonia"><HintPath>$(FrameworkRoot)\Avalonia.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Avalonia.Base"><HintPath>$(FrameworkRoot)\Avalonia.Base.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Avalonia.Controls"><HintPath>$(FrameworkRoot)\Avalonia.Controls.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Avalonia.Markup"><HintPath>$(FrameworkRoot)\Avalonia.Markup.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Avalonia.Markup.Xaml"><HintPath>$(FrameworkRoot)\Avalonia.Markup.Xaml.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+</Project>

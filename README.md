@@ -1,3 +1,5 @@
+> **当前主线（2026-12-11）**：已整合预览分支历史、App 布局修订及 R35 最终字体/框架实现。字体验收和主题样式由用户明确确认通过。普通构建使用仓内固定依赖，不需要历史实验目录。执行 `pwsh -NoProfile -File scripts/build-main.ps1`；完成后用户可手动执行 `pwsh -NoProfile -File scripts/start-main.ps1 -Application Host`（或 `App`）。源码提交与发布文件哈希见生成的 `artifacts/main-build/provenance.json`。[整合范围及工程验证边界](docs/verification/MAIN-INTEGRATION-20261211.md)。下文是原 M1 交付记录，不代表本次重新执行的测试数量。
+
 > **R1 审查修复（2026-11-09）**：第 1 轮独立审查的 5 项修复已完成并复测，详见
 > [REVIEW-R1-FIXES.md](docs/verification/M1-R1-SUMMARY.md)。当前正式新发布目录为
 > `artifacts/publish-r1/win-x64`（不含 WebView2 运行缓存），自动测试为 23/23，发布版自测为
