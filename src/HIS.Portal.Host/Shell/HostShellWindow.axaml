@@ -73,9 +73,11 @@
 
         <TextBlock
             VerticalAlignment="Center"
+            FontFamily="{DynamicResource PortalTextVariableFontFamily}"
             FontSize="13"
             LineHeight="18.85"
             FontWeight="SemiBold"
+            FontVariations="wght=600,opsz=13"
             Text="AvaClient 门户" />
         <Border
             Margin="8,0,0,0"
@@ -130,9 +132,11 @@
                 Text="{DynamicResource GlyphBolt}" />
             <TextBlock
                 VerticalAlignment="Center"
+                FontFamily="{DynamicResource PortalTextVariableFontFamily}"
                 FontSize="12"
                 LineHeight="17.4"
                 FontWeight="Normal"
+                FontVariations="wght=400,opsz=12"
                 Text="快捷入口" />
           </StackPanel>
         </Button>
@@ -152,9 +156,11 @@
                 Text="{DynamicResource GlyphBell}" />
             <TextBlock
                 VerticalAlignment="Center"
+                FontFamily="{DynamicResource PortalTextVariableFontFamily}"
                 FontSize="12"
                 LineHeight="17.4"
                 FontWeight="Normal"
+                FontVariations="wght=400,opsz=12"
                 Text="通知" />
             <shared:DashedBorder
                 MinWidth="15"
@@ -188,9 +194,11 @@
             </Border>
             <TextBlock
                 VerticalAlignment="Center"
+                FontFamily="{DynamicResource PortalTextVariableFontFamily}"
                 FontSize="12"
                 LineHeight="17.4"
                 FontWeight="Normal"
+                FontVariations="wght=400,opsz=12"
                 Text="示例用户" />
           </StackPanel>
         </Button>

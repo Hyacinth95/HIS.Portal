@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "his.portal.sdk": {
+        "type": "Project"
+      },
+      "his.portal.sdk.packaging": {
+        "type": "Project",
+        "dependencies": {
+          "HIS.Portal.SDK": "[0.1.0-s1, )"
+        }
+      }
+    }
+  }
+}

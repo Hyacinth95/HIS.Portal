@@ -1,0 +1,359 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "Avalonia": {
+        "type": "Direct",
+        "requested": "[12.2.999-cibuild0101076-alpha, )",
+        "resolved": "12.2.999-cibuild0101076-alpha",
+        "contentHash": "IlHSw9KjcG3hXj7RVCt68QvGwglupWljPXcNtks2PMyrkkkmUZtYX6u9soCXyv4dEmlqz7QhviP1sJLFU7U0ug==",
+        "dependencies": {
+          "Avalonia.BuildServices": "11.3.2",
+          "Avalonia.Remote.Protocol": "12.2.999-cibuild0101076-alpha",
+          "MicroCom.Runtime": "0.11.7"
+        }
+      },
+      "Avalonia.Desktop": {
+        "type": "Direct",
+        "requested": "[12.2.999-cibuild0101076-alpha, )",
+        "resolved": "12.2.999-cibuild0101076-alpha",
+        "contentHash": "mLGJIQ8G43T7G6nlrsTwVsuInF851+Vyg0PZrzgdqhkG/kghcap7mYLA9TyDSVxKZIEQaB7mpORXlaAw1Uu9Gw==",
+        "dependencies": {
+          "Avalonia": "12.2.999-cibuild0101076-alpha",
+          "Avalonia.HarfBuzz": "12.2.999-cibuild0101076-alpha",
+          "Avalonia.Native": "12.2.999-cibuild0101076-alpha",
+          "Avalonia.Skia": "12.2.999-cibuild0101076-alpha",
+          "Avalonia.Win32": "12.2.999-cibuild0101076-alpha",
+          "Avalonia.X11": "12.2.999-cibuild0101076-alpha"
+        }
+      },
+      "Avalonia.Angle.Windows.Natives": {
+        "type": "Transitive",
+        "resolved": "2.1.27548.20260419",
+        "contentHash": "l17nI3XVDN3oMnpjf2pnmJg0YTwK4m6NLsn/itAjDMdObTFxN77D5F1M9sRMSfViSY3KKcse1ROczwgoWLJsnA=="
+      },
+      "Avalonia.BuildServices": {
+        "type": "Transitive",
+        "resolved": "11.3.2",
+        "contentHash": "qHDToxto1e3hci5YqbG9n0Ty8mlp3zBUN5wT66wKqaDVzXyQ0do3EnRILd4Ke9jpvsktaPpgE0YjEk7hornryQ=="
+      },
+      "Avalonia.Controls.ColorPicker": {
+        "type": "Transitive",
+        "resolved": "12.2.999-cibuild0101076-alpha",
+        "contentHash": "TixS0X4io7MWttGGXfxrvDqY6SQS3v1H2XgzlssRwrQELcnajvrhncumuhw0wg2KZkEKVPeicu6immCbgu4twQ==",
+        "dependencies": {
+          "Avalonia": "12.2.999-cibuild0101076-alpha"
+        }
+      },
+      "Avalonia.Controls.DataGrid": {
+        "type": "Transitive",
+        "resolved": "12.2.999-cibuild0068044-alpha",
+        "contentHash": "8Wk30t503qJ0Z5/B7PcJJ5HLVMvnDRfXp6r7AI7w+/U0KUrql+CEM4bC2tYUwGC4Y+LIMnEcyZAhLaegubwxfA==",
+        "dependencies": {
+          "Avalonia": "12.1.0"
+        }
+      },
+      "Avalonia.FreeDesktop": {
+        "type": "Transitive",
+        "resolved": "12.2.999-cibuild0101076-alpha",
+        "contentHash": "CkqIBP0vx+4A3BobC6yBVqoT/tTlmQBVvQEkdtpqbKzOvGfr465AhHjTpvZUX0GOaUz+DkSl2Kf+dA7om5U3ig==",
+        "dependencies": {
+          "Avalonia": "12.2.999-cibuild0101076-alpha",
+          "Tmds.DBus.Protocol": "0.94.1"
+        }
+      },
+      "Avalonia.FreeDesktop.AtSpi": {
+        "type": "Transitive",
+        "resolved": "12.2.999-cibuild0101076-alpha",
+        "contentHash": "CC+xYXsWnFuGZyhmBvbiA2PVg5qEq2uBEs00c1OqsXLBu3T4Mc5JKWd6TrFUs6yKYeV66QH40tOwXU8eYvl8mg==",
+        "dependencies": {
+          "Avalonia": "12.2.999-cibuild0101076-alpha"
+        }
+      },
+      "Avalonia.HarfBuzz": {
+        "type": "Transitive",
+        "resolved": "12.2.999-cibuild0101076-alpha",
+        "contentHash": "1KX0RUbhXjOvmX1T+yEJ6z9Hr1dYa2UYV8qPOs+vuciqH/T3xlQZ8aAcgJ1qrCw7SNyNDr9MR0s29/8Sau4lxw==",
+        "dependencies": {
+          "Avalonia": "12.2.999-cibuild0101076-alpha",
+          "HarfBuzzSharp": "8.3.1.3",
+          "HarfBuzzSharp.NativeAssets.Linux": "8.3.1.3",
+          "HarfBuzzSharp.NativeAssets.WebAssembly": "8.3.1.3"
+        }
+      },
+      "Avalonia.Native": {
+        "type": "Transitive",
+        "resolved": "12.2.999-cibuild0101076-alpha",
+        "contentHash": "I/+YHcNDlj6Dyw/153yezdylgajBCkqd3a0dqnIZpwZiq7vGkhkhaj3+x5OioULoBF+68Mzw0R8BAOjx5jpwgQ==",
+        "dependencies": {
+          "Avalonia": "12.2.999-cibuild0101076-alpha"
+        }
+      },
+      "Avalonia.Remote.Protocol": {
+        "type": "Transitive",
+        "resolved": "12.2.999-cibuild0101076-alpha",
+        "contentHash": "ejBaRX5w2pHXyLANiFilqKlYkNahf3IdUyMXB+lWJsthd5jV0dTVdkd+5kL6Hjf7MfFlMzN/HJrvXPwKXLHjtQ=="
+      },
+      "Avalonia.Skia": {
+        "type": "Transitive",
+        "resolved": "12.2.999-cibuild0101076-alpha",
+        "contentHash": "uLqUvRLCs6HfyOtl9pj75PWkmA06HvvhboWoNutuu1XBsrHSVeEcTzA0jf4VssAU/22nTxigAjkBPeJRVXQ9cA==",
+        "dependencies": {
+          "Avalonia": "12.2.999-cibuild0101076-alpha",
+          "SkiaSharp": "3.119.4",
+          "SkiaSharp.NativeAssets.Linux": "3.119.4",
+          "SkiaSharp.NativeAssets.WebAssembly": "3.119.4"
+        }
+      },
+      "Avalonia.Win32": {
+        "type": "Transitive",
+        "resolved": "12.2.999-cibuild0101076-alpha",
+        "contentHash": "nG/DoQpnW8WIt/sw/PHlcIN1ueV1Tri+nKLSgUzuAWvmB6uoxl5JwRblgorTARaQF+6lTn3OMcOfWB9+RCQnSg==",
+        "dependencies": {
+          "Avalonia": "12.2.999-cibuild0101076-alpha",
+          "Avalonia.Angle.Windows.Natives": "2.1.27548.20260419"
+        }
+      },
+      "Avalonia.X11": {
+        "type": "Transitive",
+        "resolved": "12.2.999-cibuild0101076-alpha",
+        "contentHash": "p4D6NH/RRo4NsxnHqa1e4oqtuBPhwLkKhLQ4m20PTF0Kmko9up58XhPoitId4P+uP2+TCWFUmXztl2GJEfIzrw==",
+        "dependencies": {
+          "Avalonia": "12.2.999-cibuild0101076-alpha",
+          "Avalonia.FreeDesktop": "12.2.999-cibuild0101076-alpha",
+          "Avalonia.FreeDesktop.AtSpi": "12.2.999-cibuild0101076-alpha",
+          "Avalonia.Skia": "12.2.999-cibuild0101076-alpha"
+        }
+      },
+      "HarfBuzzSharp": {
+        "type": "Transitive",
+        "resolved": "8.3.1.3",
+        "contentHash": "NGZ2+ZVNPM+NdHB/asW0/ykWngyHWwcqjrbN2nDeH1B/aptPGlCUl8wkQ2cSJxw5fdWgdmIPmNuTPWpLwNVXWg==",
+        "dependencies": {
+          "HarfBuzzSharp.NativeAssets.Win32": "8.3.1.3",
+          "HarfBuzzSharp.NativeAssets.macOS": "8.3.1.3"
+        }
+      },
+      "HarfBuzzSharp.NativeAssets.Linux": {
+        "type": "Transitive",
+        "resolved": "8.3.1.3",
+        "contentHash": "RI6A1LgmooU30+4QIyFt5rmBCzP0VzTR+587IJSGvYIsHHWlahFufihYxtraLfsIhW7I8dn6+xX+DZGygOPKWQ=="
+      },
+      "HarfBuzzSharp.NativeAssets.macOS": {
+        "type": "Transitive",
+        "resolved": "8.3.1.3",
+        "contentHash": "KPTq0xnslkI6nAo0jh3ptcQPJvZZr7MWYXa2jUe4SnHc9q+JlHElmNXp0sfFoiTgoCX7WOYpYsurypuH9Gehxw=="
+      },
+      "HarfBuzzSharp.NativeAssets.WebAssembly": {
+        "type": "Transitive",
+        "resolved": "8.3.1.3",
+        "contentHash": "w2QfdNm9Uz/sUa0B5D+OnVQhyq3G/fBq6ibQMdWBlQqqwh0g0/5j3RFvYqZAmRZ5+RzvjVe8o8SFFnWYUSkuxA=="
+      },
+      "HarfBuzzSharp.NativeAssets.Win32": {
+        "type": "Transitive",
+        "resolved": "8.3.1.3",
+        "contentHash": "bx8CE8Js+XGX8PUxAHCBDEORt5aaBYtMN4Hr9QFs57Xithh6yjUyYqksizH6eRDhJkwsGI+SXWmPmMm8lZC9Pw=="
+      },
+      "MicroCom.Runtime": {
+        "type": "Transitive",
+        "resolved": "0.11.7",
+        "contentHash": "zCwrbHqXE77aR5+fMh+WVDBfnAFSqwsC69pM9iutyuuxGWXAB0KeAhhX7akWsqRcXSbgRNvRsVweXP2zVeVaEg=="
+      },
+      "Newtonsoft.Json": {
+        "type": "Transitive",
+        "resolved": "13.0.3",
+        "contentHash": "HrC5BXdl00IP9zeV+0Z848QWPAoCr9P3bDEZguI+gkLcBKAOxix/tLEAAHC+UvDNPv4a2d18lOReHMOagPa+zQ=="
+      },
+      "NuGet.Common": {
+        "type": "Transitive",
+        "resolved": "7.9.0",
+        "contentHash": "OWFEzHpwvgzSaHYmWzfbyTm6oBOy/BFSFEDk73zM9jiJaxdopYZ/DrqIQogaM3F+ZGTppBJffmzu5adetEI/YA==",
+        "dependencies": {
+          "NuGet.Frameworks": "7.9.0"
+        }
+      },
+      "NuGet.Configuration": {
+        "type": "Transitive",
+        "resolved": "7.9.0",
+        "contentHash": "oY9XZp+TWjOmiGmU4R4JWBRY3F4TAVo7tqPr/z7MOsFcEpdYHMryjNSscoLBxUTR3WmFmYgO0Gvu4eRbz6pzOg==",
+        "dependencies": {
+          "NuGet.Common": "7.9.0",
+          "System.Security.Cryptography.ProtectedData": "8.0.0"
+        }
+      },
+      "NuGet.Frameworks": {
+        "type": "Transitive",
+        "resolved": "7.9.0",
+        "contentHash": "w2adPmgUafmW9ON1MzDjuHmViN0vtiPV48Dz3OE6px8BiGSqrnWHOjwFEPOEPAZx20J1c7bxp90Hxo9l4xGWtw=="
+      },
+      "NuGet.Packaging": {
+        "type": "Transitive",
+        "resolved": "7.9.0",
+        "contentHash": "Q2jxuud5kJLV0rUzsC02iC5ts8QsQu9UVyMvF8lULY3TwHL/W/PrnQ9bQFvMR7jJkzF1uilRPI1o+7VOtc2XMg==",
+        "dependencies": {
+          "Newtonsoft.Json": "13.0.3",
+          "NuGet.Configuration": "7.9.0",
+          "NuGet.Versioning": "7.9.0",
+          "System.Security.Cryptography.Pkcs": "8.0.1"
+        }
+      },
+      "NuGet.Versioning": {
+        "type": "Transitive",
+        "resolved": "7.9.0",
+        "contentHash": "r4sZuVpVqwSBLe4qYDrnpScqdyctlRXg0HSF5OoCGkeBc8b+o8BBYHuI/u1RoWYX78PbieijU13TBt71/Xf3lw=="
+      },
+      "SkiaSharp": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "53NOSUZ1Us+91Sm0uCkIivh/k7jOowRErZT2sIWwPFN9mLUvdxnE6rS4sWo4255+Rd2MWUSF+j0NMZHD6Cke+Q==",
+        "dependencies": {
+          "SkiaSharp.NativeAssets.Win32": "3.119.4",
+          "SkiaSharp.NativeAssets.macOS": "3.119.4"
+        }
+      },
+      "SkiaSharp.NativeAssets.Linux": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "UAyVzbqNfZsZbKbzj68zXLyUyF/SbTKmzTfOO6qDu++dtIUMMTzPBe8oOuzU/DiewpfKoUUlOSsJmqWc6blxBw=="
+      },
+      "SkiaSharp.NativeAssets.macOS": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "fgBOWEqbY012x7gMfJU4ezgz6dfhJb30Z6YdW35h85Zoe39+a8YNbAAwL29ihPfWoppg5AjvyKNzD1oCvlqWwA=="
+      },
+      "SkiaSharp.NativeAssets.WebAssembly": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "S1HOxtBbD4bYDtA2e9WH5TX+lxqRrTPvKjrjttRhxnHNNu7YY8VFo/LeCP7tNqoTA6PV+8vsvNbmRUEC2ip8RQ=="
+      },
+      "SkiaSharp.NativeAssets.Win32": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "XOpbx/4CReO2wYsq2s6rbvdauc6dntG4Zv499sHGTJ87bwZaFXszFkwql3+FIZMc8kUPeaj3Mx2ezIJmo8a1Kg=="
+      },
+      "System.Security.Cryptography.Pkcs": {
+        "type": "Transitive",
+        "resolved": "8.0.1",
+        "contentHash": "CoCRHFym33aUSf/NtWSVSZa99dkd0Hm7OCZUxORBjRB16LNhIEOf8THPqzIYlvKM0nNDAPTRBa1FxEECrgaxxA=="
+      },
+      "System.Security.Cryptography.ProtectedData": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "+TUFINV2q2ifyXauQXRwy4CiBhqvDEDZeVJU7qfxya4aRYOKzVBpN+4acx25VcPB9ywUN6C0n8drWl110PhZEg=="
+      },
+      "Tmds.DBus.Protocol": {
+        "type": "Transitive",
+        "resolved": "0.94.1",
+        "contentHash": "11YMr7FnAbL83bQmVxlhbIKHvSLxjO81D12Ej0QMSGXMDTxNA9MTOa4MQxx43nv5el/efuPHwzyrj6a5ha2gug=="
+      },
+      "avaloniafluentui": {
+        "type": "Project",
+        "dependencies": {
+          "Avalonia": "[12.2.999-cibuild0101076-alpha, )",
+          "Avalonia.Controls.ColorPicker": "[12.2.999-cibuild0101076-alpha, )",
+          "Avalonia.Controls.DataGrid": "[12.2.999-cibuild0068044-alpha, )",
+          "Avalonia.Skia": "[12.2.999-cibuild0101076-alpha, )",
+          "MicroCom.Runtime": "[0.11.7, )"
+        }
+      },
+      "his.portal.packaging": {
+        "type": "Project",
+        "dependencies": {
+          "HIS.Portal.SDK": "[0.1.0-s1, )",
+          "HIS.Portal.SDK.Packaging": "[0.1.0-s0, )",
+          "NuGet.Packaging": "[7.9.0, )",
+          "System.Security.Cryptography.Pkcs": "[8.0.1, )"
+        }
+      },
+      "his.portal.runtime": {
+        "type": "Project",
+        "dependencies": {
+          "HIS.Portal.SDK": "[0.1.0-s1, )",
+          "HIS.Portal.SDK.Packaging": "[0.1.0-s0, )",
+          "HIS.Portal.State": "[0.2.0-s2, )"
+        }
+      },
+      "his.portal.sdk": {
+        "type": "Project"
+      },
+      "his.portal.sdk.packaging": {
+        "type": "Project",
+        "dependencies": {
+          "HIS.Portal.SDK": "[0.1.0-s1, )"
+        }
+      },
+      "his.portal.state": {
+        "type": "Project",
+        "dependencies": {
+          "HIS.Portal.SDK.Packaging": "[0.1.0-s0, )"
+        }
+      },
+      "his.portal.ui.avalonia": {
+        "type": "Project",
+        "dependencies": {
+          "Avalonia": "[12.2.999-cibuild0101076-alpha, )",
+          "HIS.Portal.SDK": "[0.1.0-s1, )"
+        }
+      },
+      "his.portal.updater": {
+        "type": "Project",
+        "dependencies": {
+          "HIS.Portal.Packaging": "[0.1.0-s1, )",
+          "HIS.Portal.SDK": "[0.1.0-s1, )",
+          "HIS.Portal.SDK.Packaging": "[0.1.0-s0, )",
+          "HIS.Portal.State": "[0.2.0-s2, )"
+        }
+      }
+    },
+    "net10.0/win-x64": {
+      "Avalonia.Angle.Windows.Natives": {
+        "type": "Transitive",
+        "resolved": "2.1.27548.20260419",
+        "contentHash": "l17nI3XVDN3oMnpjf2pnmJg0YTwK4m6NLsn/itAjDMdObTFxN77D5F1M9sRMSfViSY3KKcse1ROczwgoWLJsnA=="
+      },
+      "Avalonia.Native": {
+        "type": "Transitive",
+        "resolved": "12.2.999-cibuild0101076-alpha",
+        "contentHash": "I/+YHcNDlj6Dyw/153yezdylgajBCkqd3a0dqnIZpwZiq7vGkhkhaj3+x5OioULoBF+68Mzw0R8BAOjx5jpwgQ==",
+        "dependencies": {
+          "Avalonia": "12.2.999-cibuild0101076-alpha"
+        }
+      },
+      "HarfBuzzSharp.NativeAssets.Linux": {
+        "type": "Transitive",
+        "resolved": "8.3.1.3",
+        "contentHash": "RI6A1LgmooU30+4QIyFt5rmBCzP0VzTR+587IJSGvYIsHHWlahFufihYxtraLfsIhW7I8dn6+xX+DZGygOPKWQ=="
+      },
+      "HarfBuzzSharp.NativeAssets.macOS": {
+        "type": "Transitive",
+        "resolved": "8.3.1.3",
+        "contentHash": "KPTq0xnslkI6nAo0jh3ptcQPJvZZr7MWYXa2jUe4SnHc9q+JlHElmNXp0sfFoiTgoCX7WOYpYsurypuH9Gehxw=="
+      },
+      "HarfBuzzSharp.NativeAssets.Win32": {
+        "type": "Transitive",
+        "resolved": "8.3.1.3",
+        "contentHash": "bx8CE8Js+XGX8PUxAHCBDEORt5aaBYtMN4Hr9QFs57Xithh6yjUyYqksizH6eRDhJkwsGI+SXWmPmMm8lZC9Pw=="
+      },
+      "SkiaSharp.NativeAssets.Linux": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "UAyVzbqNfZsZbKbzj68zXLyUyF/SbTKmzTfOO6qDu++dtIUMMTzPBe8oOuzU/DiewpfKoUUlOSsJmqWc6blxBw=="
+      },
+      "SkiaSharp.NativeAssets.macOS": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "fgBOWEqbY012x7gMfJU4ezgz6dfhJb30Z6YdW35h85Zoe39+a8YNbAAwL29ihPfWoppg5AjvyKNzD1oCvlqWwA=="
+      },
+      "SkiaSharp.NativeAssets.Win32": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "XOpbx/4CReO2wYsq2s6rbvdauc6dntG4Zv499sHGTJ87bwZaFXszFkwql3+FIZMc8kUPeaj3Mx2ezIJmo8a1Kg=="
+      },
+      "System.Security.Cryptography.Pkcs": {
+        "type": "Transitive",
+        "resolved": "8.0.1",
+        "contentHash": "CoCRHFym33aUSf/NtWSVSZa99dkd0Hm7OCZUxORBjRB16LNhIEOf8THPqzIYlvKM0nNDAPTRBa1FxEECrgaxxA=="
+      }
+    }
+  }
+}

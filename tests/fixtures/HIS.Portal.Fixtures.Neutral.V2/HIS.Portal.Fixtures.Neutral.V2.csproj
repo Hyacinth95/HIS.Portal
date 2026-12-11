@@ -20,7 +20,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.1.2" />
+    <PackageReference Include="Avalonia" Version="12.2.999-cibuild0101076-alpha" />
   </ItemGroup>
 
   <ItemGroup>
@@ -35,5 +35,6 @@
   </ItemGroup>
 
 </Project>
+
 
 
