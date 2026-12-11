@@ -55,12 +55,12 @@ try {
         if ($stepExit -ne 0) { Get-Content -LiteralPath $log -Tail 35; throw "$Name failed ($stepExit); see $log" }
         Write-Host "$Name PASS"
     }
-    $properties = @('-p:Platform=x64', '-p:RuntimeIdentifier=win-x64')
-    Invoke-BuildStep 'restore' (@('restore', 'HIS.Portal.slnx', '--locked-mode', '--disable-parallel') + $properties)
+    $properties = @('-p:Platform=x64')
+    Invoke-BuildStep 'restore' (@('restore', 'HIS.Portal.slnx', '--locked-mode', '--disable-parallel', '-p:RuntimeIdentifier=win-x64') + $properties)
     Invoke-BuildStep 'build' (@('build', 'HIS.Portal.slnx', '-c', 'Release', '--no-restore', '-m:1', '--disable-build-servers', '-v', 'minimal') + $properties)
     foreach ($app in @('Host', 'App')) {
         $publish = Join-Path $runRoot $app.ToLowerInvariant()
-        Invoke-BuildStep "publish-$app" (@('publish', "src/HIS.Portal.$app/HIS.Portal.$app.csproj", '-c', 'Release', '--no-build', '--no-restore', '--self-contained', 'false', '-o', $publish) + $properties)
+        Invoke-BuildStep "publish-$app" (@('publish', "src/HIS.Portal.$app/HIS.Portal.$app.csproj", '-c', 'Release', '-r', 'win-x64', '--no-restore', '--self-contained', 'false', '-o', $publish) + $properties)
     }
     if ((& git rev-parse HEAD).Trim() -ne $revision -or (& git status --porcelain)) { throw 'Source changed during the build; no provenance manifest will be published.' }
     $outputs = @(foreach ($app in @('host', 'app')) {
