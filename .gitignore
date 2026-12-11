@@ -13,3 +13,8 @@ TestResults/
 /.packages-offline/
 /.nuget-empty-feed/
 /NuGet.offline.config
+
+# Local PLAN-1 A probes and generated evidence; preserve files outside Git
+/experiments/plan-1/A/_probe/
+/experiments/plan-1/A/_theme_probe/
+/experiments/plan-1/A/artifacts/
