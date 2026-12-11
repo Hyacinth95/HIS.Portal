@@ -1,0 +1,3 @@
+# Preserve frozen dependency hashes across Windows/Linux checkouts.
+third_party/Avalonia50b/** -text
+third_party/AvaloniaDataGrid50b/** -text
