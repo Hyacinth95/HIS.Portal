@@ -35,6 +35,8 @@ try {
     }
 
     $artifacts = Join-Path $root 'artifacts'
+    # Keep this build graph separate from historical output already present in the main worktree.
+    $buildArtifacts = Join-Path $artifacts 'main-build-output'
     $buildRoot = Join-Path $artifacts 'main-build'
     $runRoot = Join-Path $buildRoot ([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ'))
     New-Item -ItemType Directory -Path $runRoot -Force | Out-Null
@@ -55,7 +57,7 @@ try {
         if ($stepExit -ne 0) { Get-Content -LiteralPath $log -Tail 35; throw "$Name failed ($stepExit); see $log" }
         Write-Host "$Name PASS"
     }
-    $properties = @('-p:Platform=x64')
+    $properties = @('-p:Platform=x64', "-p:ArtifactsPath=$buildArtifacts")
     Invoke-BuildStep 'restore' (@('restore', 'HIS.Portal.slnx', '--locked-mode', '--disable-parallel', '-p:RuntimeIdentifier=win-x64') + $properties)
     Invoke-BuildStep 'build' (@('build', 'HIS.Portal.slnx', '-c', 'Release', '--no-restore', '-m:1', '--disable-build-servers', '-v', 'minimal') + $properties)
     foreach ($app in @('Host', 'App')) {
@@ -70,7 +72,7 @@ try {
     })
     $provenance = [ordered]@{
         schemaVersion = 1; sourceCommit = $revision; sourceTree = $tree; sourceCleanBeforeAndAfter = $true
-        sdkVersion = $sdkVersion; generatedUtc = [DateTime]::UtcNow.ToString('o'); runDirectory = $runRoot
+        sdkVersion = $sdkVersion; generatedUtc = [DateTime]::UtcNow.ToString('o'); runDirectory = $runRoot; buildArtifacts = $buildArtifacts
         scope = 'build-and-publish-only; no GUI launched; no new visual acceptance claimed'
         visualAcceptance = 'Accepted explicitly by the user on 2026-12-11'
         steps = $steps.ToArray(); outputs = $outputs
