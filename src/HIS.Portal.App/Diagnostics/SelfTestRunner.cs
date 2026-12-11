@@ -1668,6 +1668,3 @@ internal sealed class SelfTestRunner
 
     private sealed record CheckResult(string Name, string Status, bool Passed, string Detail);
 }
-
-
-

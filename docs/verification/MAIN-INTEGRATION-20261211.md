@@ -32,3 +32,25 @@ pwsh -NoProfile -File scripts/build-main.ps1
 - 编译与依赖：以本次实际 restore/build/publish 和输出清单为准。
 - 工程回归：运行不需要原生窗口操作的既有测试；不操控桌面，不伪造 HWND。原生窗口相关检查未执行时仍如实记录，不影响用户已给出的视觉验收决定。
 - 不改变 Windows DPI、ClearType、系统字体或用户应用配置；诊断采集器不作为正式产品运行依赖。
+
+## 本轮工程验证
+
+工程回归源码提交：`02bafd49ba16f663b7285b7784a508d103b5660c`。在整合工作树实际执行，未复用 R35 的测试计数。
+
+| 检查 | 实际结果 |
+| --- | --- |
+| 解决方案 locked restore / Release build | exit 0 / exit 0，编译 0 error。 |
+| Host / App win-x64 发布 | 均 exit 0；DLL ProductVersion 均包含上述源码提交。 |
+| Host 架构门禁 | G1–G4 构建通过；G5 发布通过。 |
+| Fixture V1 / V2 | 本轮隔离还原、构建均通过。 |
+| 主程序测试 | 34/34。 |
+| Unit | 64/64。 |
+| State | 98/98。 |
+| Packaging | 182/182。 |
+| Runtime 非 UI | 196/196。 |
+| Runtime 无原生窗口 UI | 10/10，使用真实控件与 Skia 的 headless 平台。 |
+| 合计 | 584/584，通过数不包含 15 项原生 HWND 测试。 |
+
+原始 TRX、各套件日志及 `summary.json` 位于本轮整合工作树的 `.tmp/integration-regression/`；构建发布日志与文件哈希位于 `artifacts/main-build/<UTC>/`。这些生成文件不提交 Git。
+
+随后只补本文执行记录，并移除四个已导入文件末尾的空行；没有新的产品行为或测试断言修改。最终发布在整理提交后重新构建，其精确提交号与哈希以最终 `provenance.json` 为准。
